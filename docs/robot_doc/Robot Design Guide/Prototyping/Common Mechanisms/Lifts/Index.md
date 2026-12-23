@@ -4,6 +4,16 @@ sidebar_position: 6
 
 # Lifts
 
+import {
+  ScissorLift,
+  DoubleReverseFourBar,
+  SixBar,
+  LeadScrew,
+  ElevatorArm,
+  Wrist,
+  DifferentialWrist,
+} from '@site/src/components/Mechanisms/lifts';
+
 ## What is a Lift?
 
 In almost every robotics competition, you will likely need to lift something—whether it's a game piece, a mechanism, or even your entire robot. Lifts are the mechanisms designed to provide this vertical motion. The choice of lift depends heavily on the game requirements, such as how high you need to reach, how heavy the object is, and what kind of reach or extension is needed.
@@ -114,6 +124,144 @@ This configuration takes a telescoping arm and combines it with a pivot point to
 - **Versatility:** Allows for unique movement possibilities.
 - **Complexity:** High software and engineering complexity due to combining two systems.
 - **History:** Often referred to as a "Pink Arm" after FRC Team 233 (The Pink Team) who popularized this style.
+
+---
+
+### Scissor Lift
+
+A scissor lift is a stack of crossed bars that folds very flat and extends very high.
+
+<ScissorLift />
+
+**How it works:** The bars are joined in X shapes. An actuator pulls the bottom ends together, which makes every X taller at the same time.
+
+**Pros:**
+- Very large height change from a small package
+- Platform stays level
+
+**Cons:**
+- Needs the most force at the bottom, where the bars are nearly flat
+- Many joints, and looseness in each one makes the top wobble
+- Heavy for the height it gives, so most FRC teams choose an elevator instead
+
+---
+
+### Double Reverse 4 Bar
+
+A double reverse 4 bar, or DR4B, stacks two [4 bar linkages](#4-bar-linkage) that swing in opposite directions.
+
+<DoubleReverseFourBar />
+
+**How it works:** The lower linkage swings one way while the upper linkage swings the other. Gears on the middle link make both move by the same angle, so the sideways motions cancel and the end effector goes straight up.
+
+**Pros:**
+- Lifts straight up like an elevator
+- Folds down compactly
+- Keeps the game piece level
+
+**Cons:**
+- Heavy arms moving high on the robot
+- Many pivots that must be stiff
+- More common in VEX and FTC than in FRC
+
+---
+
+### 6 Bar Linkage
+
+A 6 bar linkage extends a [4 bar linkage](#4-bar-linkage) with a second section to reach farther.
+
+<SixBar />
+
+**How it works:** One of the arms continues past the middle link and becomes part of a second parallelogram. The end effector stays level but reaches higher than a 4 bar of the same folded size.
+
+**Pros:**
+- More reach than a 4 bar
+- Keeps the end effector level
+- Still driven from one pivot
+
+**Cons:**
+- More joints and more flex
+- The long arm needs a lot of torque
+- Swings outward in the middle of its motion
+
+---
+
+### Lead Screw
+
+A lead screw turns rotation into slow, strong straight-line motion. It looks like a [ball screw](#ball-screw) but the nut slides directly on the threads.
+
+<LeadScrew />
+
+**How it works:** A motor turns the threaded rod. Guide rails stop the nut from spinning, so it travels along the rod with the load.
+
+**Pros:**
+- Very high force from a small motor
+- Most lead screws hold their position with the motor off
+- Cheap and simple
+
+**Cons:**
+- Slow
+- Friction wastes a lot of the motor's power
+- Long screws can bend or whip at high speed
+
+---
+
+### Elevator + Arm
+
+This common combination mounts a rotating arm on an elevator carriage.
+
+<ElevatorArm />
+
+**How it works:** The elevator sets the height and the arm sets the reach and angle. The arm can also swing through to the other side of the robot on some designs.
+
+**Pros:**
+- Reaches many heights and angles
+- Each part is simple to control alone
+- Can pick up low and score high
+
+**Cons:**
+- The software must stop the arm from hitting the robot or the floor
+- Weight on the carriage slows the elevator
+- Raises the robot's center of gravity
+
+---
+
+### Wrist
+
+A wrist is a powered joint at the end of an arm or elevator that aims the end effector.
+
+<Wrist />
+
+**How it works:** As the arm rises, the wrist turns the other way to keep the game piece level. It then tilts to line up with the goal.
+
+**Pros:**
+- Separates the angle of the piece from the angle of the arm
+- Allows different pickup and scoring angles
+
+**Cons:**
+- Adds weight at the end of the arm, where it matters most
+- Wires must bend with the joint
+- One more motor and sensor
+
+---
+
+### Differential Wrist
+
+A differential wrist gives two motions, pitch and roll, from two motors that both help with each motion.
+
+<DifferentialWrist />
+
+**How it works:** Each motor turns a bevel gear, and both mesh with one output gear. When the inputs turn the same way, the whole wrist pitches. When they turn opposite ways, the output gear spins and the wrist rolls.
+
+**Pros:**
+- Two kinds of motion in a small space
+- Both motors share the load
+- Motors can be mounted farther back
+
+**Cons:**
+- Harder to build and assemble
+- Gear looseness affects both motions
+- The code must combine two motor positions
 
 ---
 

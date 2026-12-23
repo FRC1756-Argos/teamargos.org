@@ -6,6 +6,15 @@ sidebar_position: 5
 
 import MecanumWheels from './mecanum_wheels.webp'
 import VerticalWheel from './Vertical_Wheel.png'
+import {
+  RollerFloor,
+  VerticalTower,
+  Serializer,
+  Carousel,
+  GravityRamp,
+  FeederWheel,
+  Turntable,
+} from '@site/src/components/Mechanisms/indexers';
 
 ## What is an Indexer?
 
@@ -117,6 +126,138 @@ One common issue is that you need to have **sensors** to properly index the game
 An agitator is a mechanism designed to keep game pieces moving within a storage hopper or indexer to prevent them from jamming or bridging. When you have a large volume of game pieces (like balls) sitting together, they can get stuck against each other and stop flowing.
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/x6CtdZ91qzI?start=11" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+---
+
+### Roller Floor
+
+A roller floor uses a row of powered rollers as the bottom of the hopper. It moves many game pieces at once toward the feeder.
+
+<RollerFloor />
+
+**How it works:** Every roller turns the same way. The tops of the rollers carry the game pieces across the floor, much like a warehouse conveyor.
+
+**Pros:**
+- Moves a wide hopper full of pieces
+- Rollers are easy to replace one at a time
+
+**Cons:**
+- Small pieces can catch between rollers
+- Many bearings, belts and shafts
+- Pieces can bridge across the exit, so an [agitator](#agitator) may help
+
+---
+
+### Vertical Tower
+
+A tower carries game pieces up through the robot, usually from a low hopper to a high shooter.
+
+<VerticalTower />
+
+**How it works:** A belt presses each piece against a flat plate. The piece rolls up the plate at about half the belt speed. A sensor near the top tells the robot when a piece is ready.
+
+**Pros:**
+- Uses little floor space
+- Holds pieces in order, ready to fire
+- Only one side needs power
+
+**Cons:**
+- Compression must be right along the whole height
+- Pieces that touch can rub and jam, because their touching sides move in opposite directions
+
+---
+
+### V-Belt Serializer
+
+A serializer turns a wide pile of game pieces into a single file line.
+
+<Serializer />
+
+**How it works:** Two belts angle toward each other in a V. They run at different speeds, so two pieces that arrive together do not wedge. One moves ahead and the other follows.
+
+**Pros:**
+- Feeds quickly from a wide hopper
+- Reduces jams at the narrow point
+
+**Cons:**
+- Takes tuning to find the right belt speeds
+- Usually needs two motors
+
+---
+
+### Carousel
+
+A carousel, or revolver, is a drum with a separate pocket for each game piece.
+
+<Carousel />
+
+**How it works:** The drum turns by exactly one pocket at a time. One side loads from the intake while the other side feeds the shooter. A [spindex](#spindex) is similar, but pieces are loose instead of each having a pocket.
+
+**Pros:**
+- Pieces never touch each other, so they cannot jam together
+- The robot always knows how many it has and where
+- Can choose which piece to feed if the game has different types
+
+**Cons:**
+- Holds a fixed number of pieces
+- Takes a lot of space
+- Loading must line up with a pocket
+
+---
+
+### Gravity Ramp
+
+A gravity ramp stores pieces on a slope and lets them roll to the exit without a motor.
+
+<GravityRamp />
+
+**How it works:** Pieces queue against a gate at the low end. A servo or small cylinder opens the gate long enough to release one piece, then closes it behind that piece.
+
+**Pros:**
+- Very light and simple
+- Uses almost no power
+
+**Cons:**
+- Slow, and speed cannot be controlled
+- Hard driving or a tilted robot can stop the flow
+- Pieces must roll easily
+
+---
+
+### Feeder Wheel
+
+A feeder wheel, sometimes called a gate wheel, sits between storage and the shooter and controls when each piece is fired.
+
+<FeederWheel />
+
+**How it works:** The wheel stays still to hold the next piece back while the flywheel gets up to speed. It then turns to feed one piece. The flywheel slows down with each shot, so the feeder waits for it to recover.
+
+**Pros:**
+- Makes shots more consistent
+- Prevents accidental shots
+- Small and easy to add
+
+**Cons:**
+- Needs its own motor
+- Needs a sensor or good timing to feed exactly one piece
+
+---
+
+### Turntable
+
+A turntable rotates a long or uneven game piece to the direction the scoring mechanism needs.
+
+<Turntable />
+
+**How it works:** The piece stops on a powered disc, the disc turns it, and a conveyor carries it on.
+
+**Pros:**
+- Accepts pieces in any direction
+- Turns the piece without a gripper
+
+**Cons:**
+- Adds time to every cycle
+- Usually needs sensors or a camera to know which way the piece is pointing
 
 ---
 

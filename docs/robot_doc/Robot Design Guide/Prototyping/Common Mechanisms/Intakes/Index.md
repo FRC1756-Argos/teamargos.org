@@ -9,6 +9,16 @@ import VerticalWheelIntakes from './Vertical Wheel Intakes.png'
 import GripperClay from './Gripper_Clay.png'
 import ActivePinchingIntakes from './Active Pinching Intakes.png'
 import FunnelIntakes from './Funnel Intakes.png'
+import {
+  PivotIntake,
+  FourBarIntake,
+  LinearIntake,
+  UnderBumperIntake,
+  RollerClaw,
+  ExpandingGripper,
+  HookAndLoopGrabber,
+  ScoopIntake,
+} from '@site/src/components/Mechanisms/intakes';
 
 ## What is an Intake?
 An intake is a mechanism on your FRC robot designed to collect and control game pieces from the field, either from the floor or a human player station. It's typically the first point of contact between your robot and the game objects you need to manipulate. A well-designed intake is crucial for competitive success because it directly affects how quickly and reliably your robot can acquire game pieces.
@@ -164,6 +174,163 @@ An intake is a mechanism on your FRC robot designed to collect and control game 
 - Dependent on human player accuracy
 - Usually slow due to relying on gravity
 - Game pieces may bounce or move unpredictably since there's no active pulling mechanism
+
+---
+
+### Pivoting Over-the-Bumper Intakes
+
+**Description:** An arm swings one or more rollers out over the bumper and down to the floor. The spinning roller pulls the game piece against the bumper, up, and into the robot. It then folds back inside the frame. Teams often call this a slapdown intake.
+
+**Best for:** Balls and other pieces picked up from the floor
+
+<PivotIntake />
+
+**Pros:**
+- Can be as wide as the robot
+- Simple: one pivot and one set of rollers
+- Folds inside the frame for protection
+
+**Cons:**
+- Exposed to hits while deployed
+- Needs a strong pivot and a little flex to survive collisions
+- Pieces must clear the bumper
+
+---
+
+### Four Bar Over-the-Bumper Intakes
+
+**Description:** Works like a pivoting intake, but two links carry the rollers instead of one arm. The links control the path and angle of the rollers, so the intake can clear the bumper and still fold into a small space. See [4 Bar Linkage](../Lifts/#4-bar-linkage) for how the linkage works.
+
+**Best for:** Robots where a single pivot cannot reach the floor and also fit inside the frame
+
+<FourBarIntake />
+
+**Pros:**
+- Controls the roller angle through the whole motion
+- Can fold into tight spaces
+
+**Cons:**
+- More pivots to build and maintain
+- Joint slop adds up at the rollers
+- Takes careful CAD work to get the path right
+
+---
+
+### Linear Extending Intakes
+
+**Description:** The whole roller assembly slides straight out over the bumper on rails, usually driven by a [rack and pinion](../Lifts/#rack-and-pinion-arm), and slides back in to stow.
+
+**Best for:** Robots with a large hopper that can grow along with the intake
+
+<LinearIntake />
+
+**Pros:**
+- Can expand the storage space as it extends
+- Smooth, predictable path
+- Does not swing up through the robot's space
+
+**Cons:**
+- Side hits can bend or jam the slides
+- Both sides must move together or the slide binds
+- Heavier than a simple pivot
+
+---
+
+### Under-the-Bumper Intakes
+
+**Description:** Rollers fixed inside the frame grab low game pieces as they pass under the bumper, then pull them up a ramp. Nothing leaves the frame.
+
+**Best for:** Flat, low pieces such as rings
+
+<UnderBumperIntake />
+
+**Pros:**
+- Very well protected
+- No deployment, so it is always ready
+- Few moving parts
+
+**Cons:**
+- Only works when the piece fits under the bumper
+- Uses space low in the robot
+- Jams can be hard to reach
+
+---
+
+### Roller Claws
+
+**Description:** Combines a claw with powered wheels. The jaws close around the game piece while the wheels pull it in. Reversing the wheels spits it out.
+
+**Best for:** Cubes, cones, tubes and large balls
+
+<RollerClaw />
+
+**Pros:**
+- Pulls the piece in and also grips it
+- More forgiving than a plain claw
+- Ejects without opening the jaws
+
+**Cons:**
+- Needs power for both the jaws and the wheels
+- Extra weight at the end of an arm
+- Usually holds one piece at a time
+
+---
+
+### Expanding Grippers
+
+**Description:** Fingers enter a hole in the game piece, then spread apart to grip it from the inside.
+
+**Best for:** Rings, inner tubes, and panels or crates with an opening
+
+<ExpandingGripper />
+
+**Pros:**
+- Fast and light
+- Leaves the outside of the piece clear for scoring
+- Centers the piece on the gripper
+
+**Cons:**
+- Needs a hole or opening to grab
+- Requires good alignment
+- Does not pull the piece in
+
+---
+
+### Hook-and-Loop Grabbers
+
+**Description:** Pads of hook material press against a game piece covered in loop material and stick to it. To score, small pistons push the piece off while the pads pull away. Many teams did this with the hatch panels in the 2019 game.
+
+**Best for:** Flat panels made with loop material
+
+<HookAndLoopGrabber />
+
+**Pros:**
+- Extremely simple and light
+- Grabs the instant it touches
+
+**Cons:**
+- Only works with matching game piece material
+- Pads wear out and must be replaced
+- Holds poorly if the piece is hit from the side
+
+---
+
+### Scoop Intakes
+
+**Description:** A tray slides under the game piece, then tilts up so the piece rolls back and is carried.
+
+**Best for:** Balls and pieces that slide or roll easily
+
+<ScoopIntake />
+
+**Pros:**
+- Very simple, with one moving part
+- Can carry several pieces at once
+
+**Cons:**
+- No active grip, so pieces can bounce out
+- Often needs a wall to push pieces against
+- Slow compared to rollers
 
 ---
 

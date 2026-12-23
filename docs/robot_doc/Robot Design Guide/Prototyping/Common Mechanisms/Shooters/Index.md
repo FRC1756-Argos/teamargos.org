@@ -4,6 +4,15 @@ sidebar_position: 7
 
 # Shooters
 
+import {
+  DrumShooter,
+  LinearAccelerator,
+  Slingshot,
+  ChooChoo,
+  Dumper,
+  RollerEjector,
+} from '@site/src/components/Mechanisms/shooters';
+
 ## What is a Shooter?
 
 A shooter is a mechanism designed to launch game pieces with speed and accuracy. Whether you're shooting balls, discs, or other objects, the goal is to consistently deliver game pieces to a target location. The choice of shooter depends on the game piece type, required launch velocity, accuracy needs, and available space on your robot.
@@ -71,6 +80,122 @@ A puncher is similar to a catapult but uses a linear motion instead of a rotatin
 A turret shooter is any of the above shooter types mounted on a rotating turret base, allowing the robot to aim and shoot without repositioning the entire robot.
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/ISnO6BCw4w4?start=33" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+---
+
+### Drum Shooter
+
+A drum shooter is a [hooded shooter](#hooded-shooter) with one long roller that spans much of the robot.
+
+<DrumShooter />
+
+**How it works:** Several lanes of game pieces feed into the same spinning drum, so the robot can launch pieces side by side.
+
+**Pros:**
+- Very high firing rate
+- A heavy drum loses less speed on each shot
+
+**Cons:**
+- Needs a lot of motor power
+- Usually too wide to mount on a turret, so the whole robot must aim
+- Lanes can shoot slightly differently
+
+---
+
+### Linear Multi-Wheel Shooter
+
+This shooter speeds up a game piece in stages along a straight path. It was widely used for flying discs in the 2013 game.
+
+<LinearAccelerator />
+
+**How it works:** The piece is squeezed between a straight wall and a row of wheels. Each wheel spins faster than the one before it. One wall and one row of wheels also gives a disc the spin it needs to fly straight.
+
+**Pros:**
+- Less slipping than one very fast wheel
+- Flat, accurate shots
+- Good for discs
+
+**Cons:**
+- Long, so it takes space
+- More wheels and motors to maintain
+
+---
+
+### Slingshot
+
+A slingshot stores energy in stretched elastic and throws the piece with a sliding cradle. It is close to a [puncher](#puncher), but the cradle pushes the piece the whole way instead of striking it.
+
+<Slingshot />
+
+**How it works:** A winch pulls the cradle back and a latch holds it. When the latch lets go, the elastic pulls the cradle forward and the piece flies out.
+
+**Pros:**
+- Powerful shot from a small motor
+- Very consistent once tuned
+
+**Cons:**
+- Slow to reload
+- Elastic weakens with use and must be replaced
+- Dangerous when loaded: always release the energy before working on it
+
+---
+
+### Choo-Choo Catapult
+
+A choo-choo is a way to pull back and release a [catapult](#catapult) with one motor that only turns one way. The name comes from its resemblance to the drive rod on a train wheel.
+
+<ChooChoo />
+
+**How it works:** A crank and link pull the arm back. When the crank and link line up, the arm is fully back. As the crank passes that point, a loose coupling lets it spin ahead of the motor, and the elastic throws the arm forward.
+
+**Pros:**
+- No latch or separate release
+- One motor turning one way
+- Can wait just before the release point, ready to fire
+
+**Cons:**
+- Same pull-back distance every time, so range is hard to change
+- The free-spinning coupling takes high shock loads
+- Dangerous when loaded: always release the energy before working on it
+
+---
+
+### Dumper
+
+A dumper empties many game pieces at once into a low goal.
+
+<Dumper />
+
+**How it works:** A bucket tilts on a pivot and gravity pours the pieces out. Some designs use a conveyor floor to push them out instead.
+
+**Pros:**
+- Very simple and reliable
+- Scores a full load at once
+- No aiming beyond driving to the goal
+
+**Cons:**
+- Must be right next to the goal
+- Cannot reach high goals without a lift
+- Pieces can bounce out
+
+---
+
+### Roller Ejector
+
+A roller ejector places a piece into a nearby goal at low speed. Many robots use their intake rollers for this.
+
+<RollerEjector />
+
+**How it works:** Two rollers hold the piece still. When the robot is lined up, both rollers turn together and push the piece out. It is like [opposing wheels](#opposing-wheels) running slowly.
+
+**Pros:**
+- Can share the same rollers as the intake
+- Gentle and accurate up close
+- No time needed to spin up
+
+**Cons:**
+- Very short range
+- Needs good alignment with the goal
 
 ---
 

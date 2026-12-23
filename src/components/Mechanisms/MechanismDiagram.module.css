@@ -1,0 +1,54 @@
+.figure {
+  --mech-bg: #f6f7f9;
+  --mech-ink: #20242a;
+  --mech-frame: #6b7480;
+  --mech-frame-fill: #d5dae0;
+  --mech-driven: #f0b400;
+  --mech-driven-edge: #7a5a00;
+  --mech-piece: #2f7fd6;
+  --mech-piece-edge: #174a82;
+  --mech-bumper: #c0392b;
+  --mech-motion: #0b7a4b;
+
+  position: relative;
+  max-width: 600px;
+  margin: 0 0 var(--ifm-leading);
+}
+
+:global([data-theme='dark']) .figure {
+  --mech-bg: #23262b;
+  --mech-ink: #eef1f4;
+  --mech-frame: #98a2ae;
+  --mech-frame-fill: #454c55;
+  --mech-driven: #ffc800;
+  --mech-driven-edge: #5c4800;
+  --mech-piece: #5aa9f5;
+  --mech-piece-edge: #12395f;
+  --mech-bumper: #d9574a;
+  --mech-motion: #4fd694;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--mech-bg);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+}
+
+.button {
+  margin-top: 6px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ifm-font-color-base);
+  background: transparent;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--ifm-color-emphasis-200);
+}
