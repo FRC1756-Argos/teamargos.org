@@ -54,7 +54,7 @@ A multi degree of freedom arm consists of multiple joints that can rotate indepe
 
 <iframe width="315" height="560" src="https://www.youtube.com/embed/a8dcLYsnQic" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
-:::caution Programming & Mechanical Challenge
+:::caution[Programming & Mechanical Challenge]
 Multi degree of freedom arms are **very programming intensive** and **mechanically complex**. They require sophisticated control algorithms to coordinate multiple joints simultaneously and achieve smooth, predictable motion. The mechanical design must also account for multiple pivot points, bearings, and structural stability throughout the range of motion. Teams should carefully consider whether their programming and mechanical resources and game strategy justify this complexity.
 :::
 
@@ -104,7 +104,7 @@ A rack and pinion arm uses a gear (pinion) that rotates and meshes with a linear
 
 #### Ball Screw
 
-A ball screw converts rotational motion into linear motion using a threaded shaft and a nut with recirculating ball bearings. This mechanism provides very smooth, precise, and efficient linear extension with minimal friction and high load capacity. Ball screws do not allow back driving, meaning wherever you leave the position, it will stay there without requiring continuous motor power to hold its position.
+A ball screw converts rotational motion into linear motion using a threaded shaft and a nut with recirculating ball bearings. This mechanism provides very smooth, precise, and efficient linear extension with minimal friction and high load capacity. Because friction is so low, ball screws can usually be back driven, meaning the load can push the screw backward when the motor is off. Use a brake or keep the motor powered to hold a position. If you need a screw that holds by itself, see [Lead Screw](#lead-screw).
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/VhLPZ1cpXkA" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 

@@ -44,7 +44,7 @@ Click the video link below for instructions on assembling your XRP robot
 
 ## XRP Computer Setup
 
-:::warning Important
+:::warning[Important]
 
 This should be done already on the Argos laptop. If you are having issues please contact a mentor.
 
@@ -65,7 +65,7 @@ When installing Visual Studio, select the Community 2022 version (shown below), 
 
 ## Imaging XRP Robot
 
-:::warning Important
+:::warning[Important]
 
 This should be done by a mentor and should already be done on your robot.
 

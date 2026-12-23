@@ -49,7 +49,7 @@ Centering is the process of moving a game element into the correct orientation w
 
 In an indexer, this is extremely useful for **centering**. By placing mecanum wheels on the outer edges of your intake path, you can "vector" (push) game pieces toward the middle while they travel into the robot. This ensures that no matter where a ball or cube enters, it ends up perfectly aligned in the center for your shooter or mechanism.
 
-:::caution Tuning Required
+:::caution[Tuning Required]
 These systems can be finicky to perfect. The key to reliable centering is finding the correct **compression** (how tightly the wheels squeeze the game piece).
 *   **Too little compression:** The rollers will slip on the game piece, and it won't move sideways.
 *   **Too much compression:** The game piece will not vector .
@@ -66,7 +66,7 @@ Vertical sorting wheels or belts are active rollers placed on the sides of the r
 
 These systems are **very effective** at centering game pieces quickly and reliably. However, they come with a trade-off: they usually require **additional motors** and mechanical complexity to implement compared to passive guides.
 
-:::tip Compression is Key
+:::tip[Compression is Key]
 For vertical sorting wheels to work, the game piece must be able to slide sideways. If the game piece is under too much **compression** (squeezed too tightly by the floor or intake rollers), it won't be able to move. You need to ensure the game piece is held loosely enough to slide when it touches the sorting wheels.
 :::
 

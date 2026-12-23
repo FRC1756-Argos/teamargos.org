@@ -6,7 +6,7 @@ sidebar_position: 1
 
 Safety is our top priority at Team Argos. Every team member must understand and follow safety protocols to ensure a safe and productive environment for everyone.
 
-:::danger Shop Safety Rules
+:::danger[Shop Safety Rules]
 These safety rules are **MANDATORY** and must be followed at all times in the shop. Violations may result in loss of shop privileges.
 :::
 
