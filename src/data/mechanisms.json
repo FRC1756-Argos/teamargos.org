@@ -42,6 +42,28 @@
     "animated": true
   },
   {
+    "file": "El_Toro_Intake_148_2014",
+    "title": "El Toro intake",
+    "type": "Intake",
+    "credit": "Team 148, 2014",
+    "what": "Two rubber rollers swing down over the bumper on both sides of a big ball, spin in opposite directions and pull it into the robot, then stand up and hold it",
+    "steps": [
+      "The two rollers start standing up.",
+      "They swing down over the bumper, one on each side of the ball.",
+      "They spin in opposite directions and pull the ball up between them. The soft ball squashes to fit.",
+      "They stand back up and hold the ball in the robot."
+    ],
+    "source": "FRC Team 148, Robowranglers, 2014 robot Vader",
+    "game": "2014 FRC, AERIAL ASSIST",
+    "piece": "Ball: exercise ball with nylon cover, about 24 in diameter",
+    "drive": "In this version a Kraken X44 turns each roller, and a Kraken X60 with a chain swings them. The 2014 robot used air cylinders for the swing",
+    "builtFor": "28 x 28 in frame, SDS MK5n modules, bumper top 6 in above the floor",
+    "watch": "Sizes are estimates, not measured from CAD. The ball is drawn hard but really squashes. The robot needs something behind the ball to hold it. With a 24 in ball the robot has to be about 28 in wide: at 26 in the swing chain and posts hit the arms. Each roller is held at one end only, so it needs two bearings far apart. Check the reach against this year's extension rule",
+    "link": "https://www.youtube.com/watch?v=oRwvQ2D_B-c",
+    "animation": "All sizes are estimates from a video. How much the ball squashes is a guess. What holds the ball from behind is not shown",
+    "animated": true
+  },
+  {
     "file": "Four_Bar_Intake_Argos_2026",
     "title": "Four-bar over the bumper intake",
     "type": "Intake",
@@ -61,6 +83,27 @@
     "builtFor": "SDS MK5n modules with lift kit, 26 x 28 in frame",
     "watch": "Cylinders bolt to 1x1 uprights 10 in behind the front pivot, so another robot needs them. It fills the front of the frame when up. The kicker has to fold early or it hits the bumper. Its 50 deg drop is worked out from the shape, not measured",
     "animation": "The near side plate and kicker arm are hidden to show the rollers. The ball path is drawn by hand",
+    "animated": true
+  },
+  {
+    "file": "High_Pivot_Slap_Down_Argos_2026",
+    "title": "High pivot slap down intake",
+    "type": "Intake",
+    "credit": "Argos 1756, new idea 2026",
+    "what": "A full width roller on two arms that pivot high on front posts. It swings down over the bumper to grab a ball, then up and over the top to store leaning back inside the robot",
+    "steps": [
+      "Stored, the arms lean back inside the robot.",
+      "They swing up and over the top, then down in front of the bumper.",
+      "The roller pulls the ball in against the bumper and rolls it up and over. The arms ride up a few degrees to let it pass.",
+      "The arms swing back over the top."
+    ],
+    "source": "FRC Team 1756, Argos. New idea, drawn from a hand sketch, December 2026",
+    "game": "2022 FRC, RAPID REACT",
+    "piece": "Cargo: oversized tennis ball, 9.5 in diameter",
+    "drive": "One Kraken X60 swings both arms through a chain, about 40:1. That ratio is a guess. A Kraken X44 on the left post turns the roller with two belts, so the arms stay light",
+    "builtFor": "SDS MK5n modules, 28 x 28 in frame, 3.44 in bumpers",
+    "watch": "The arms must be free to lift about 6 degrees as a ball goes under, so do not hold them down hard. Needs a floor or hopper behind the bumper. Farthest reach is on the way down with the arms level, not at the bottom, so check the extension limit there",
+    "animation": "This is a new idea and has not been built. The ball path is made up. The floor or hopper behind the bumper is not shown",
     "animated": true
   },
   {
@@ -148,6 +191,27 @@
     "animated": true
   },
   {
+    "file": "Under_Bumper_Intake_1690_2024",
+    "title": "Under bumper intake",
+    "type": "Intake",
+    "credit": "Team 1690, 2024",
+    "what": "Pulls a note in flat under the bumper. Tilted side wheels on bevel gears catch an off-center note and pull it to the middle, then two pairs of rollers carry it up and back",
+    "steps": [
+      "The note lies flat on the floor and goes in under the bumper.",
+      "If it is off to one side, a tilted side wheel catches it and pulls it to the middle.",
+      "The first pair of rollers bends it upward.",
+      "The second pair carries it up and back into the robot."
+    ],
+    "source": "FRC Team 1690, Orbit, 2024 robot",
+    "game": "2024 FRC, CRESCENDO",
+    "piece": "Note: foam ring, 14 in outside, 10 in inside, 2 in thick",
+    "drive": "Two Falcon 500 motors, 16T to 24T belts. Belts link the lower rollers, and a gear pair turns the upper rollers the other way. Bevel gears on the ends of the front roller turn the side wheels",
+    "builtFor": "25.6 x 25.6 in frame with swerve modules set back about 3 in from the front, tubes 0.79 in off the floor, front tube raised 3 in",
+    "watch": "Needs swerve modules set back and a raised front tube. Corner modules (MK5n) and a normal front rail are in its way. The front bumper has to leave about 2.5 in above the floor",
+    "animation": "The raised front tube, one side plate, one module and the back of the frame are hidden to show the rollers. Where the note starts and goes at the end is made up",
+    "animated": true
+  },
+  {
     "file": "Ball_Tower_1756_2020",
     "title": "Belted ball tower",
     "type": "Indexer",
@@ -165,6 +229,27 @@
     "drive": "One BAG motor with a 100:1 gearbox runs everything. A chain turns the back belts. Two 50 tooth gears turn the front belts the other way, so both sides push the ball up",
     "builtFor": "Argos 2020 drive base, 28 x 31 in frame, belly pan on top of the frame tubes",
     "watch": "Ball squeeze is high: about 2 in on the ramp and 1.6 in at the top. The top crossbar bolted to the 2020 hopper uprights, so another robot needs its own top support. A battery in the middle of the frame hits the entry floor belts by about 0.3 in. BAG motors are old",
+    "animated": true
+  },
+  {
+    "file": "Dyerotor_1987_2026",
+    "title": "Dyerotor",
+    "type": "Indexer",
+    "credit": "Team 1987, 2026",
+    "what": "Spins in the middle of a round hopper, sweeps balls in with a curved arm and lifts them up a center tube to the shooter",
+    "steps": [
+      "Balls lie anywhere in the round hopper.",
+      "The curved arm sweeps around the floor and pulls them toward the center.",
+      "Upright wheels pull each ball under the tube, where a ramp turns it upward.",
+      "A second set of wheels pushes it up the tube, one ball at a time, to the shooter above."
+    ],
+    "source": "FRC Team 1987, Broncobots, 2026 robot",
+    "game": "2026 FRC, REBUILT",
+    "piece": "Fuel: foam ball, 5.91 in diameter, about 0.5 lb",
+    "drive": "Two Kraken X60 motors. One spins the rotor through gears and a chain, 20.7:1. The other turns both wheel sets, 1:1 to the center shaft, then a chain, a belt and bevel gears",
+    "builtFor": "30 x 25 in frame, round hopper 22.5 in across, turret above",
+    "watch": "The top bearing sits in the 1987 turret, so another robot needs its own top support. Needs a round hopper and a frame at least 29.75 in wide. Wheels do not turn in this model",
+    "animation": "Much slower than the real one. The turning direction is a guess from the shape of the arm. Where the balls wait and how many come per turn are made up. The top support plate is hidden",
     "animated": true
   },
   {
@@ -186,6 +271,28 @@
     "builtFor": "Tank drive, 28 x 31 in frame with side tubes 24 in apart outside",
     "watch": "The uprights were part of the 2020 tower, so another robot needs its own. Nothing here holds the ball up or lifts it: the intake feeds it and the tower belts take it away",
     "animation": "The wheel plates are hidden to show the wheels. How the balls roll in from the sides is a guess",
+    "animated": true
+  },
+  {
+    "file": "Hot_Dog_Indexer_1690_2026",
+    "title": "Hot dog roller indexer",
+    "type": "Indexer",
+    "credit": "Team 1690, 2026",
+    "what": "Powered rollers carry balls to a one ball wide gap at the back. A belt under and a belt over the gap run them sideways in single file into green wheels, which turn them up and out the top to the shooter",
+    "steps": [
+      "Balls land on the roller floor, anywhere across the robot.",
+      "The rollers carry them back. A ramp in the right corner steers them toward the middle.",
+      "At the back they reach a gap one ball wide.",
+      "A belt under and a belt over the gap run them sideways in single file.",
+      "The green wheels turn each ball upward and out the top, to the shooter."
+    ],
+    "source": "FRC Team 1690, Orbit, 2026 robot",
+    "game": "2026 FRC, REBUILT",
+    "piece": "Fuel: foam ball, 5.91 in diameter, about 0.5 lb",
+    "drive": "Five motors. A Kraken X60 turns all the rollers. A Kraken X44 on each of the two slot belts. A Kraken X60 turns the green wheels, with gears that reverse the left one. A Kraken X44 turns a sleeve around the corner post",
+    "builtFor": "29 in wide x 25 in long frame, frame tubes 1.38 in above the floor",
+    "watch": "Needs a front to back tube 6 in right of center and a cross tube under the slot. Rear posts also carry the shooter. MK5n modules are taller, see notes",
+    "animation": "Where the balls start is made up. The roller bracket is hidden. The sleeve on the corner post is not shown turning",
     "animated": true
   },
   {
@@ -230,6 +337,48 @@
     "animated": true
   },
   {
+    "file": "Spindexer_4481_2026",
+    "title": "Spindexer",
+    "type": "Indexer",
+    "credit": "Team 4481, 2026",
+    "what": "Balls fall in around a cone onto a spinning disc, go around inside a round wall and leave at the back into the shooter feeder",
+    "steps": [
+      "Balls fall in around the cone, onto the spinning disc.",
+      "The disc carries them around inside the round wall. Nothing squeezes them.",
+      "The cone keeps them from jamming in the middle.",
+      "At the back the wall is open, and they leave one after the other to the shooter feeder."
+    ],
+    "source": "FRC Team 4481, Team Rembrandts, 2026 robot",
+    "game": "2026 FRC, REBUILT",
+    "piece": "Fuel: foam ball, 5.91 in diameter, about 0.5 lb",
+    "drive": "Two motors inside the cone, 8T to 60T gears, 7.5:1. The motor type, Kraken X44, is a guess",
+    "builtFor": "26.8 x 26.8 in frame with a flat plate on top of the frame tubes",
+    "watch": "The feeder that takes the balls away, 0 (179), is a separate part and is not included. It closes the open quarter of the wall. Spin direction and motor type are guesses",
+    "animation": "The turning direction, where balls fall in and how fast they go around are guesses. The feeder that takes the balls away is a separate part and is not shown",
+    "animated": true
+  },
+  {
+    "file": "Cascade_Elevator_Argos_2025",
+    "title": "Cascade elevator",
+    "type": "Lift",
+    "credit": "Argos 1756, 2025",
+    "what": "Raises a carriage 56 in on two moving stages. The carriage moves twice as far as stage 2",
+    "steps": [
+      "The carriage starts at the bottom, inside both stages.",
+      "A chain pulls stage 2 up.",
+      "A rope loop tied to the fixed frame runs over pulleys on stage 2 and lifts the carriage at the same time.",
+      "So the carriage moves twice as far as stage 2, 56 in in total."
+    ],
+    "source": "FRC Team 1756, Argos, 2025 robot",
+    "game": "2025 FRC, REEFSCAPE",
+    "piece": "Coral (PVC pipe, 4.5 in diameter, 11.875 in long) and Algae (16.25 in ball). The elevator itself does not touch them",
+    "drive": "One Kraken X60 with a one stage gearbox. A 1:1 chain turns the drive shaft, and a #25 chain lifts stage 2. The original robot had two motors",
+    "builtFor": "SDS MK4i modules, 25 x 34 in frame",
+    "watch": "One motor gives about half the original power, so recheck speed and gearing. The motor hangs 0.19 in below the frame tubes, so the belly pan needs a cutout. On MK5n modules the frame has to be 30.5 in long or more, or the back cross tube and gussets hit the back modules",
+    "animation": "Nothing is hidden. The chain and rope do not move in the animation",
+    "animated": true
+  },
+  {
     "file": "Pivot_Elevator_1678_2023",
     "title": "Pivoting elevator",
     "type": "Lift",
@@ -249,6 +398,27 @@
     "watch": "GUESS: tilt from 5 deg below level to 120 deg up, the CAD has no joints or stops. With the 1678 intake, full reach at level is about 48.6 in or more past the frame, over the 2023 limit of 48 in. Needs a cross tube 10 to 12 in in front of the back of the frame, and a bumper gap to go below level. The tilt motors and posts overlap the block outline of the back swerve modules, so check them against the real module",
     "link": "https://www.chiefdelphi.com/t/1678-citrus-circuits-2023-cad-and-code-release/437632",
     "animation": "The order of the moves is ours. The intake on the end is not drawn",
+    "animated": true
+  },
+  {
+    "file": "Telescoping_Arm_1756_2019",
+    "title": "Telescoping arm on a side post",
+    "type": "Lift",
+    "credit": "Argos 1756, 2019",
+    "what": "One arm on a tall post at the side of the robot. It swings at the top of the post and slides in and out to reach different heights, front and back",
+    "steps": [
+      "The arm starts straight out to the front.",
+      "It pulls in before it swings down, or it would hit the gussets at the bottom of the post.",
+      "It swings through the bottom to the other side.",
+      "Past the bottom it slides out again and reaches out the back."
+    ],
+    "source": "FRC Team 1756, Argos, 2019 robot",
+    "game": "2019 FRC, Destination: Deep Space",
+    "piece": "Cargo: 13 in ball. Hatch panel: 19 in disc",
+    "drive": "Two CIM motors swing the arm through a worm gearbox and chain. A 775pro slides it in and out with a sprocket on a chain riveted to the inner tube. The wrist has its own gearbox, 20T to 60T gears",
+    "builtFor": "Tank drive, 31 in long, 23 in over the inner frame rails, wheels outside the rails",
+    "watch": "Swing, extension and wrist limits are guesses, the CAD has no joints or stops. Pull the arm in before it passes straight down, fully out it hits the angled gussets. Angled gussets need a cross tube 4.25 in ahead of the post. The big sprocket and the small one driving it are different chain sizes in the CAD",
+    "animation": "How far it swings and slides is a guess, the CAD has no stops. The intake is not part of the model, and the wrist does not turn here",
     "animated": true
   },
   {
@@ -294,6 +464,27 @@
     "animated": true
   },
   {
+    "file": "Note_Shooter_1706_2024",
+    "title": "Note shooter, separate left and right wheels",
+    "type": "Shooter",
+    "credit": "Team 1706, 2024",
+    "what": "Takes a note from the back, feeds it under a roller and kicker wheels, and throws it out the front between 4 in wheels. The whole shooter tilts to aim",
+    "steps": [
+      "A note comes in from the back, under the feeder roller.",
+      "The feeder and the kicker wheels hold it just behind the shooter wheels.",
+      "Two curved racks tilt the whole shooter to aim.",
+      "The four wheels throw it out the front. The left wheels run faster than the right ones, so the note spins as it flies."
+    ],
+    "source": "FRC Team 1706, Ratchet Rockers, 2024 robot RIOT",
+    "game": "2024 FRC, CRESCENDO",
+    "piece": "Note: orange foam ring, 14 in outside, 10 in inside, 2 in thick",
+    "drive": "Four motors. A Kraken X60 for the left wheels and one for the right wheels, both 1:1. A Kraken X60 turns the feeder and kickers, 11T to 36T. A NEO tilts the shooter, about 162:1",
+    "builtFor": "28 x 26 in frame that sits about 4 in off the floor",
+    "watch": "Racks hang 1.74 in below the frame tubes when low, raise it with shooter_lift. The 48 degree tilt is an estimate from the rack length. On 1706 the feeder roller reaches their lowered elevator at about 42 degrees. Cross tubes need their own support",
+    "animation": "The left wheels turn twice as fast as the right ones to make the spin easy to see, the real difference is not known. The white marks on the note are only there to show it spin. One side plate and the rear top plate are hidden. The 48 degree tilt range is an estimate, and flight is drawn straight",
+    "animated": true
+  },
+  {
     "file": "Shooter_Ball_Tunnel_1678_2026",
     "title": "Shooter with ball tunnel and moving hood",
     "type": "Shooter",
@@ -312,6 +503,49 @@
     "builtFor": "SDS MK5n modules, 27.75 x 27.5 in frame, fed by the 1678 roller floor",
     "watch": "GUESS: hood travel of 40 degrees comes from the length of its gear teeth, no hard stop was found. Fits an MK5n frame 27.75 in wide. Uses 8 motors",
     "animation": "The near side plate is hidden. The hood travel and the straight flight of the ball are guesses",
+    "animated": true
+  },
+  {
+    "file": "Shooter_Top_Bottom_1756_2024",
+    "title": "Top bottom shooter",
+    "type": "Shooter",
+    "credit": "Argos 1756, 2024",
+    "what": "Two powered rollers pull a flat ring in between two plates, then a wheel row above and one below shoot it out the other end. The whole shooter tilts",
+    "steps": [
+      "Two powered rollers pull the note in from the back, between two plates.",
+      "The note waits just behind the shooter wheels.",
+      "The whole shooter tilts to aim.",
+      "The rollers push the note into the wheels. One row above and one row below shoot it out the front."
+    ],
+    "source": "FRC Team 1756, Argos, 2024 robot",
+    "game": "2024 FRC, CRESCENDO",
+    "piece": "Note: foam ring, 14 in outside, 10 in inside, 2 in thick",
+    "drive": "Two Falcon 500 motors, one for each row of wheels, 1:1. A BAG motor for each intake roller. One more motor tilts the shooter on a chain around a fixed 72T sprocket",
+    "builtFor": "Elevator carriage on a 29 x 30 in frame, uprights 22.8 in apart inside",
+    "watch": "GUESSES, not in the CAD: tilt travel 0 to 85 deg, shoots over the front, 16T 25 chain from BAG motors to rollers. Needs two uprights or a carriage to hang from",
+    "animation": "The tilt range and shooting over the front are guesses, they are not in the CAD. The cover is hidden, and flight is drawn straight",
+    "animated": true
+  },
+  {
+    "file": "Shooter_Turret_Hood_1690_2026",
+    "title": "Turret shooter with kicker hood",
+    "type": "Shooter",
+    "credit": "Team 1690, 2026",
+    "what": "Shoots a ball fed up through the turret. One flywheel in front, two powered kicker wheels on a hood that tips to change the shot angle",
+    "steps": [
+      "A ball comes up through the hole in the middle of the turret.",
+      "The flywheel in front grabs it and rolls it up against the hood.",
+      "The two powered kicker wheels on the hood push it on, faster than the flywheel.",
+      "Tipping the hood back 38 degrees changes the shot from flat to steep.",
+      "The turret turns the whole shooter toward the target."
+    ],
+    "source": "FRC Team 1690, Orbit, 2026 robot",
+    "game": "2026 FRC, REBUILT",
+    "piece": "Fuel: foam ball, 5.91 in diameter, about 0.5 lb",
+    "drive": "Four motors. Two Kraken X60 on the flywheel, 28T to 42T gears. The kickers run off the flywheel by gears and belts, about 1.55 times as fast, so they need no motor. A Kraken X44 tips the hood, and a Kraken X60 turns the turret, 50:1",
+    "builtFor": "29 x 25 in swerve frame, back left corner",
+    "watch": "Turret range of 180 deg each way is a guess, their cables set the real limit. Turret plate needs four posts that are not part of this. At the 1690 spot the turret motor hits an MK5n corner module, so it moves 2 in forward on our drive base",
+    "animation": "One side plate and the front shield are hidden to show the ball. Flight is drawn straight. How far the turret can turn is a guess. The feeder below is not shown",
     "animated": true
   },
   {

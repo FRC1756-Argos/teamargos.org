@@ -60,7 +60,7 @@ function Mechanism({m, folder, shown, playing, onPlay}) {
         )}
         {m.link && (
           <p className={styles.link}>
-            <a href={m.link}>See the original team&apos;s CAD release</a>
+            <a href={m.link}>{/youtu/.test(m.link) ? 'Watch a video of the original robot' : "See the original team's CAD release"}</a>
           </p>
         )}
       </div>
