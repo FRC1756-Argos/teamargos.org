@@ -4,6 +4,8 @@ sidebar_position: 1
 
 # Common Mechanisms
 
+import MechanismLibrary from '@site/src/components/MechanismLibrary';
+
 This section provides reference material and examples for common FRC mechanisms you might prototype. Each subsection covers design considerations, variations, and example implementations from successful robots.
 
 ## Mechanism Types
@@ -15,6 +17,12 @@ This section provides reference material and examples for common FRC mechanisms 
 [Shooters](Shooters) Mechanisms for launching or propelling game pieces  
 [Climbers](Climbers) Endgame mechanisms for climbing or hanging
 
+
+## Mechanism Library
+
+Mechanisms from Argos and other FRC teams, redrawn by Argos as simple block CAD. Use them for ideas, and to see how a mechanism works before you prototype it. Pick one to see its details.
+
+<MechanismLibrary />
 
 ## Other Resources
 

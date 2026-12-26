@@ -4,6 +4,8 @@ sidebar_position: 7
 
 # Shooters
 
+import MechanismLibrary from '@site/src/components/MechanismLibrary';
+
 ## What is a Shooter?
 
 A shooter is a mechanism designed to launch game pieces with speed and accuracy. Whether you're shooting balls, discs, or other objects, the goal is to consistently deliver game pieces to a target location. The choice of shooter depends on the game piece type, required launch velocity, accuracy needs, and available space on your robot.
@@ -71,6 +73,14 @@ A puncher is similar to a catapult but uses a linear motion instead of a rotatin
 A turret shooter is any of the above shooter types mounted on a rotating turret base, allowing the robot to aim and shoot without repositioning the entire robot.
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/ISnO6BCw4w4?start=33" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+---
+
+## Argos CAD Examples
+
+These come from the [Mechanism Library](../index.md#mechanism-library), which has every type on one page.
+
+<MechanismLibrary type="Shooter" />
 
 ---
 

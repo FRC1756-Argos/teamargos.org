@@ -4,6 +4,8 @@ sidebar_position: 8
 
 # Climbers
 
+import MechanismLibrary from '@site/src/components/MechanismLibrary';
+
 ## What is a Climber?
 
 A climber is a mechanism designed to lift your robot off the ground and attach to elevated structures during the endgame period of a match. Climbing is often a high-scoring activity that can determine the outcome of close matches. The design of your climber depends on the game's specific climbing structure, height requirements, weight distribution, and time constraints for deployment.
@@ -76,6 +78,14 @@ Chain climbers traverse or climb chain structures, which present unique challeng
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/_mAsaiEyiTg?start=15" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
+
+---
+
+## Argos CAD Examples
+
+These come from the [Mechanism Library](../index.md#mechanism-library), which has every type on one page.
+
+<MechanismLibrary type="Climber" />
 
 ---
 

@@ -4,6 +4,8 @@ sidebar_position: 4
 
 # Intakes
 
+import MechanismLibrary from '@site/src/components/MechanismLibrary';
+
 import HorizontalRollerIntakes from './Horizontal Roller Intakes.png'
 import VerticalWheelIntakes from './Vertical Wheel Intakes.png'
 import GripperClay from './Gripper_Clay.png'
@@ -164,6 +166,14 @@ An intake is a mechanism on your FRC robot designed to collect and control game 
 - Dependent on human player accuracy
 - Usually slow due to relying on gravity
 - Game pieces may bounce or move unpredictably since there's no active pulling mechanism
+
+---
+
+## Argos CAD Examples
+
+These come from the [Mechanism Library](../index.md#mechanism-library), which has every type on one page.
+
+<MechanismLibrary type="Intake" />
 
 ---
 

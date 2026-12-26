@@ -4,6 +4,8 @@ sidebar_position: 5
 
 # Indexers
 
+import MechanismLibrary from '@site/src/components/MechanismLibrary';
+
 import MecanumWheels from './mecanum_wheels.webp'
 import VerticalWheel from './Vertical_Wheel.png'
 
@@ -117,6 +119,14 @@ One common issue is that you need to have **sensors** to properly index the game
 An agitator is a mechanism designed to keep game pieces moving within a storage hopper or indexer to prevent them from jamming or bridging. When you have a large volume of game pieces (like balls) sitting together, they can get stuck against each other and stop flowing.
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/x6CtdZ91qzI?start=11" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+---
+
+## Argos CAD Examples
+
+These come from the [Mechanism Library](../index.md#mechanism-library), which has every type on one page.
+
+<MechanismLibrary type="Indexer" />
 
 ---
 
