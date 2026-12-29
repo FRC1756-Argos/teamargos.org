@@ -10,15 +10,12 @@ import styles from '../css/MechanismLibrary.module.css';
 
 const firstOf = (list) => (list.find((m) => m.animated) || list[0]).file;
 
+// drive, builtFor, watch and animation are in the data too, but are left off the page on purpose
 function Facts({m}) {
   const rows = [
     ['From', m.source],
     ['Game', m.game],
     ['Game piece', m.piece],
-    ['Drive', m.drive && `${m.drive}.`],
-    ['Built for', m.builtFor],
-    ['Watch out for', m.watch && `${m.watch}.`],
-    ['In the animation', m.animation && `${m.animation}.`],
     ['Fusion file', m.file],
   ].filter(([, value]) => value);
   return (
@@ -58,15 +55,31 @@ function Mechanism({m, folder, shown, playing, onPlay}) {
             ))}
           </ol>
         )}
+        {m.view && (
+          <p className={styles.link}>
+            <a href={m.view} target="_blank" rel="noopener noreferrer">View the 3D model in your browser</a>
+          </p>
+        )}
+        {m.original && (
+          <p className={styles.link}>
+            <a href={m.original} target="_blank" rel="noopener noreferrer">See the original CAD</a>
+          </p>
+        )}
         {m.link && (
           <p className={styles.link}>
-            <a href={m.link}>{/youtu/.test(m.link) ? 'Watch a video of the original robot' : "See the original team's CAD release"}</a>
+            <a href={m.link} target="_blank" rel="noopener noreferrer">{linkText(m.link)}</a>
           </p>
         )}
       </div>
       <Facts m={m} />
     </article>
   );
+}
+
+function linkText(link) {
+  if (/youtu/.test(link)) return 'Watch a video of the original robot';
+  if (/\.pdf$/.test(link)) return "Read the original team's technical binder";
+  return "Read the original team's release post";
 }
 
 export default function MechanismLibrary({type}) {
