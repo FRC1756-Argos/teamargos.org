@@ -4,6 +4,8 @@ sidebar_position: 6
 
 # Lifts
 
+import MechanismLibrary from '@site/src/components/MechanismLibrary';
+
 ## What is a Lift?
 
 In almost every robotics competition, you will likely need to lift something—whether it's a game piece, a mechanism, or even your entire robot. Lifts are the mechanisms designed to provide this vertical motion. The choice of lift depends heavily on the game requirements, such as how high you need to reach, how heavy the object is, and what kind of reach or extension is needed.
@@ -114,6 +116,14 @@ This configuration takes a telescoping arm and combines it with a pivot point to
 - **Versatility:** Allows for unique movement possibilities.
 - **Complexity:** High software and engineering complexity due to combining two systems.
 - **History:** Often referred to as a "Pink Arm" after FRC Team 233 (The Pink Team) who popularized this style.
+
+---
+
+## Argos CAD Examples
+
+These come from the [Mechanism Library](../index.md#mechanism-library), which has every type on one page.
+
+<MechanismLibrary type="Lift" />
 
 ---
 
