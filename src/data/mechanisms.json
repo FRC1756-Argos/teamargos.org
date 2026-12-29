@@ -358,24 +358,24 @@
     "animated": true
   },
   {
-    "file": "Cascade_Elevator_Argos_2025",
+    "file": "Cascade_Elevator_Argos",
     "title": "Cascade elevator",
     "type": "Lift",
-    "credit": "Argos 1756, 2025",
-    "what": "Raises a carriage 56 in on two moving stages. The carriage moves twice as far as stage 2",
+    "credit": "Argos 1756, standard design",
+    "what": "Raises a carriage 54.25 in on two moving stages. The carriage moves twice as far as stage 2",
     "steps": [
       "The carriage starts at the bottom, inside both stages.",
-      "A chain pulls stage 2 up.",
-      "A rope loop tied to the fixed frame runs over pulleys on stage 2 and lifts the carriage at the same time.",
-      "So the carriage moves twice as far as stage 2, 56 in in total."
+      "Two motors, one on each side, turn the lift shafts, and two chains pull stage 2 up.",
+      "On each side a rope loop tied to the fixed frame runs over pulleys on stage 2 and lifts the carriage at the same time.",
+      "So the carriage moves twice as far as stage 2, 54.25 in in total."
     ],
-    "source": "FRC Team 1756, Argos, 2025 robot",
-    "game": "2025 FRC, REEFSCAPE",
-    "piece": "Coral (PVC pipe, 4.5 in diameter, 11.875 in long) and Algae (16.25 in ball). The elevator itself does not touch them",
-    "drive": "One Kraken X60 with a one stage gearbox. A 1:1 chain turns the drive shaft, and a #25 chain lifts stage 2. The original robot had two motors",
-    "builtFor": "SDS MK4i modules, 25 x 34 in frame",
-    "watch": "One motor gives about half the original power, so recheck speed and gearing. The motor hangs 0.19 in below the frame tubes, so the belly pan needs a cutout. On MK5n modules the frame has to be 30.5 in long or more, or the back cross tube and gussets hit the back modules",
-    "animation": "Nothing is hidden. The chain and rope do not move in the animation",
+    "source": "FRC Team 1756, Argos, standard parametric elevator",
+    "game": "Any. Not made for one game",
+    "piece": "Any. The elevator itself does not touch the game piece",
+    "drive": "Two Kraken X60s, one on each side, each with a one stage gearbox and 40T to 40T gears to the lift shaft. Two #25 chains lift stage 2. The gearbox ratio is not recorded",
+    "builtFor": "25 in wide frame. Frame length not in the source, drawn as 34 in",
+    "watch": "Motors stick out 5.08 in past each side, so the frame has to be 13 in or more wider than the elevator. Motor bottoms are only 0.07 in above the frame bottom. On MK5n modules the frame has to be 31 in long or more, or the elevator hits the modules",
+    "animation": "Nothing is hidden. The chains, ropes, gears and motors do not move in the animation",
     "animated": true
   },
   {
