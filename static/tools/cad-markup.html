@@ -380,7 +380,10 @@ function hits(it, p, tol, inside) {
 }
 function pick(p) {
   const tol = 6 / view.z;
-  for (const inside of [false, true]) for (let i = S.items.length - 1; i >= 0; i--) if (hits(S.items[i], p, tol, inside)) return S.items[i];
+  for (const inside of [false, true]) for (let i = S.items.length - 1; i >= 0; i--) if (hits(S.items[i], p, tol, inside)) {
+    const top = S.items[i]; if (!TYPES[top.t].link) return top;
+    return S.items.findLast((o) => !TYPES[o.t].link && radius(o) && hits(o, p, 0, false)) || top; // a wheel under a belt's pulley wins over the belt
+  }
   return null;
 }
 function handles(it) {
@@ -418,6 +421,23 @@ function pinned(id, port) { // all connection points sharing this spot, as "id:p
   const out = new Set([id + ":" + port]), todo = [[id, port]];
   while (todo.length) { const [i, p] = todo.pop(); for (const j of jointsOf(i)) { const o = far(j, i); if (j.k === "pin" && o.mine === p && !out.has(o.id + ":" + o.port)) { out.add(o.id + ":" + o.port); todo.push([o.id, o.port]); } } }
   return out;
+}
+// What a drag of these items carries: parts on the same shaft, meshed gears and attached items go along whole,
+// but a belt, chain or line that wasn't grabbed itself only has its connected end pulled, so it stretches.
+function carried(sel) {
+  if ([...sel].some((i) => stretchy(byId(i)))) return { ids: assembly(sel), ends: [] }; // grabbed by a belt's middle: everything
+  const ids = new Set(sel), ends = new Map(), todo = [...sel];
+  const take = (id) => { if (!ids.has(id)) { ids.add(id); todo.push(id); } };
+  while (todo.length) {
+    const id = todo.pop();
+    ports(byId(id)).forEach((_, i) => { for (const k of pinned(id, i)) { const [o, p] = k.split(":").map(Number); if (stretchy(byId(o))) ends.set(k, [o, p]); else take(o); } });
+    for (const j of jointsOf(id)) if (j.k !== "pin") take(far(j, id).id);
+  }
+  return { ids, ends: [...ends.values()].filter(([o]) => !ids.has(o)) };
+}
+function carry({ ids, ends }, dx, dy) {
+  for (const it of S.items) if (ids.has(it.id)) shift(it, dx, dy);
+  for (const [id, p] of ends) { const it = byId(id); it.pts[p] = [it.pts[p][0] + dx, it.pts[p][1] + dy]; }
 }
 const meshDist = (a, b) => (a.n + b.n) / 2 / a.dp * S.ppi;
 function meshTurn(g, it) { // turn gear `it` so its teeth sit in the gaps of gear g
@@ -471,11 +491,12 @@ function snapPoint(p, skip) { // nearest connection point that is not in skip ("
   return best && [...best];
 }
 // Slide the moved items so the closest connection point or gear mesh lines up. Returns the spot, or null.
-function snapMoved(ids) {
+function snapMoved(load) {
+  const { ids, ends } = load, pulled = new Set(ends.map((e) => e[0])); // not onto the belts being stretched
   const mine = S.items.filter((i) => ids.has(i.id)), rest = S.items.filter((i) => !ids.has(i.id));
   let bd = 10 / view.z, best = null;
   for (const m of mine) for (const o of rest) {
-    for (const p of ports(m)) for (const q of ports(o)) { const d = dist(p, q); if (d < bd) { bd = d; best = { d: [q[0] - p[0], q[1] - p[1]], at: [...q] }; } }
+    if (!pulled.has(o.id)) for (const p of ports(m)) for (const q of ports(o)) { const d = dist(p, q); if (d < bd) { bd = d; best = { d: [q[0] - p[0], q[1] - p[1]], at: [...q] }; } }
     if (m.t !== "gear" || o.t !== "gear" || m.dp !== o.dp) continue;
     const w = meshDist(m, o), q = Math.PI / 2; let a = Math.atan2(m.y - o.y, m.x - o.x);
     if (Math.abs(dist([m.x, m.y], [o.x, o.y]) - w) >= bd) continue;
@@ -485,7 +506,7 @@ function snapMoved(ids) {
     best = { d: [o.x + w * Math.cos(a) - m.x, o.y + w * Math.sin(a) - m.y], at: [o.x + r * Math.cos(a), o.y + r * Math.sin(a)], g: o, m };
   }
   if (!best) return null;
-  mine.forEach((i) => shift(i, ...best.d));
+  carry(load, ...best.d);
   if (best.g && !jointsOf(best.m.id).some((j) => j.k === "mesh")) meshTurn(best.g, best.m);
   return best.at;
 }
@@ -497,7 +518,7 @@ function connect(ids) {
     ports(m).forEach((p, ap) => ports(o).forEach((q, bp) => { if (dist(p, q) < eps && !pinned(m.id, ap).has(o.id + ":" + bp)) { S.joints.push({ k: "pin", a: m.id, ap, b: o.id, bp }); n++; } }));
     if (m.t === "gear" && o.t === "gear" && m.dp === o.dp && Math.abs(dist([m.x, m.y], [o.x, o.y]) - meshDist(m, o)) < eps && !jointsOf(m.id).some((j) => j.k === "mesh" && far(j, m.id).id === o.id)) { S.joints.push({ k: "mesh", a: m.id, ap: 0, b: o.id, bp: 0 }); n++; }
   }
-  if (n) toast("Connected. These now move together. Hold Alt while dragging to pull one away.");
+  if (n) toast("Connected. Drag a part and its belt stretches to follow. Drag the middle of a belt to move everything.");
 }
 const detach = (ids) => { S.joints = S.joints.filter((j) => ids.has(j.a) === ids.has(j.b)); };
 function pinSpots() { // one entry per connected spot, with every point that meets there
@@ -832,7 +853,8 @@ function panels() {
     if (one) { const ta = el("textarea", { id: "noteIn", rows: 3, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }); P.append(field(one.t === "note" ? "Text" : "Note", ta)); }
     if (one) {
       const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
-      if (near.length) P.append(el("p", { className: "hint", textContent: "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
+      if (near.length) P.append(el("p", { className: "hint", textContent: TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. Connected belts and chains stretch to follow." }), el("p", { className: "hint", textContent: "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
+      if (near.length > 1) { const b = el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }); b.style.marginBottom = "8px"; P.append(b); }
     } else {
       const tied = S.joints.some((j) => sel.has(j.a) && sel.has(j.b)), whole = its.every((i) => assembly([its[0].id]).has(i.id));
       const join = el("button", { textContent: "Connect together", disabled: whole, onclick: () => { mark(); for (const i of its.slice(1)) if (!assembly([its[0].id]).has(i.id)) S.joints.push({ k: "fix", a: its[0].id, ap: 0, b: i.id, bp: 0 }); changed(); toast("Connected. These now move together."); } });
@@ -867,17 +889,18 @@ function grab(e) { // first movement of a drag: work out what comes along. Alt p
   drag.moved = true;
   if (e.altKey && drag.mode === "move") detach(sel);
   if (e.altKey && drag.mode === "handle" && drag.h.k === "pt") { const id = selected()[0].id, i = drag.h.i; S.joints = S.joints.filter((j) => !(j.k === "pin" && ((j.a === id && j.ap === i) || (j.b === id && j.bp === i)))); }
-  const g = assembly(sel); drag.orig = structuredClone(S.items.filter((i) => g.has(i.id)));
+  const g = assembly(sel); drag.orig = structuredClone(S.items.filter((i) => g.has(i.id))); drag.load = carried(sel);
 }
 function moveSelection(e, p) {
   const dx = p[0] - drag.start[0], dy = p[1] - drag.start[1];
-  for (const o of drag.orig) { const it = S.items.find((i) => i.id === o.id); if (o.pts) it.pts = structuredClone(o.pts); else { it.x = o.x; it.y = o.y; it.rot = o.rot; } shift(it, dx, dy); }
-  drag.snap = e.altKey ? null : snapMoved(new Set(drag.orig.map((o) => o.id)));
+  for (const o of drag.orig) Object.assign(byId(o.id), structuredClone(o));
+  carry(drag.load, dx, dy);
+  drag.snap = e.altKey ? null : snapMoved(drag.load);
 }
 function moveHandle(e, p) {
   const it = selected()[0], H = drag.h, o = drag.orig.find((q) => q.id === it.id);
   for (const q of drag.orig) Object.assign(byId(q.id), structuredClone(q)); // always work from where the drag began
-  drag.snap = null;
+  drag.snap = null; if (drag.off) p = [p[0] + drag.off[0], p[1] + drag.off[1]];
   if (H.k === "pt") {
     if (stretchy(it)) { // skip this item and whatever already hangs on this end
       const skip = pinned(it.id, H.i); skip.add(it.id + ":" + (1 - H.i));
@@ -918,7 +941,9 @@ cv.addEventListener("pointerdown", (e) => {
     if (!it) { if (!e.shiftKey) sel.clear(); drag = { mode: "box", start: p, box: p }; panels(); return redraw(); }
     if (e.shiftKey) { sel.has(it.id) ? sel.delete(it.id) : sel.add(it.id); drag = null; panels(); return redraw(); }
     if (!sel.has(it.id)) sel = new Set([it.id]);
-    drag = { mode: "move", start: p, before: snap() }; panels(); redraw();
+    // Grabbing a belt or chain by one pulley moves that pulley; grabbing it between them moves the lot.
+    const end = sel.size === 1 && TYPES[it.t].link ? linkRadii(it).findIndex((q, i) => dist(it.pts[i], p) < q) : -1;
+    drag = end >= 0 ? { mode: "handle", h: { k: "pt", i: end }, off: [it.pts[end][0] - p[0], it.pts[end][1] - p[1]], start: p, at: p, before: snap() } : { mode: "move", start: p, before: snap() }; panels(); redraw();
   } else if (tool === "poly") {
     drag = null;
     if (!draft) draft = make("path", { pts: [p], closed: false, act });
@@ -944,7 +969,7 @@ cv.addEventListener("pointermove", (e) => {
   if (drag.mode === "pan") { view.x = e.clientX - drag.sx; view.y = e.clientY - drag.sy; }
   else if (drag.mode === "box") drag.box = p;
   else if (drag.mode === "move") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; grab(e); moveSelection(e, p); }
-  else if (drag.mode === "handle") { grab(e); moveHandle(e, p); }
+  else if (drag.mode === "handle") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; grab(e); moveHandle(e, p); }
   else if (drag.mode === "scale") scaleLine[1] = snapAngle(scaleLine[0], p, e);
   else if (draft) {
     if (draft.free) { if (dist(p, draft.pts.at(-1)) * view.z > 2) draft.pts.push(p); }
@@ -961,7 +986,7 @@ function pointerEnd(e) {
   if (d.mode === "move" || d.mode === "handle") { if (d.moved) {
       undoStack.push(d.before); redoStack = [];
       // A dragged end can meet something already in its own assembly, so check that item alone.
-      if (d.snap) connect(d.mode === "move" ? new Set(d.orig.map((o) => o.id)) : new Set(sel));
+      if (d.snap) connect(d.mode === "move" ? d.load.ids : new Set(sel));
       pruneNote(); changed();
     } return redraw(); }
   if (d.mode === "box") {
@@ -1006,7 +1031,7 @@ for (const [t, name] of PALETTE) {
       if (dist(from, [q.clientX, q.clientY]) > 6) far = true;
       if (far && over(q)) {
         const p = toDoc(q);
-        if (!it) { begin(); setTool("select"); before = snap(); it = newPart(t, p); S.items.push(it); sel = new Set([it.id]); drag = { mode: "place", start: p, orig: structuredClone([it]) }; panels(); }
+        if (!it) { begin(); setTool("select"); before = snap(); it = newPart(t, p); S.items.push(it); sel = new Set([it.id]); drag = { mode: "place", start: p, orig: structuredClone([it]), load: carried(sel) }; panels(); }
         moveSelection(q, p); redraw();
       } else if (it) { S.items = S.items.filter((i) => i !== it); it = null; drag = null; sel.clear(); redraw(); }
     };
@@ -1090,7 +1115,7 @@ function onKey(e) {
   else if (k === "escape") { draft = null; setTool("select"); sel.clear(); panels(); }
   else if (k === "enter" && draft) { e.preventDefault(); finishPoly(true); }
   else if (k === " " && e.target === cv) { e.preventDefault(); space = true; cv.style.cursor = "grab"; }
-  else if (k.startsWith("arrow") && sel.size && e.target.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mark(); const s = S.ppi * (e.shiftKey ? 1 : 1 / 16); const g = assembly(sel); S.items.filter((i) => g.has(i.id)).forEach((i) => shift(i, { arrowleft: -s, arrowright: s }[k] || 0, { arrowup: -s, arrowdown: s }[k] || 0)); changed(); }
+  else if (k.startsWith("arrow") && sel.size && e.target.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mark(); const s = S.ppi * (e.shiftKey ? 1 : 1 / 16); carry(carried(sel), { arrowleft: -s, arrowright: s }[k] || 0, { arrowup: -s, arrowdown: s }[k] || 0); pruneNote(); changed(); }
 }
 document.addEventListener("keydown", onKey);
 document.addEventListener("keyup", (e) => { if (e.key === " " && space) { space = false; cv.style.cursor = tool === "select" ? "default" : "crosshair"; } });
