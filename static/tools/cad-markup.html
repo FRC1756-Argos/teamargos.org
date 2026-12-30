@@ -76,6 +76,9 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 #list button { width: 100%; text-align: left; font-weight: 400; font-size: 13px; margin-bottom: 3px; border-left: 6px solid var(--c); padding: 3px 7px; }
 #err { color: #e3141c; font-weight: 600; font-size: 13px; margin: 0 0 6px; }
 #err:empty { display: none; }
+#shot { width: min(900px, 94vw); max-height: 94vh; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+#shot::backdrop { background: rgba(0,0,0,.6); }
+#shot img { display: block; max-width: 100%; max-height: 68vh; margin: 0 auto 12px; border: 1px solid var(--line); }
 @media (max-width: 860px) {
   body { height: auto; grid-template: auto auto 65vh auto / minmax(0, 1fr); grid-template-areas: "bar" "parts" "stage" "side"; }
   #parts, #side { border: 0; }
@@ -145,6 +148,13 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   <section id="props"></section>
   <section><h2>On this drawing</h2><ul id="list"></ul></section>
 </aside>
+
+<dialog id="shot" aria-labelledby="shotTitle">
+  <h2 id="shotTitle">Right-click the picture and choose Copy image</h2>
+  <p class="hint">This browser would not let the page copy it for you. <span id="shotWhy"></span></p>
+  <img id="shotImg" alt="Your drawing with its key and parts list">
+  <div class="row"><button id="shotClose" class="go">Done</button><button id="shotSave">Download instead</button></div>
+</dialog>
 
 <script>
 "use strict";
@@ -1285,14 +1295,39 @@ $("scaleForm").onsubmit = (e) => {
 };
 $("sheetW").onchange = () => { const v = parseLen($("sheetW").value); if (v >= 1 && v <= 2000) { mark(); S.ppi = S.W / v; settleAll(); $("sheetW").blur(); changed(); } else { toast("Sheet width: enter 1 to 2000 inches."); $("sheetW").value = f3(S.W / S.ppi); } };
 $("download").onclick = async () => { try { saveAs(await toBlob(), "cad-markup.png"); } catch (e) { toast("The picture could not be made."); } };
+async function copyImage() {
+  const blob = toBlob(), item = (w, data) => new w.ClipboardItem({ "image/png": data });
+  let why;
+  // Some browsers want the finished picture rather than a promise, and some only let the outer site page write.
+  const ways = [() => navigator.clipboard.write([item(window, blob)]), async () => navigator.clipboard.write([item(window, await blob)])];
+  if (window.parent !== window) ways.push(async () => { const w = window.parent, d = await blob; w.focus(); await w.navigator.clipboard.write([item(w, d)]); });
+  for (const way of ways) try { await way(); return; } catch (e) { why = e; }
+  throw why;
+}
+let shownUrl = null;
 $("copyPic").onclick = async () => {
-  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob() })]); toast(S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
-  catch (e) { try { saveAs(await toBlob(), "cad-markup.png"); toast("This browser blocked copying, so the picture was downloaded instead."); } catch (e2) { toast("The picture could not be made."); } }
+  try { await copyImage(); toast(S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
+  catch (e) { // never save a file nobody asked for: show the picture so it can be copied by hand
+    try {
+      const b = await toBlob(); if (shownUrl) URL.revokeObjectURL(shownUrl); shownUrl = URL.createObjectURL(b);
+      $("shotImg").src = shownUrl; $("shotWhy").textContent = `(${e && e.name || "Clipboard not available"})`; $("shot").showModal();
+    } catch (e2) { toast("The picture could not be made."); }
+  }
 };
-$("copyText").onclick = async () => { try { await navigator.clipboard.writeText(asText()); toast("Details copied. Paste them along with the picture."); } catch (e) { saveAs(new Blob([asText()], { type: "text/plain" }), "cad-markup.txt"); toast("This browser blocked copying, so the details were downloaded instead."); } };
+$("shotClose").onclick = () => $("shot").close();
+$("shotSave").onclick = () => $("download").click();
+$("copyText").onclick = async () => {
+  const text = asText();
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const t = el("textarea", { value: text }); t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select();
+    const ok = document.execCommand("copy"); t.remove(); if (!ok) return toast("This browser blocked copying the details.");
+  }
+  toast("Details copied. Paste them along with the picture.");
+};
 
 function onKey(e) {
-  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $("shot").open) return;
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
   if (ctrl && k === "z") { e.preventDefault(); e.shiftKey ? travel(redoStack, undoStack) : travel(undoStack, redoStack); }
   else if (ctrl && k === "y") { e.preventDefault(); travel(redoStack, undoStack); }
