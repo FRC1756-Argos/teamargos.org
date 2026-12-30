@@ -184,6 +184,7 @@ const KINDS = {
   tube:    { name: "Tube", color: "#8b5a2b", tag: "T" },
   ball:    { name: "Game piece", color: "#7fae12", tag: "P" },
   pivot:   { name: "Pivot point", color: "#0f766e", tag: "V" },
+  mech:    { name: "Mechanism picture", color: "#33506e", tag: "L" },
   shape:   { name: "Drawn shape", color: "#111111", tag: "S" },
   arrow:   { name: "Movement arrow", color: "#111111", tag: "A" },
   dim:     { name: "Dimension", color: "#475569", tag: "D" },
@@ -205,6 +206,55 @@ const BEARINGS = { h12: { name: "1/2 in hex", d: 1.125, bore: 0.5 }, h38: { name
 const TUBES = { t11: { name: "1x1", w: 1, h: 1 }, t21: { name: "2x1", w: 2, h: 1 }, t22: { name: "2x2", w: 2, h: 2 } };
 const VIEW = { face: { name: "Front view" }, side: { name: "Side view" } };
 const names = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.name]));
+
+// The site's mechanism library (src/data/mechanisms.json, pictures in static/mechanisms/), as [type, title, credit,
+// inches across the whole 720 px picture, then the part of the picture that isn't empty: x, y, w, h].
+// The inches are estimates, read off the game piece or frame in each picture. Mechanisms added to the site's list later
+// show up here by themselves with a default size, because the page around this tool passes that list in.
+const MECHS = {
+  Algae_Intake_1678_2025: ["Intake", "Algae intake", "Team 1678, 2025", 58, 28, 289, 613, 258],
+  Coral_Intake_Argos_2025: ["Intake", "Coral intake with centering tabs", "Argos 1756, 2025", 53, 121, 322, 581, 301],
+  Cube_Claw_Intake_1756_2018: ["Intake", "Reach-out cube claw intake", "Argos 1756, 2018", 60, 63, 181, 638, 346],
+  Easy_Squeeze_Argos_2023: ["Intake", "Easy Squeeze roller intake with wrist", "Argos 1756, 2023", 26, 208, 30, 445, 527],
+  El_Toro_Intake_148_2014: ["Intake", "El Toro intake", "Team 148, 2014", 69, 185, 234, 509, 334],
+  Four_Bar_Intake_Argos_2026: ["Intake", "Four-bar over the bumper intake", "Argos 1756, 2026", 57, 91, 206, 602, 384],
+  High_Pivot_Slap_Down_Argos_2026: ["Intake", "High pivot slap down intake", "Argos 1756, new idea 2026", 63, 126, 274, 568, 316],
+  Killer_Bee_Intake_1756_2022: ["Intake", "Killer Bee door intake", "Argos 1756, 2022", 61, 105, 156, 590, 411],
+  Orbit_Coral_Intake_1678_2025: ["Intake", "Orbit coral intake", "Team 1678, 2025", 51, 110, 306, 584, 255],
+  Rack_Intake_1690_2026: ["Intake", "Rack and pinion intake", "Team 1690, 2026", 56, 100, 214, 592, 348],
+  Slape_Down_Intake_1678_2026: ["Intake", "Slap down intake", "Team 1678, 2026", 56, 84, 296, 609, 230],
+  Under_Bumper_Intake_1690_2024: ["Intake", "Under bumper intake", "Team 1690, 2024", 36, 110, 158, 584, 409],
+  Ball_Tower_1756_2020: ["Indexer", "Belted ball tower", "Argos 1756, 2020", 45, 49, 13, 653, 690],
+  Dyerotor_1987_2026: ["Indexer", "Dyerotor", "Team 1987, 2026", 42, 27, 149, 667, 467],
+  Hopper_Indexer_1756_2020: ["Indexer", "Hopper indexer", "Argos 1756, 2020", 43, 32, 163, 660, 396],
+  Hot_Dog_Indexer_1690_2026: ["Indexer", "Hot dog roller indexer", "Team 1690, 2026", 45, 27, 125, 665, 473],
+  Hot_Dog_Roller_Follor_1678_2026: ["Indexer", "Roller floor", "Team 1678, 2026", 43, 34, 160, 660, 404],
+  Orbit_Indexer_1678_2025: ["Indexer", "Orbit indexer", "Team 1678, 2025", 40, 30, 147, 663, 445],
+  Spindexer_4481_2026: ["Indexer", "Spindexer", "Team 4481, 2026", 42, 30, 122, 664, 479],
+  Cascade_Elevator_Argos: ["Lift", "Cascade elevator, two motors outside", "Argos 1756, standard design", 75, 160, 54, 404, 647],
+  Continuous_Elevator_Argos_2026: ["Lift", "Continuous elevator", "Argos 1756, 2026 standard design", 75, 162, 34, 400, 667],
+  Pivot_Elevator_1678_2023: ["Lift", "Pivoting elevator", "Team 1678, 2023", 68, 90, 159, 605, 393],
+  Telescoping_Arm_1756_2019: ["Lift", "Telescoping arm on a side post", "Argos 1756, 2019", 78, 39, 230, 470, 464],
+  Telescoping_Arm_1756_2023: ["Lift", "Telescoping arm with screw actuator and wrist", "Argos 1756, 2023", 74, 29, 101, 666, 547],
+  Top_Pivot_Elevator_118_2025: ["Lift", "Top pivot elevator", "Team 118, 2025", 105, 216, 29, 291, 665],
+  Chandelier_Shooter_604_2026: ["Shooter", "Chandelier turret shooter", "Team 604, 2026", 54, 220, 292, 335, 398],
+  Note_Shooter_1706_2024: ["Shooter", "Note shooter, separate left and right wheels", "Team 1706, 2024", 46, 53, 197, 603, 472],
+  Shooter_Ball_Tunnel_1678_2026: ["Shooter", "Shooter with ball tunnel and moving hood", "Team 1678, 2026", 40, 28, 71, 666, 581],
+  Shooter_Top_Bottom_1756_2024: ["Shooter", "Top bottom shooter", "Argos 1756, 2024", 49, 71, 194, 612, 461],
+  Shooter_Turret_Hood_1690_2026: ["Shooter", "Turret shooter with kicker hood", "Team 1690, 2026", 42, 30, 152, 663, 522],
+  Cage_Climber_1678_2025: ["Climber", "Cage climber", "Team 1678, 2025", 87, 22, 119, 652, 484],
+  Cage_Climber_1756_2025: ["Climber", "Cage climber, one swinging arm", "Argos 1756, 2025", 89, 21, 161, 680, 399],
+  Chain_Climber_118_2024: ["Climber", "Chain climber with wall skis", "Team 118, 2024", 80, 123, 22, 475, 679],
+  Climber_Hook_Bar_1756_2020: ["Climber", "Climber hook bar", "Argos 1756, 2020", 80, 58, 32, 606, 669],
+  Flipper_Climber_1756_2026: ["Climber", "Flipper climber", "Argos 1756, 2026", 100, 42, 21, 657, 680],
+  Partner_Lift_Fork_1678_2023: ["Climber", "Partner lift fork", "Team 1678, 2023", 106, 20, 331, 681, 206],
+  Selfie_Stick_Climber_1756_2019: ["Climber", "Selfie stick climber", "Argos 1756, 2019", 105, 22, 239, 679, 341],
+  Two_Arm_Bar_Climber_1678_2022: ["Climber", "Two arm bar climber", "Team 1678, 2022", 118, 43, 37, 636, 663],
+  Windmill_Climber_118_2022: ["Climber", "Windmill climber", "Team 118, 2022", 119, 83, 21, 544, 680],
+};
+try { for (const m of parent.argosMechanisms || []) if (!Object.hasOwn(MECHS, m.file) && /^\w+$/.test(m.file)) MECHS[m.file] = [String(m.type), String(m.title), String(m.credit), 60, 0, 0, 720, 720]; } catch (e) {}
+const mechNames = (type) => Object.fromEntries(Object.entries(MECHS).filter(([, m]) => !type || m[0] === type).map(([k, m]) => [k, `${m[1]} (${m[2]})`]));
+const mechWide = (k) => Math.round(MECHS[k][3] * MECHS[k][6] / 72) / 10;
 
 // Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
 const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
@@ -232,6 +282,7 @@ const TYPES = {
   wheelSide:    { kind: "wheel", side: 1, fields: [["d", "Diameter (in)", "len", 4, .1, 60], ["w", "Width (in)", "len", 1, .1, 60]] },
   bearingSide:  { kind: "bearing", side: 1, fields: [["size", "Bearing", names(BEARINGS), "h12"], ["w", "Width (in)", "len", .313, .05, 5]] },
   ball:     { kind: "ball", fields: [["d", "Diameter (in)", "len", 6, .1, 60]] },
+  mech:     { kind: "mech", fields: [["mech", "Mechanism", mechNames(), "Four_Bar_Intake_Argos_2026"], ["w", "Picture width (in), estimated", "len", 50, 1, 400]] },
   pivot:    { kind: "pivot", fields: [["ang", "Swing angle (degrees, + is counterclockwise)", "deg", 0, -360, 360]] },
   rect:     { kind: "shape", fields: [] },
   circle:   { kind: "shape", fields: [] },
@@ -250,6 +301,7 @@ const MENU = {
   shaft: ["Shaft and bearing", ["Shaft", ["shaftEnd", {}], ["shaft", {}]], ["Bearing", ["bearing", {}], ["bearingSide", {}]]],
   tube: ["Tube", ["Tube", ["tubeEnd", {}], ["tube", {}]]],
   ball: ["Game piece", ["Game piece", ["ball", {}], ["ball", {}]]],
+  mech: ["Mechanism library", ...[...new Set(Object.values(MECHS).map((m) => m[0]))].map((type) => { const k = Object.keys(mechNames(type))[0], v = ["mech", { mech: k, w: mechWide(k) }]; return [type, v, v]; })],
 };
 // The side view of a belt or chain is just the strip, so its choice is named without the pulleys.
 const choiceName = (c, side) => (side ? c[0].replace(/ with 2 .*/, "") : c[0]);
@@ -276,6 +328,7 @@ function sizeOf(it) {
   switch (it.t) {
     case "motor": { const m = MOTORS[it.model]; return it.view === "face" ? { d: m.d } : { w: m.len, h: m.d }; }
     case "gearbox": return { w: it.w, h: it.h };
+    case "mech": { const m = MECHS[it.mech]; return { w: it.w, h: it.w * m[7] / m[6] }; }
     case "gear": return { d: (it.n + 2) / it.dp };
     case "pulley": return { d: pitchDia.belt(it.n, it.pitch) - BELTS[it.pitch].cut };
     case "sprocket": return { d: pitchDia.chain(it.n, it.pitch) + CHAINS[it.pitch].roller };
@@ -463,6 +516,7 @@ function handles(it) {
   if (TYPES[it.t].bar) return [-1, 1].map((s) => ({ p: world(it, [s * hb[0], 0]), k: "end", s }));
   const top = hb ? hb[1] : radius(it), H = [{ p: world(it, [0, -top - 24 / view.z]), k: "rot", from: world(it, [0, -top]) }];
   if (it.t === "rect") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "corner", a, b });
+  if (it.t === "mech") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "grow" });
   return H;
 }
 
@@ -475,7 +529,7 @@ const isLine = (it) => it.t === "path" && !it.free && !it.closed && it.pts.lengt
 const stretchy = (it) => !!TYPES[it.t].link || isLine(it); // each end can move on its own
 function ports(it) {
   if (stretchy(it)) return it.pts;
-  if (it.pts || it.t === "pivot" || it.t === "rect" || it.t === "note") return [];
+  if (it.pts || it.t === "pivot" || it.t === "rect" || it.t === "note" || it.t === "mech") return [];
   if (it.t === "tubeEnd" || radius(it)) return [[it.x, it.y]];
   const w = halfBox(it)[0]; return [world(it, [-w, 0]), world(it, [w, 0])];
 }
@@ -773,6 +827,10 @@ function drawItem(c, it) {
   } else if (it.t === "pivot") {
     const r = radius(it); circ(c, it.x, it.y, r); c.fillStyle = "#fff"; c.fill(); halo(c, col, 3 * u);
     c.fillStyle = col; for (const q of [0, Math.PI]) { c.beginPath(); c.moveTo(it.x, it.y); c.arc(it.x, it.y, r, q, q + Math.PI / 2); c.closePath(); c.fill(); }
+  } else if (it.t === "mech") {
+    const [w, h] = halfBox(it), m = MECHS[it.mech], im = mechPic(it.mech); c.translate(it.x, it.y); c.rotate(it.rot * D2R);
+    if (im) c.drawImage(im, m[4], m[5], m[6], m[7], -w, -h, 2 * w, 2 * h);
+    if (!im || it.act === "keep") { c.beginPath(); c.rect(-w, -h, 2 * w, 2 * h); halo(c, col, 2 * u); }
   } else if (T.link) drawLink(c, it, u, k, col);
   else {
     c.translate(it.x, it.y); c.rotate(it.rot * D2R);
@@ -806,6 +864,29 @@ function drawItem(c, it) {
     const b = bounds(it); c.save(); c.lineCap = "round"; c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(b[2], b[3]); c.moveTo(b[2], b[1]); c.lineTo(b[0], b[3]); halo(c, RED, 3 * u); c.restore();
   }
 }
+// Library pictures, with their plain background made see-through. null until loaded.
+const mechPics = new Map();
+function mechPic(k) {
+  if (!mechPics.has(k)) {
+    const q = { done: null, pic: null, failed: false }; mechPics.set(k, q);
+    q.done = new Promise((res) => {
+      const i = new Image();
+      i.onload = () => {
+        try {
+          const c = el("canvas", { width: i.naturalWidth, height: i.naturalHeight }), g = c.getContext("2d"); g.drawImage(i, 0, 0);
+          const d = g.getImageData(0, 0, c.width, c.height), p = d.data, [r, G, b] = [p[0], p[1], p[2]];
+          for (let n = 0; n < p.length; n += 4) p[n + 3] = clamp((Math.max(Math.abs(p[n] - r), Math.abs(p[n + 1] - G), Math.abs(p[n + 2] - b)) - 3) * 40, 0, 255);
+          g.putImageData(d, 0, 0); q.pic = c;
+        } catch (e) { q.failed = true; }
+        res(); if (menuPart === "mech") partMenu(); redraw();
+      };
+      i.onerror = () => { q.failed = true; res(); if (menuPart === "mech") partMenu(); toast("Mechanism pictures only load on the website."); };
+      i.src = `../mechanisms/${k}.png`;
+    });
+  }
+  return mechPics.get(k).pic;
+}
+const mechsReady = () => Promise.all(S.items.filter((i) => i.t === "mech").map((i) => { mechPic(i.mech); return mechPics.get(i.mech).done; }));
 function drawLink(c, it, u, k, col) {
   const [a, b] = it.pts, [ra, rb] = linkRadii(it), d = dist(a, b), lw = 2.5 * u, th = Math.atan2(b[1] - a[1], b[0] - a[0]);
   c.fillStyle = col + "66";
@@ -825,7 +906,7 @@ function shortLabel(it) {
   const s = {
     motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => "GEARBOX", gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
     chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
-    shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, ball: () => "GAME PIECE",
+    shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, ball: () => "GAME PIECE", mech: () => MECHS[it.mech][1],
     gearSide: () => `GEAR ${it.n}T`, beltSide: () => "BELT " + BELTS[it.pitch].name, pulleySide: () => `PULLEY ${it.n}T`, chainSide: () => "CHAIN " + CHAINS[it.pitch].name, sprocketSide: () => `SPROCKET ${it.n}T`, wheelSide: () => `WHEEL ${f3(it.d)} in`, bearingSide: () => "BEARING",
     pivot: () => "PIVOT" + (Math.round(it.ang) ? ` ${Math.round(it.ang)}°` : ""), arrow: () => "MOVE", dim: () => (S.scaled ? f2(dist(...it.pts) / S.ppi) + " in" : "") + (it.target ? ` make it ${f3(it.target)} in` : ""),
   }[T];
@@ -866,7 +947,10 @@ function drawScene(c) {
       c.font = `700 ${px}px system-ui, sans-serif`; c.textBaseline = "middle"; c.fillStyle = "#334155"; c.fillRect(x, y, c.measureText(name).width + px, px * 1.6); c.fillStyle = "#fff"; c.fillText(name, x + px / 2, y + px * .8);
     }
   } else if (img) c.drawImage(img, 0, 0, S.W, S.H);
-  else grid(0, 0, S.W, S.H);
+  else { // a blank sheet grows on screen to hold big things, on the same 1 inch grid
+    const b = reachBox(), g = S.ppi * (S.W / S.ppi > 100 ? 12 : 1), x = Math.floor(b[0] / g) * g, y = Math.floor(b[1] / g) * g, H = S.H + Math.ceil((b[3] - S.H) / g) * g;
+    c.fillRect(x, y, b[2] - x, H - y); grid(x, y, b[2] - x, H - y);
+  }
   all.forEach((it) => { if (it.t !== "pivot") drawItem(c, it); });
   c.lineWidth = 2 * u; c.strokeStyle = c.fillStyle = "#111"; // connection marks
   for (const p of [...pinSpots(), ...meshSpots()]) { circ(c, ...p.at, 7 * u); c.fillStyle = "#fff"; c.fill(); c.stroke(); circ(c, ...p.at, 3 * u); c.fillStyle = "#111"; c.fill(); }
@@ -940,6 +1024,7 @@ function describe(it, full) {
   switch (it.t) {
     case "motor": d = `${MOTORS[it.model].name} motor, ${it.view === "face" ? `front view, ${f3(s.d)} in dia` : `side view, ${f3(s.w)} in long x ${f3(s.h)} in dia, shaft end pointing ${deg} deg`}, center at ${at(c)}`; break;
     case "gearbox": d = `Gearbox ${f3(it.w)} x ${f3(it.h)} in, center at ${at(c)}${turn(180)}`; break;
+    case "mech": { const m = MECHS[it.mech]; d = `Reference picture of a mechanism: ${m[1]} (${m[2]}), seen at an angle, about ${f3(it.w)} in wide, center at ${at(c)}`; break; }
     case "gear": d = `Gear, ${it.n} teeth, ${it.dp} DP, center at ${at(c)}.${dp()}`; break;
     case "pulley": d = `${BELTS[it.pitch].name} pulley, ${it.n} teeth, pitch dia ${f3(pitchDia.belt(it.n, it.pitch))} in, center at ${at(c)}`; break;
     case "sprocket": d = `${CHAINS[it.pitch].name} sprocket, ${it.n} teeth, pitch dia ${f3(pitchDia.chain(it.n, it.pitch))} in, center at ${at(c)}`; break;
@@ -983,10 +1068,14 @@ function asText() {
 }
 const usedKinds = () => Object.values(KINDS).filter((k) => S.items.some((i) => kindOf(i) === k));
 
-function exportCanvas() {
+function reachBox() { // the sheet, plus anything that sticks out past it
   let b = [0, 0, S.W, S.H];
   const m = 34 * U();
   for (const it of drawn()) { const q = bounds(it); if (q[0] < 0) b[0] = Math.min(b[0], q[0] - m); if (q[1] < 0) b[1] = Math.min(b[1], q[1] - m); if (q[2] > S.W) b[2] = Math.max(b[2], q[2] + m); if (q[3] > S.H) b[3] = Math.max(b[3], q[3] + m); }
+  return b;
+}
+function exportCanvas() {
+  const b = reachBox();
   const w = b[2] - b[0], h = b[3] - b[1], k = clamp(1600 / Math.max(w, h), Math.min(1, 3000 / Math.max(w, h)), 3), W = Math.max(900, Math.round(w * k));
   const px = Math.round(clamp(W / 90, 14, 24)), pad = px, lh = Math.round(px * 1.4), font = (wt) => `${wt} ${px}px system-ui, sans-serif`, lines = [];
   const wrap = (text, wt = 400) => {
@@ -1012,7 +1101,7 @@ function exportCanvas() {
   for (const [q, x, r] of keys) { const y = top + pad + (keyAt + r) * lh; c.fillStyle = q.color; c.fillRect(x, y, px, px); c.fillStyle = "#111"; c.font = font(600); c.fillText(q.name, x + px * 1.4, y); }
   return out;
 }
-const toBlob = () => new Promise((res, rej) => exportCanvas().toBlob((b) => (b ? res(b) : rej(new Error("no image"))), "image/png"));
+const toBlob = () => mechsReady().then(() => new Promise((res, rej) => exportCanvas().toBlob((b) => (b ? res(b) : rej(new Error("no image"))), "image/png")));
 function saveAs(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
 // ---------- Panels ----------
@@ -1050,7 +1139,7 @@ function panels() {
   if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || ({ lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale") }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size, or drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
-      mark(); if (k === "ang") swing(one, v - one.ang); else its.forEach((i) => { i[k] = v; });
+      mark(); if (k === "ang") swing(one, v - one.ang); else its.forEach((i) => { i[k] = v; if (k === "mech") i.w = mechWide(v); });
       if (one && one.t !== "pivot" && one.t !== "dim" && k !== "act" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
       changed();
     };
@@ -1066,6 +1155,7 @@ function panels() {
       P.append(optionField([k, label, S.tri && k === "view" ? { face: "Face on", side: "Edge on" } : type, , lo, hi], one[k], (v) => set(k, v), panels));
     }
     if (one && S.tri && TH[one.t] && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
+    if (one && one.t === "mech") P.append(el("p", { className: "hint", textContent: "This is one picture taken at an angle, so its size is a guide. Drag a corner to resize it. To make parts move with it, select them together and press Connect together." }));
     if (one && S.tri) P.append(el("p", { className: "hint", textContent: depthSpan(one) ? "Drag it in any view and the other views follow. Turn or stretch it in the " + VIEW_NAME[home(one)].toLowerCase() + " view." : "This shows in the " + VIEW_NAME[home(one)].toLowerCase() + " view only." }));
     if (one && S.scaled && one.t !== "pivot" && !(one.t === "dim" && movable(one))) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
     if (its.some((i) => !["arrow", "dim", "note", "pivot"].includes(i.t))) P.append(field("What to do with it", el("select", { onchange: (e) => set("act", e.target.value) }, ...options(ACT, its[0].act))));
@@ -1098,7 +1188,8 @@ function duplicate() {
 }
 
 // ---------- View ----------
-function fit() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const z = Math.min((w - 40) / S.W, (h - 40) / S.H); view = { z, x: (w - S.W * z) / 2, y: (h - S.H * z) / 2 }; redraw(); }
+function fit() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const b = started ? reachBox() : [0, 0, S.W, S.H], z = Math.min((w - 40) / (b[2] - b[0]), (h - 40) / (b[3] - b[1])); view = { z, x: (w - (b[0] + b[2]) * z) / 2, y: (h - (b[1] + b[3]) * z) / 2 }; redraw(); }
+function showAll(it) { const b = bounds(it); if (it.t === "mech" && (b[0] * view.z + view.x < 0 || b[1] * view.z + view.y < 0 || b[2] * view.z + view.x > cv.clientWidth || b[3] * view.z + view.y > cv.clientHeight)) fit(); }
 function zoomAt(f, x = cv.clientWidth / 2, y = cv.clientHeight / 2) { const z = clamp(view.z * f, .05, 20); view.x = x - (x - view.x) * z / view.z; view.y = y - (y - view.y) * z / view.z; view.z = z; redraw(); }
 const toDoc = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - view.x) / view.z, (e.clientY - r.top - view.y) / view.z]; };
 
@@ -1142,7 +1233,8 @@ function moveHandle(e, p) {
     } else if (it.t === "dim") { const a = e.altKey ? null : anchorAt(p, S.tri && home(it)); attach(it, H.i, a); drag.snap = a && a.at; p = a ? a.at : snapAngle(it.pts[1 - H.i], p, e); }
     else if (it.pts.length === 2) p = snapAngle(it.pts[1 - H.i], p, e);
     it.pts[H.i] = p;
-  } else if (H.k === "rad") it.pr = Math.max(1, dist([it.x, it.y], p));
+  } else if (H.k === "grow") it.w = clamp(o.w * dist([it.x, it.y], p) / (dist([it.x, it.y], drag.start) || 1), 1, 400);
+  else if (H.k === "rad") it.pr = Math.max(1, dist([it.x, it.y], p));
   else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; it.rot = a; }
   else if (H.k === "end") {
     const w = sizeOf(o).w * S.ppi / 2, a = world(o, [-H.s * w, 0]); p = snapAngle(a, p, e);
@@ -1272,9 +1364,10 @@ function partMenu() {
   const [t, opts] = menuNow(), tile = $("partTile");
   [...$("viewPick").children].forEach((b, i) => b.setAttribute("aria-pressed", i === menuSide));
   $("partPick").value = menuPart; tile.dataset.part = menuPart;
+  $("viewPick").hidden = menuPart === "mech"; // a library picture has one view
   // The view button already picks a motor's view, so it isn't repeated as an option.
   const choices = Object.fromEntries(MENU[menuPart].slice(1).map((c, i) => [i, choiceName(c, menuSide)])), many = MENU[menuPart].length > 2;
-  $("partOpts").replaceChildren(...(many ? [optionField(["choice", "Which one", choices], menuChoice[menuPart] || 0, (v) => { menuChoice[menuPart] = +v; partMenu(); }, partMenu)] : []), ...TYPES[t].fields.filter((f) => f[0] !== "view").map((f) => optionField(f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; partMenu(); }, partMenu)));
+  $("partOpts").replaceChildren(...(many ? [optionField(["choice", menuPart === "mech" ? "Type" : "Which one", choices], menuChoice[menuPart] || 0, (v) => { menuChoice[menuPart] = +v; partMenu(); }, partMenu)] : []), ...TYPES[t].fields.filter((f) => f[0] !== "view").map((f) => optionField(f[0] === "mech" ? [f[0], f[1], mechNames(MECHS[opts.mech][0])] : f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; if (f[0] === "mech") opts.w = mechWide(v); partMenu(); }, partMenu)));
   tile.replaceChildren(thumb(t, opts), "Drag onto the picture");
 }
 ["Front view", "Side view"].forEach((n, i) => $("viewPick").append(el("button", { textContent: n, onclick: () => { menuSide = i; partMenu(); } })));
@@ -1282,7 +1375,7 @@ $("partPick").append(...options(Object.fromEntries(Object.entries(MENU).map(([k,
 $("partPick").onchange = (e) => { menuPart = e.target.value; partMenu(); };
 {
   const b = $("partTile"), fresh = (p) => { const [t, opts] = menuNow(); return newPart(t, p, opts); };
-  const center = () => { begin(); mark(); const it = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); S.items.push(it); setTool("select"); sel = new Set([it.id]); changed(); };
+  const center = () => { begin(); mark(); const it = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); S.items.push(it); setTool("select"); sel = new Set([it.id]); changed(); showAll(it); };
   b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
   b.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
@@ -1301,7 +1394,7 @@ $("partPick").onchange = (e) => { menuPart = e.target.value; partMenu(); };
     const up = (q) => {
       b.removeEventListener("pointermove", move); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up);
       if (it && q.type === "pointercancel") S = before; else if (it) { undoStack.push(before); redoStack = []; if (drag.snap) connect(new Set([it.id])); } else if (!far && q.type === "pointerup") return center();
-      drag = null; changed();
+      drag = null; changed(); if (it) showAll(it);
     };
     b.setPointerCapture(e.pointerId); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
   });
@@ -1337,7 +1430,7 @@ function moveIn3(it, d) { const h = home(it), A = axes(h), [a, b, c] = AX[h]; sh
 // How an item looks in another view: a stand-in item for drawing and picking, or null for things that belong to one view.
 function proj(it, v) {
   const T = TYPES[it.t], h = home(it);
-  if (["arrow", "dim", "note", "pivot"].includes(it.t) || (it.pts && !T.link && !it.closed)) return null;
+  if (["arrow", "dim", "note", "pivot", "mech"].includes(it.t) || (it.pts && !T.link && !it.closed)) return null;
   const H = AX[h], V = AX[v], A = axes(h), B = axes(v), k = S.ppi, b = bounds(it), q = H[0] === V[0] || H[0] === V[1] ? 0 : 1;
   const shared = H[q], deep = H[2], span = (b[q + 2] - b[q]) / k, w = { [shared]: ((b[q] + b[q + 2]) / 2 - A[shared][0]) / A[shared][1], [deep]: it.z }, [x, y] = place(v, w);
   const flat = V[0] === deep, along = flat ? 0 : 90; // whether depth runs across this view
@@ -1367,7 +1460,7 @@ function proj(it, v) {
   return as(it.t === "roller" ? "wheel" : it.t === "shaft" ? "shaftEnd" : it.t.replace("Side", ""));
 }
 const viewsOf = (it) => (S.tri ? [it, ...VIEWS.filter((v) => v !== home(it)).map((v) => proj(it, v)).filter(Boolean)] : [it]);
-const drawn = () => S.items.flatMap(viewsOf);
+const drawn = () => [...S.items].sort((a, b) => (b.t === "mech") - (a.t === "mech")).flatMap(viewsOf); // mechanism pictures go behind the parts
 function depthSpan(it) { // [near, far] along the axis its own view can't show
   const h = home(it), v = h === "front" ? "side" : "front", g = S.tri && proj(it, v); if (!g) return null;
   const b = bounds(g), a = AX[h][2], i = AX[v].indexOf(a), [o, s] = axes(v)[a]; return [(b[i] - o) / s, (b[i + 2] - o) / s].sort((p, q) => p - q);

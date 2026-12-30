@@ -1,6 +1,12 @@
 import React from 'react';
 import Layout from '@theme/Layout';
 import ToolFrame from '../../components/ToolFrame';
+import mechanisms from '@site/src/data/mechanisms.json';
+
+// The tool runs in a frame and reads this, so mechanisms added to the site's library show up in it too
+if (typeof window !== 'undefined') {
+  window.argosMechanisms = mechanisms;
+}
 
 export default function CadMarkupPage() {
   return (
