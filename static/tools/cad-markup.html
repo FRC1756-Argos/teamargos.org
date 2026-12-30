@@ -225,22 +225,19 @@ const TYPES = {
   dim:      { kind: "dim", fields: [["target", "Change it to (in), if different", "optlen", ""]] },
   note:     { kind: "note", fields: [["size", "Text size", { s: "Small", m: "Medium", l: "Large" }, "m"]] },
 };
-// Parts menu: each part has a front and a side version, [type, starting options].
+// Parts menu: name, then its choices as [choice, front version, side version]; a version is [type, starting options].
 const MENU = {
-  motor: ["Motor", ["motor", { view: "face" }], ["motor", { view: "side" }]],
-  gearbox: ["Gearbox", ["gearbox", { w: 2, h: 2 }], ["gearbox", {}]],
-  gear: ["Gear", ["gear", {}], ["gearSide", {}]],
-  belt: ["Belt", ["belt", {}], ["beltSide", {}]],
-  pulley: ["Pulley", ["pulley", {}], ["pulleySide", {}]],
-  chain: ["Chain", ["chain", {}], ["chainSide", {}]],
-  sprocket: ["Sprocket", ["sprocket", {}], ["sprocketSide", {}]],
-  wheel: ["Wheel", ["wheel", {}], ["wheelSide", {}]],
-  roller: ["Roller", ["wheel", { d: 2 }], ["roller", {}]],
-  shaft: ["Shaft", ["shaftEnd", {}], ["shaft", {}]],
-  bearing: ["Bearing", ["bearing", {}], ["bearingSide", {}]],
-  tube: ["Tube", ["tubeEnd", {}], ["tube", {}]],
-  ball: ["Game piece", ["ball", {}], ["ball", {}]],
+  motor: ["Motor and gearbox", ["Motor", ["motor", { view: "face" }], ["motor", { view: "side" }]], ["Gearbox", ["gearbox", { w: 2, h: 2 }], ["gearbox", {}]]],
+  gear: ["Gear", ["Gear", ["gear", {}], ["gearSide", {}]]],
+  belt: ["Belt and pulley", ["Belt with 2 pulleys", ["belt", {}], ["beltSide", {}]], ["Pulley only", ["pulley", {}], ["pulleySide", {}]]],
+  chain: ["Chain and sprocket", ["Chain with 2 sprockets", ["chain", {}], ["chainSide", {}]], ["Sprocket only", ["sprocket", {}], ["sprocketSide", {}]]],
+  wheel: ["Wheel and roller", ["Wheel", ["wheel", {}], ["wheelSide", {}]], ["Roller", ["wheel", { d: 2 }], ["roller", {}]]],
+  shaft: ["Shaft and bearing", ["Shaft", ["shaftEnd", {}], ["shaft", {}]], ["Bearing", ["bearing", {}], ["bearingSide", {}]]],
+  tube: ["Tube", ["Tube", ["tubeEnd", {}], ["tube", {}]]],
+  ball: ["Game piece", ["Game piece", ["ball", {}], ["ball", {}]]],
 };
+// The side view of a belt or chain is just the strip, so its choice is named without the pulleys.
+const choiceName = (c, side) => (side ? c[0].replace(/ with 2 .*/, "") : c[0]);
 const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", "Outline"], ["rect", "Box"], ["circle", "Circle"],
   ["arrow", "Move arrow"], ["dim", "Dimension"], ["pivot", "Pivot"], ["note", "Note"], ["origin", "Zero point"]];
 const TOOL_HELP = {
@@ -1114,7 +1111,8 @@ function newPart(t, p, opts = {}) {
   return it;
 }
 let menuPart = "motor", menuSide = 0; // menuSide: 0 front view, 1 side view
-const menuNow = () => MENU[menuPart][1 + menuSide]; // [type, options]; edits stay with that entry
+const menuChoice = {}; // which choice is picked for each part
+const menuNow = () => MENU[menuPart][1 + (menuChoice[menuPart] || 0)][1 + menuSide]; // [type, options]; edits stay with that entry
 function thumb(t, opts) {
   const c = el("canvas", { width: 380, height: 190 }), g = c.getContext("2d"), old = S, id = nextId;
   S = { ...blank(), W: 1400, H: 1000, ppi: 40 }; const it = newPart(t, [0, 0], opts); it.act = "add";
@@ -1128,7 +1126,8 @@ function partMenu() {
   [...$("viewPick").children].forEach((b, i) => b.setAttribute("aria-pressed", i === menuSide));
   $("partPick").value = menuPart; tile.dataset.part = menuPart;
   // The view button already picks a motor's view, so it isn't repeated as an option.
-  $("partOpts").replaceChildren(...TYPES[t].fields.filter((f) => f[0] !== "view").map((f) => optionField(f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; partMenu(); }, partMenu)));
+  const choices = Object.fromEntries(MENU[menuPart].slice(1).map((c, i) => [i, choiceName(c, menuSide)])), many = MENU[menuPart].length > 2;
+  $("partOpts").replaceChildren(...(many ? [optionField(["choice", "Which one", choices], menuChoice[menuPart] || 0, (v) => { menuChoice[menuPart] = +v; partMenu(); }, partMenu)] : []), ...TYPES[t].fields.filter((f) => f[0] !== "view").map((f) => optionField(f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; partMenu(); }, partMenu)));
   tile.replaceChildren(thumb(t, opts), "Drag onto the picture");
 }
 ["Front view", "Side view"].forEach((n, i) => $("viewPick").append(el("button", { textContent: n, onclick: () => { menuSide = i; partMenu(); } })));
