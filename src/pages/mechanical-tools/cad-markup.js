@@ -6,7 +6,7 @@ export default function CadMarkupPage() {
   return (
     <Layout
       title="CAD Markup Sketch"
-      description="Drop in a CAD screenshot, set its scale, then drag true-size motors, gears, belts and sprockets onto it to show an AI assistant or teammate what to design."
+      description="Drop in a CAD screenshot, set its scale, then drag true-size motors, gears, belts and sprockets onto it and sketch the design you want."
       noFooter
     >
       <main>
