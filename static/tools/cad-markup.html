@@ -260,7 +260,8 @@ const TOOL_HELP = {
   rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move.",
   dim: "Drag from one part to another. The ends snap to centers, edges and corners. Then type a distance to move the part.", note: "Click where the note should go.",
   pivot: "Click the point to swing around. The parts you had selected will swing. With nothing selected, click a part and everything connected to it swings.",
-  origin: "Click the point that positions are measured from, such as a frame corner.", lineup: "Click the same spot in each view, such as the center of one wheel. The pictures slide so the views agree.", scale: "Drag along something you know the size of, such as a tube or a motor.",
+  origin: "Click the point that positions are measured from, such as a frame corner.", lineup: "Click the same spot in each view, such as the center of one wheel. That lines the pictures up and links them.",
+  movepic: "Drag a picture. Linked pictures move with it so the views stay lined up.", scale: "Drag along something you know the size of, such as a tube or a motor.",
 };
 const ACT = { add: "Add this", keep: "Already there", remove: "Remove this" };
 const kindOf = (it) => KINDS[it.kind || TYPES[it.t].kind];
@@ -317,12 +318,12 @@ let undoStack = [], redoStack = [], started = false;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
 const U = () => Math.max(S.W, S.H) / 1400; // annotation size unit, so labels look the same on screen and exported
 
-const copyTri = (t) => t && { ...t, o: { ...t.o }, pics: Object.fromEntries(Object.entries(t.pics).map(([v, q]) => [v, { ...q }])) }; // the picture strings stay shared
+const copyTri = (t) => t && { ...t, o: { ...t.o }, at: { ...t.at }, pics: Object.fromEntries(Object.entries(t.pics).map(([v, q]) => [v, { ...q }])) }; // the picture strings stay shared
 const snap = () => ({ ...S, origin: S.origin && [...S.origin], tri: copyTri(S.tri), items: structuredClone(S.items), joints: structuredClone(S.joints) });
 function mark() { undoStack.push(snap()); if (undoStack.length > 100) undoStack.shift(); redoStack = []; }
 function travel(from, to) {
   if (!from.length) return;
-  to.push(snap()); S = from.pop(); draft = scaleLine = drag = known = null; if (tool === "lineup") tool = "select";
+  to.push(snap()); S = from.pop(); draft = scaleLine = drag = known = null; if (tool === "lineup" || (tool === "movepic" && !S.tri)) tool = "select";
   sel = new Set([...sel].filter((id) => S.items.some((i) => i.id === id)));
   changed(); partMenu();
 }
@@ -354,8 +355,9 @@ function cleanDoc(d) {
     origin: d.origin ? pt(d.origin) : null, img: /^data:image\/(png|jpeg|webp);base64,/.test(d.img) ? d.img : null };
   if (d.tri && typeof d.tri === "object") {
     const t = d.tri, o = t.o || {}, size = (v) => num(v, 50, 3e4, 1000);
-    out.img = null; out.tri = { X: size(t.X), Y: size(t.Y), Z: size(t.Z), gap: num(t.gap, 0, 2000, 60), left: !!t.left, zero: !!t.zero, o: { x: num(o.x, -1e5, 1e5, 0), y: num(o.y, -1e5, 1e5, 0), z: num(o.z, -1e5, 1e5, 0) }, pics: {} };
-    for (const v of VIEWS) { const q = t.pics && t.pics[v]; if (q && /^data:image\/(png|jpeg|webp);base64,/.test(q.src)) out.tri.pics[v] = { src: q.src, x: num(q.x, -1e5, 1e5, 0), y: num(q.y, -1e5, 1e5, 0), w: num(q.w, 1, 1e5, 100), h: num(q.h, 1, 1e5, 100), ok: !!q.ok }; }
+    out.img = null; out.tri = { X: size(t.X), Y: size(t.Y), Z: size(t.Z), gap: num(t.gap, 0, 2000, 60), left: !!t.left, zero: !!t.zero, o: { x: num(o.x, -1e5, 1e5, 0), y: num(o.y, -1e5, 1e5, 0), z: num(o.z, -1e5, 1e5, 0) }, at: {}, pics: {} };
+    for (const a of ["x", "y", "z"]) if (t.at && typeof t.at[a] === "number") out.tri.at[a] = num(t.at[a], -1e5, 1e5, 0);
+    for (const v of VIEWS) { const q = t.pics && t.pics[v]; if (q && /^data:image\/(png|jpeg|webp);base64,/.test(q.src)) out.tri.pics[v] = { src: q.src, x: num(q.x, -1e5, 1e5, 0), y: num(q.y, -1e5, 1e5, 0), w: num(q.w, 1, 1e5, 100), h: num(q.h, 1, 1e5, 100), ok: !!q.ok, tie: !!q.tie }; }
     sheetSize(out);
   }
   const ids = new Map(), old = S; S = out; // make() numbers tags from S.items
@@ -1045,7 +1047,7 @@ function panels() {
   sb.hidden = !(S.img || (S.tri && Object.keys(S.tri.pics).length)) || !!scaleLine; sb.textContent = !needScale().length ? "Set scale again" : "Set scale"; sb.className = needScale().length ? "go" : "";
 
   const P = $("props"), its = selected(); P.replaceChildren();
-  if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || (tool === "lineup" ? "Line up pictures" : "Scale") }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size, or drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
+  if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || ({ lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale") }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size, or drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
       mark(); if (k === "ang") swing(one, v - one.ang); else its.forEach((i) => { i[k] = v; });
@@ -1167,6 +1169,7 @@ cv.addEventListener("pointerdown", (e) => {
   cv.setPointerCapture(e.pointerId);
   const act = $("act").value, v = S.tri ? paneAt(p) : null; if (v && activeV !== v && tool === "select") { activeV = v; triPanel(); } // scaling one view should not steal the next paste
   if (tool === "lineup") return lineUp(p, v);
+  if (tool === "movepic") { if (S.tri.pics[v]) drag = { mode: "pics", v, start: p, before: snap(), from: S.tri }; else toast(`The ${v} view has no picture yet.`); return; }
   drag = { mode: "draw", start: p, at: p, v };
   if (tool === "select") {
     const h = sel.size === 1 && handles(selected()[0]).find((q) => dist(q.p, p) < (e.pointerType === "touch" ? 18 : 10) / view.z);
@@ -1207,6 +1210,7 @@ cv.addEventListener("pointermove", (e) => {
   else if (drag.mode === "box") drag.box = p;
   else if (drag.mode === "move") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; grab(e); moveSelection(e, p); }
   else if (drag.mode === "handle") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; grab(e); moveHandle(e, p); }
+  else if (drag.mode === "pics") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; drag.moved = true; S.tri = copyTri(drag.from); movePics(drag.v, p[0] - drag.start[0], p[1] - drag.start[1]); }
   else if (drag.mode === "scale") scaleLine[1] = snapAngle(scaleLine[0], p, e);
   else if (draft) {
     if (draft.free) { if (dist(p, draft.pts.at(-1)) * view.z > 2) draft.pts.push(p); }
@@ -1221,6 +1225,7 @@ function pointerEnd(e) {
   if (!drag) return;
   const d = drag; drag = null;
   if (e.type === "pointercancel") { if (d.before && d.moved) S = d.before; if (tool !== "poly") draft = null; if (d.mode === "scale") scaleLine = null; return changed(); }
+  if (d.mode === "pics") { if (d.moved) { undoStack.push(d.before); redoStack = []; changed(); } return; }
   if (d.mode === "move" || d.mode === "handle") { if (d.moved) {
       undoStack.push(d.before); redoStack = [];
       // A dragged end can meet something already in its own assembly, so check that item alone.
@@ -1413,7 +1418,7 @@ function roomFor(tight) {
   for (const v in t.pics) { const q = t.pics[v]; reach(v, [q.x, q.y, q.x + q.w, q.y + q.h], 0); }
   if (tight) for (const a in lo) if (!(hi[a] - lo[a] >= 50)) { lo[a] = 0; hi[a] = size[a]; }
   if (["x", "y", "z"].every((a) => !lo[a] && hi[a] === size[a])) return;
-  const n = { ...t, X: hi.x - lo.x, Y: hi.y - lo.y, Z: hi.z - lo.z, o: { x: t.o.x - lo.x, y: t.o.y - lo.y, z: t.o.z - lo.z } };
+  const n = { ...t, X: hi.x - lo.x, Y: hi.y - lo.y, Z: hi.z - lo.z, o: { x: t.o.x - lo.x, y: t.o.y - lo.y, z: t.o.z - lo.z }, at: Object.fromEntries(Object.entries(t.at).map(([a, w]) => [a, w - lo[a]])) };
   if (tight && !t.zero) n.o = { x: 0, y: n.Y, z: 0 }; // the zero point stays in the corner until someone places it
   const move = Object.fromEntries(VIEWS.map((v) => [v, AX[v].slice(0, 2).map((a) => axes(v, n)[a][0] - axes(v, t)[a][0] - axes(v, t)[a][1] * lo[a])]));
   for (const it of S.items) { shift(it, ...move[home(it)]); it.z -= lo[AX[home(it)][2]]; }
@@ -1423,7 +1428,7 @@ function roomFor(tight) {
 function toThree() {
   if (S.tri) return; mark();
   const Z = Math.round(Math.min(S.W, S.H) * .8), gap = Math.round(Math.max(S.W, S.H) * .03), o = origin();
-  S.tri = { X: S.W, Y: S.H, Z, gap, left: false, zero: !!S.origin, o: { x: o[0], y: o[1], z: 0 }, pics: S.img ? { front: { src: S.img, x: 0, y: Z + gap, w: S.W, h: S.H, ok: S.scaled } } : {} };
+  S.tri = { X: S.W, Y: S.H, Z, gap, left: false, zero: !!S.origin, o: { x: o[0], y: o[1], z: 0 }, at: {}, pics: S.img ? { front: { src: S.img, x: 0, y: Z + gap, w: S.W, h: S.H, ok: S.scaled } } : {} };
   for (const it of S.items) { toView(it, "front"); shift(it, 0, Z + gap); }
   activeV = S.img ? "top" : "front"; S.img = S.origin = null; sheetSize(S); setTool("select"); changed(); partMenu(); fit();
   toast("Your drawing is now the front view. Undo goes back to one view.");
@@ -1451,17 +1456,32 @@ function scalePic(inches) { // the first picture sets the scale of the sheet; af
   const v = paneAt(scaleLine[0]), q = S.tri.pics[v], [a, b] = scaleLine; if (!q) { $("err").textContent = "Draw the line on one of your pictures."; return false; }
   mark();
   if (!S.scaled) S.ppi = clamp(dist(a, b) / inches, .01, 8000);
-  else { const k = clamp(S.ppi * inches / dist(a, b), .01, 100), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; q.x = m[0] - (m[0] - q.x) * k; q.y = m[1] - (m[1] - q.y) * k; q.w *= k; q.h *= k; }
+  else { const k = clamp(S.ppi * inches / dist(a, b), .01, 100), m = tied(v) ? place(v, S.tri.at) : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; q.x = m[0] - (m[0] - q.x) * k; q.y = m[1] - (m[1] - q.y) * k; q.w *= k; q.h *= k; } // a linked picture grows from the shared spot
   return (q.ok = true);
 }
+// Linked pictures have the spot S.tri.at in common: moving one moves the others, and rescaling one keeps that spot in place.
+const ties = () => VIEWS.filter((v) => S.tri && S.tri.pics[v] && S.tri.pics[v].tie);
+const tied = (v) => ties().length > 1 && ties().includes(v);
+const canLink = () => !!S.tri && !needScale().length && Object.keys(S.tri.pics).length > 1;
+const unlinked = () => canLink() && ties().length < Object.keys(S.tri.pics).length;
 function lineUp(p, v) {
-  if (!known) { mark(); known = { at: [] }; }
-  const q = S.tri.pics[v], w = unplace(v, p), A = axes(v); if (known.at.some((s) => s[0] === v)) { toast("Now click the same spot in another view."); return; }
-  AX[v].slice(0, 2).forEach((a, i) => { if (known[a] === undefined) known[a] = w[a]; else if (q) { const d = (known[a] - w[a]) * A[a][1]; q[i ? "y" : "x"] += d; p[i] += d; } });
-  known.at.push([v, p]);
-  const left = VIEWS.filter((o) => S.tri.pics[o] && !known.at.some((s) => s[0] === o));
-  if (left.length) { toast(`Now click the same spot in the ${left.map((o) => VIEW_NAME[o].toLowerCase()).join(" or ")} view.`); redraw(); }
-  else { roomFor(true); setTool("select"); changed(); fit(); toast("The pictures are lined up."); }
+  const t = S.tri; known = known || { at: [] };
+  if (!t.pics[v]) return toast(`The ${v} view has no picture yet.`);
+  known.at = [...known.at.filter((s) => s[0] !== v), [v, p]];
+  const left = VIEWS.filter((o) => t.pics[o] && !known.at.some((s) => s[0] === o));
+  if (left.length) { toast(`Now click the same spot in the ${left.map((o) => VIEW_NAME[o].toLowerCase()).join(" or ")} view.`); return redraw(); }
+  mark(); const at = {}; // pictures that are linked already stay put, then the first one clicked
+  for (const [o, c] of known.at.sort((a, b) => tied(b[0]) - tied(a[0]))) {
+    const q = t.pics[o], w = unplace(o, c), A = axes(o);
+    AX[o].slice(0, 2).forEach((a, i) => { if (at[a] === undefined) at[a] = w[a]; else q[i ? "y" : "x"] += (at[a] - w[a]) * A[a][1]; });
+  }
+  t.at = at; for (const o in t.pics) t.pics[o].tie = true;
+  roomFor(true); setTool("select"); changed(); fit(); toast("The pictures are linked. Use Move pictures to slide them together.");
+}
+function movePics(v, dx, dy) {
+  const t = S.tri, d = vec(v, dx, dy), who = tied(v) ? ties() : [v];
+  for (const o of who) AX[o].slice(0, 2).forEach((a, i) => { t.pics[o][i ? "y" : "x"] += (d[a] || 0) * axes(o)[a][1]; });
+  if (tied(v)) for (const a in d) if (t.at[a] !== undefined) t.at[a] += d[a];
 }
 
 const axesText = () => `Positions are X right, Y up and Z toward the back, in inches from the zero point, the black corner arrows. The side view is from the ${S.tri.left ? "left" : "right"}.`;
@@ -1492,7 +1512,13 @@ function triPanel() {
       if (has) { const x = el("button", { textContent: "✕", title: "Remove this picture", onclick: () => { mark(); delete S.tri.pics[v]; activeV = v; changed(); } }); x.setAttribute("aria-label", `Remove the ${v} picture`); row.lastChild.append(x); }
       kids.push(row);
     }
-    if (n > 1) { const b = el("button", { textContent: "Line up pictures", title: TOOL_HELP.lineup, disabled: !!needScale().length, onclick: () => { setTool("lineup"); toast(TOOL_HELP.lineup); } }); b.setAttribute("aria-pressed", tool === "lineup"); b.style.marginBottom = "8px"; kids.push(b); }
+    if (n) {
+      const tool1 = (t, text, off) => { const b = el("button", { textContent: text, title: TOOL_HELP[t], disabled: off, onclick: () => { setTool(tool === t ? "select" : t); if (tool === t) toast(TOOL_HELP[t]); } }); b.setAttribute("aria-pressed", tool === t); return b; };
+      const row = el("div", { className: "row" }, ...(n > 1 ? [tool1("lineup", unlinked() || !canLink() ? "Link pictures" : "Link again", !canLink())] : []), tool1("movepic", n > 1 ? "Move pictures" : "Move picture", false)); row.style.marginBottom = "8px";
+      if (ties().length > 1) row.append(el("button", { textContent: "Unlink", onclick: () => { mark(); for (const v in S.tri.pics) S.tri.pics[v].tie = false; changed(); toast("The pictures now move on their own."); } }));
+      kids.push(row);
+      if (n > 1) kids.push(el("p", { className: "hint", textContent: !canLink() ? "Set the scale of each picture, then link them." : unlinked() ? "Not linked yet. Link them so they stay lined up." : "Linked. Move or rescale one and the others stay lined up." }));
+    }
     kids.push(field("Side view is from the", el("select", { onchange: (e) => { mark(); S.tri.left = e.target.value === "l"; changed(); } }, ...options({ r: "Right", l: "Left" }, S.tri.left ? "l" : "r"))));
   }
   $("triOpts").replaceChildren(...kids);
@@ -1551,7 +1577,7 @@ $("scaleForm").onsubmit = (e) => {
   if (!(v > 0)) { $("err").textContent = "Type a length such as 2, 1 1/2 or 60mm."; return; }
   if (S.tri && !scalePic(v)) return;
   if (!S.tri) mark(); if (!S.tri) S.ppi = clamp(dist(...scaleLine) / v, .01, 8000); S.scaled = true; toast("Scale set. Parts are now true size."); settleAll(); setTool(S.tri && needScale().length ? "scale" : "select"); changed(); if (S.tri) fit();
-  if (S.tri && !needScale().length && Object.keys(S.tri.pics).length > 1) toast("Scale set. Next, press Line up pictures so the views agree.");
+  if (unlinked()) { setTool("lineup"); toast("Scale set. Now click the same spot in each view to link the pictures."); }
 };
 $("sheetW").onchange = () => { const v = parseLen($("sheetW").value); if (v >= 1 && v <= 2000) { mark(); S.ppi = S.W / v; settleAll(); $("sheetW").blur(); changed(); } else { toast("Sheet width: enter 1 to 2000 inches."); $("sheetW").value = f3(S.W / S.ppi); } };
 $("download").onclick = async () => { try { saveAs(await toBlob(), "cad-markup.png"); } catch (e) { toast("The picture could not be made."); } };
