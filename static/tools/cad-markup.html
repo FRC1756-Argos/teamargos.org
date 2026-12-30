@@ -253,8 +253,34 @@ const MECHS = {
   Windmill_Climber_118_2022: ["Climber", "Windmill climber", "Team 118, 2022", 119, 83, 21, 544, 680],
 };
 try { for (const m of parent.argosMechanisms || []) if (!Object.hasOwn(MECHS, m.file) && /^\w+$/.test(m.file)) MECHS[m.file] = [String(m.type), String(m.title), String(m.credit), 60, 0, 0, 720, 720]; } catch (e) {}
-const mechNames = (type) => Object.fromEntries(Object.entries(MECHS).filter(([, m]) => !type || m[0] === type).map(([k, m]) => [k, `${m[1]} (${m[2]})`]));
+const mechNames = (type) => Object.fromEntries(Object.entries(MECHS).filter(([, m]) => !type || m[0] === type).map(([k, m]) => [k, `${RIGS[k] ? "★ " : ""}${m[1]} (${m[2]})`]));
 const mechWide = (k) => Math.round(MECHS[k][3] * MECHS[k][6] / 72) / 10;
+
+// Library mechanisms that also come as separate parts that move, seen from the side with the front of the robot to the left.
+// Everything is in inches from the pivot, x toward the back and y up: [name, type, x, y, options]. Outlines have pts and
+// belts have ends (the names of the two parts they run between). Depth into the sheet is dz, used by the three views.
+// arm parts swing; the first base part and the first arm part hold the others. stops are swing angles, + is counterclockwise.
+const RIGS = {
+  // Measured off the library's pictures, using the 27.5 in frame, the 2 in tubes and the 5.91 in ball as rulers, so good to
+  // about 1/2 in. The library has no drive details: the motor model, the belt and its pulleys are guesses.
+  Slape_Down_Intake_1678_2026: {
+    center: [6.5, -1.5], stops: [["Down", 0], ["Folded", -130]],
+    base: [
+      ["Frame tube", "tube", 12.45, -4, { size: "t21", face: "wide", len: 27.5, act: "keep", dz: -13.4 }],
+      ["Bumper", "rect", -2.45, -3.25, { w: 2.3, h: 4.5, act: "keep", th: 32 }],
+      ["Pivot bracket", "path", 0, 0, { pts: [[-1.2, -3], [-1.1, .3], [-.2, 1.3], [1.8, 1.7], [2.8, 1.2], [4.2, -3]], dz: -13.4 }],
+    ],
+    arm: [
+      ["Arm plate", "path", 0, 0, { pts: [[.4, 1.6], [-2.7, 2.3], [-10.8, 3.6], [-13, 1.4], [-13.2, -.5], [-10.8, -1.05], [-7.5, -.6], [-6.3, -1.1], [-5.2, -4.35], [-4.7, -4.9], [-4.2, -4.7], [-4.2, -.85], [-1.4, -.6], [0, -.9], [.8, 0]], dz: -12.6 }],
+      ["Pivot shaft", "shaftEnd", 0, 0, { size: "tt", th: 26 }],
+      ["Intake roller", "wheel", -10.4, -.9, { d: 2, th: 24 }],
+      ["Cross bar", "shaftEnd", -4.7, -4.4, { size: "tt", th: 24 }],
+      ["Roller motor", "motor", -12, 3, { model: "x60", dz: -9, note: "The motor model is a guess" }],
+      ["Roller belt", "belt", 0, 0, { ends: ["Roller motor", "Intake roller"], na: 18, nb: 24, dz: -11.8, note: "The belt and pulley sizes are a guess" }],
+    ],
+    loose: [["Ball", "ball", -14.5, -3.8, { d: 5.91, act: "keep" }]],
+  },
+};
 
 // Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
 const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
@@ -301,7 +327,7 @@ const MENU = {
   shaft: ["Shaft and bearing", ["Shaft", ["shaftEnd", {}], ["shaft", {}]], ["Bearing", ["bearing", {}], ["bearingSide", {}]]],
   tube: ["Tube", ["Tube", ["tubeEnd", {}], ["tube", {}]]],
   ball: ["Game piece", ["Game piece", ["ball", {}], ["ball", {}]]],
-  mech: ["Mechanism library", ...[...new Set(Object.values(MECHS).map((m) => m[0]))].map((type) => { const k = Object.keys(mechNames(type))[0], v = ["mech", { mech: k, w: mechWide(k) }]; return [type, v, v]; })],
+  mech: ["Mechanism library", ...[...new Set(Object.values(MECHS).map((m) => m[0]))].map((type) => { const all = Object.keys(mechNames(type)), k = all.find((q) => RIGS[q]) || all[0], v = ["mech", { mech: k, w: mechWide(k) }]; return [type, v, v]; })],
 };
 // The side view of a belt or chain is just the strip, so its choice is named without the pulleys.
 const choiceName = (c, side) => (side ? c[0].replace(/ with 2 .*/, "") : c[0]);
@@ -431,6 +457,8 @@ function cleanDoc(d) {
       it.pts = r.pts.slice(0, n || 5000).map(pt);
       if (r.t === "path") { it.closed = !!r.closed; it.free = !!r.free; }
     } else { [it.x, it.y] = pt([r.x, r.y]); it.rot = num(r.rot, -3600, 3600, 0); }
+    if (typeof r.name === "string" && r.name) it.name = r.name.slice(0, 40);
+    if (r.t === "pivot" && Array.isArray(r.stops)) it.stops = r.stops.slice(0, 4).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0].slice(0, 20), num(q[1], -180, 180, 0)]);
     if (r.t === "dim") { it.off = num(r.off, -1e5, 1e5, 0); it.mv = r.mv === 0 ? 0 : 1; }
     if (r.t === "rect") { it.pw = num(r.pw, 1, 1e5, 10); it.ph = num(r.ph, 1, 1e5, 10); }
     if (r.t === "circle") it.pr = num(r.pr, 1, 1e5, 10);
@@ -548,6 +576,7 @@ function pinned(id, port) { // all connection points sharing this spot, as "id:p
 }
 // What a drag of these items carries: parts on the same shaft, meshed gears and attached items go along whole,
 // but a belt, chain or line that wasn't grabbed itself only has its connected end pulled, so it stretches.
+const mounted = (pv) => pv.t === "pivot" && S.joints.some((j) => j.k === "fix" && (j.a === pv.id || j.b === pv.id)); // held by a frame, so the whole mechanism travels together
 function carried(sel) {
   if ([...sel].some((i) => stretchy(byId(i)))) return { ids: assembly(sel), ends: [], v: home(byId([...sel][0])) }; // grabbed by a belt's middle: everything
   const ids = new Set(sel), ends = new Map(), todo = [...sel];
@@ -555,7 +584,7 @@ function carried(sel) {
   while (todo.length) {
     const id = todo.pop();
     ports(byId(id)).forEach((_, i) => { for (const k of pinned(id, i)) { const [o, p] = k.split(":").map(Number); if (stretchy(byId(o))) ends.set(k, [o, p]); else take(o); } });
-    for (const j of jointsOf(id)) if (j.k !== "pin" && j.k !== "swing") take(far(j, id).id);
+    for (const j of jointsOf(id)) if (j.k === "swing" ? mounted(byId(j.a)) : j.k !== "pin") take(far(j, id).id);
   }
   return { ids, ends: [...ends.values()].filter(([o]) => !ids.has(o)), v: sel.size || sel.length ? home(byId([...sel][0])) : "front" };
 }
@@ -737,6 +766,24 @@ function swing(pv, deg) { // counterclockwise degrees
   }
   pv.rot = (pv.rot - deg) % 360; pv.ang = pv.ang + deg; if (Math.abs(pv.ang) > 180) pv.ang -= 360 * Math.sign(pv.ang);
 }
+const swingTo = (pv, a) => { // the angle asked for, kept between the stops when it has them
+  if (!pv.stops || !pv.stops.length) return a; const q = pv.stops.map((x) => x[1]); return clamp(a, Math.min(...q), Math.max(...q));
+};
+function addRig(k, p, flip) { // puts a whole moving mechanism on the sheet, centered at p; returns the ids of its parts
+  const R = RIGS[k], f = flip ? -1 : 1, i = S.ppi, o = [p[0] - R.center[0] * i * f, p[1] + R.center[1] * i], at = (x, y) => [o[0] + x * i * f, o[1] - y * i], made = {}, v = S.tri && paneAt(p), ids = [];
+  const add = (it, dz = 0) => { if (v) { toView(it, v); it.z += dz * i; } S.items.push(it); ids.push(it.id); return it; };
+  for (const [name, t, x, y, { pts, ends, dz, w, h, ...rest }] of [...R.base, ...R.arm, ...(R.loose || [])]) {
+    const q = at(x, y), pos = ends ? { pts: ends.map((n) => [made[n].x, made[n].y]) } : pts ? { pts: pts.map((c) => at(...c)), closed: true } : { x: q[0], y: q[1], rot: 0, ...(t === "rect" ? { pw: w * i, ph: h * i } : {}) };
+    made[name] = add(make(t, { ...rest, ...pos, name }), dz);
+  }
+  const pv = add(make("pivot", { x: o[0], y: o[1], rot: flip ? 0 : 180, stops: R.stops.map(([n, a]) => [n, a * f]) })), J = (kk, a, b, ap = 0, bp = 0) => S.joints.push({ k: kk, a: a.id, ap, b: b.id, bp });
+  const [base, ...held] = R.base, [arm, ...rest] = R.arm;
+  for (const q of held) J("fix", made[base[0]], made[q[0]]);
+  J("fix", made[base[0]], pv);
+  for (const q of rest) { if (q[4].ends) q[4].ends.forEach((n, e) => J("pin", made[q[0]], made[n], e)); else J("fix", made[arm[0]], made[q[0]]); }
+  for (const q of R.arm) J("swing", pv, made[q[0]]);
+  return ids;
+}
 function addPivot(p) {
   const under = pick(p), who = (pivotFor.length ? pivotFor : under ? [...assembly([under.id], false)] : []).filter((i) => byId(i) && byId(i).t !== "pivot" && (!S.tri || home(byId(i)) === paneAt(p)));
   if (!who.length) { toast(S.tri ? "Click on a part that should swing, in the view you added it to." : "Click on a part that should swing, or select the parts first and then pick Pivot."); return; }
@@ -903,6 +950,7 @@ function drawLink(c, it, u, k, col) {
 // Label carried on the picture itself, so even a cropped screenshot says what each part is.
 function shortLabel(it) {
   const T = it.t, pre = it.tag + " " + (it.act === "remove" ? "REMOVE " : it.act === "keep" ? "EXISTING " : "");
+  if (it.name) return pre + it.name.toUpperCase();
   const s = {
     motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => "GEARBOX", gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
     chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
@@ -1054,7 +1102,7 @@ function describe(it, full) {
   }
   if (S.tri) d = d.replace("front view", "face on").replace("side view", "edge on") + `, drawn in the ${VIEW_NAME[home(it)].toLowerCase()} view` + (TH[it.t] && depthSpan(it) ? `, ${f3(thick(it))} in deep` : "");
   const act = ["arrow", "dim", "pivot"].includes(it.t) ? "" : { add: "ADD: ", keep: "ALREADY THERE: ", remove: "REMOVE: " }[it.act];
-  return `${it.tag}  ${act}${d}${it.note ? `. Note: ${it.note}` : ""}`;
+  return `${it.tag}  ${act}${it.name ? it.name + ": " : ""}${d}${it.note ? `. Note: ${it.note}` : ""}`;
 }
 const actText = "Solid outline = add this. Dashed outline = already there. Red X or red hatching = remove this.";
 function intro(ppi) {
@@ -1139,11 +1187,11 @@ function panels() {
   if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || ({ lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale") }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size, or drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
-      mark(); if (k === "ang") swing(one, v - one.ang); else its.forEach((i) => { i[k] = v; if (k === "mech") i.w = mechWide(v); });
+      mark(); if (k === "ang") swing(one, swingTo(one, v) - one.ang); else its.forEach((i) => { i[k] = v; if (k === "mech") i.w = mechWide(v); });
       if (one && one.t !== "pivot" && one.t !== "dim" && k !== "act" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
       changed();
     };
-    P.append(el("h2", { textContent: one ? `${one.tag} ${kindOf(one).name}` : `${its.length} items` }));
+    P.append(el("h2", { textContent: one ? `${one.tag} ${one.name || kindOf(one).name}` : `${its.length} items` }));
     if (one && one.t === "dim" && movable(one)) {
       const ends = [0, 1].map((i) => dimEnd(one, i));
       if (S.scaled) {
@@ -1155,6 +1203,7 @@ function panels() {
       P.append(optionField([k, label, S.tri && k === "view" ? { face: "Face on", side: "Edge on" } : type, , lo, hi], one[k], (v) => set(k, v), panels));
     }
     if (one && S.tri && TH[one.t] && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
+    if (one && one.stops && one.stops.length) { const d = el("div", { className: "row" }, ...one.stops.map(([n, a]) => { const b = el("button", { textContent: n, onclick: () => set("ang", a) }); b.setAttribute("aria-pressed", Math.abs(one.ang - a) < .5); return b; })); d.style.marginBottom = "8px"; P.append(d); }
     if (one && one.t === "mech") P.append(el("p", { className: "hint", textContent: "This is one picture taken at an angle, so its size is a guide. Drag a corner to resize it. To make parts move with it, select them together and press Connect together." }));
     if (one && S.tri) P.append(el("p", { className: "hint", textContent: depthSpan(one) ? "Drag it in any view and the other views follow. Turn or stretch it in the " + VIEW_NAME[home(one)].toLowerCase() + " view." : "This shows in the " + VIEW_NAME[home(one)].toLowerCase() + " view only." }));
     if (one && S.scaled && one.t !== "pivot" && !(one.t === "dim" && movable(one))) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
@@ -1162,7 +1211,7 @@ function panels() {
     if (one) { const ta = el("textarea", { id: "noteIn", rows: 3, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }); P.append(field(one.t === "note" ? "Text" : "Note", ta)); }
     if (one) {
       const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
-      if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. Connected belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
+      if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" && mounted(one) ? "Drag the round handle to swing it. Drag the pivot itself to move the whole mechanism." : one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. Connected belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" && !mounted(one) ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
       if (near.length > 1) { const b = el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }); b.style.marginBottom = "8px"; P.append(b); }
     } else {
       const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = its.every((i) => (pvt ? i.t === "pivot" || on.has(i.id) : assembly([its[0].id]).has(i.id)));
@@ -1189,7 +1238,7 @@ function duplicate() {
 
 // ---------- View ----------
 function fit() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const b = started ? reachBox() : [0, 0, S.W, S.H], z = Math.min((w - 40) / (b[2] - b[0]), (h - 40) / (b[3] - b[1])); view = { z, x: (w - (b[0] + b[2]) * z) / 2, y: (h - (b[1] + b[3]) * z) / 2 }; redraw(); }
-function showAll(it) { const b = bounds(it); if (it.t === "mech" && (b[0] * view.z + view.x < 0 || b[1] * view.z + view.y < 0 || b[2] * view.z + view.x > cv.clientWidth || b[3] * view.z + view.y > cv.clientHeight)) fit(); }
+function showAll(its) { const b = spread(its); if ((its.length > 1 || its[0].t === "mech") && (b[0] * view.z + view.x < 0 || b[1] * view.z + view.y < 0 || b[2] * view.z + view.x > cv.clientWidth || b[3] * view.z + view.y > cv.clientHeight)) fit(); }
 function zoomAt(f, x = cv.clientWidth / 2, y = cv.clientHeight / 2) { const z = clamp(view.z * f, .05, 20); view.x = x - (x - view.x) * z / view.z; view.y = y - (y - view.y) * z / view.z; view.z = z; redraw(); }
 const toDoc = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - view.x) / view.z, (e.clientY - r.top - view.y) / view.z]; };
 
@@ -1214,6 +1263,7 @@ function moveSelection(e, p) {
     if (drag.plan.length > 1 || drag.plan[0].h !== drag.v) { drag.snap = null; if (!e.altKey) snapDepth(drag.plan, drag.v); return; }
   } else carry(drag.load, dx, dy);
   const pv = sel.size === 1 && selected()[0];
+  if (drag.free || (pv && mounted(pv))) { drag.snap = null; return; }
   if (pv.t === "pivot") { drag.snap = e.altKey ? null : snapPoint([pv.x, pv.y], new Set()); if (drag.snap) [pv.x, pv.y] = drag.snap; return; }
   drag.snap = e.altKey ? null : snapMoved(drag.load);
 }
@@ -1224,7 +1274,7 @@ function moveHandle(e, p) {
   if (H.k === "swing") {
     let deg = -(Math.atan2(p[1] - it.y, p[0] - it.x) - Math.atan2(drag.start[1] - it.y, drag.start[0] - it.x)) / D2R;
     deg = ((deg + 540) % 360 + 360) % 360 - 180; if (e.shiftKey) deg = Math.round((it.ang + deg) / 15) * 15 - it.ang;
-    return swing(it, deg);
+    return swing(it, swingTo(it, it.ang + deg) - it.ang);
   }
   if (H.k === "pt") {
     if (stretchy(it)) { // skip this item and whatever already hangs on this end
@@ -1351,13 +1401,16 @@ function newPart(t, p, opts = {}) {
 let menuPart = "motor", menuSide = 0; // menuSide: 0 front view, 1 side view
 const menuChoice = {}; // which choice is picked for each part
 const menuNow = () => MENU[menuPart][1 + (menuChoice[menuPart] || 0)][1 + menuSide]; // [type, options]; edits stay with that entry
+const rigOf = (t, opts) => (t === "mech" && RIGS[opts.mech] && opts.rig !== "no" ? RIGS[opts.mech] : null);
+const spread = (L) => L.map(bounds).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 function thumb(t, opts) {
   const c = el("canvas", { width: 380, height: 190 }), g = c.getContext("2d"), old = S, id = nextId;
   S = { ...blank(), W: 1400, H: 1000, ppi: 40 }; const it = newPart(t, [0, 0], opts); it.act = "add";
   if (TYPES[t].bar) it.len = Math.min(it.len, 6);
   if (TYPES[t].link) { const q = linkRadii(it), h = (q[0] + q[1]) * .9; it.pts = [[-h, 0], [h, 0]]; }
-  const b = bounds(it), z = Math.min(340 / (b[2] - b[0]), 155 / (b[3] - b[1]), 2.4); g.translate(190, 95); g.scale(z, z); g.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
-  drawItem(g, it); S = old; nextId = id; return c;
+  const rig = rigOf(t, opts); if (rig) addRig(opts.mech, [0, 0], opts.face === "r");
+  const b = rig ? spread(S.items) : bounds(it), z = Math.min(340 / (b[2] - b[0]), 155 / (b[3] - b[1]), 2.4); g.translate(190, 95); g.scale(z, z); g.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
+  (rig ? S.items : [it]).forEach((q) => drawItem(g, q)); S = old; nextId = id; return c;
 }
 function partMenu() {
   ["Front view", "Side view"].forEach((n, i) => { $("viewPick").children[i].textContent = S.tri ? ["Face on", "Edge on"][i] : n; });
@@ -1367,15 +1420,23 @@ function partMenu() {
   $("viewPick").hidden = menuPart === "mech"; // a library picture has one view
   // The view button already picks a motor's view, so it isn't repeated as an option.
   const choices = Object.fromEntries(MENU[menuPart].slice(1).map((c, i) => [i, choiceName(c, menuSide)])), many = MENU[menuPart].length > 2;
-  $("partOpts").replaceChildren(...(many ? [optionField(["choice", menuPart === "mech" ? "Type" : "Which one", choices], menuChoice[menuPart] || 0, (v) => { menuChoice[menuPart] = +v; partMenu(); }, partMenu)] : []), ...TYPES[t].fields.filter((f) => f[0] !== "view").map((f) => optionField(f[0] === "mech" ? [f[0], f[1], mechNames(MECHS[opts.mech][0])] : f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; if (f[0] === "mech") opts.w = mechWide(v); partMenu(); }, partMenu)));
+  $("partOpts").replaceChildren(...(many ? [optionField(["choice", menuPart === "mech" ? "Type" : "Which one", choices], menuChoice[menuPart] || 0, (v) => { menuChoice[menuPart] = +v; partMenu(); }, partMenu)] : []), ...TYPES[t].fields.filter((f) => f[0] !== "view" && !(f[0] === "w" && rigOf(t, opts))).map((f) => optionField(f[0] === "mech" ? [f[0], f[1], mechNames(MECHS[opts.mech][0])] : f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; if (f[0] === "mech") opts.w = mechWide(v); partMenu(); }, partMenu)));
+  if (t === "mech" && RIGS[opts.mech]) $("partOpts").append(optionField(["rig", "Add it as", { yes: "Parts that move", no: "One picture" }], opts.rig || "yes", (v) => { opts.rig = v; partMenu(); }, partMenu), ...(rigOf(t, opts) ? [optionField(["face", "Front of the robot", { l: "To the left", r: "To the right" }], opts.face || "l", (v) => { opts.face = v; partMenu(); }, partMenu)] : []));
+  if (t === "mech") $("partOpts").append(el("p", { className: "hint", textContent: "★ comes with parts that move." }));
   tile.replaceChildren(thumb(t, opts), "Drag onto the picture");
 }
 ["Front view", "Side view"].forEach((n, i) => $("viewPick").append(el("button", { textContent: n, onclick: () => { menuSide = i; partMenu(); } })));
 $("partPick").append(...options(Object.fromEntries(Object.entries(MENU).map(([k, m]) => [k, m[0]])), menuPart));
 $("partPick").onchange = (e) => { menuPart = e.target.value; partMenu(); };
 {
-  const b = $("partTile"), fresh = (p) => { const [t, opts] = menuNow(); return newPart(t, p, opts); };
-  const center = () => { begin(); mark(); const it = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); S.items.push(it); setTool("select"); sel = new Set([it.id]); changed(); showAll(it); };
+  const b = $("partTile"), fresh = (p) => { // puts what the menu shows on the sheet and returns the ids
+    const [t, opts] = menuNow(); if (rigOf(t, opts)) return addRig(opts.mech, p, opts.face === "r");
+    const { rig, face, ...own } = opts, it = newPart(t, p, t === "mech" ? own : opts); S.items.push(it); return [it.id];
+  };
+  const hold = (p) => { const ids = fresh(p); sel = new Set(ids); const its = selected(); drag = { mode: "place", start: p, orig: structuredClone(its), load: carried(sel), v: home(its[0]), plan: S.tri && plan(sel), free: ids.length > 1 }; if (drag.free) drag.load = { ids: new Set(ids), ends: [], v: drag.v }; return ids; };
+  const drop = (ids) => { S.items = S.items.filter((i) => !ids.includes(i.id)); S.joints = S.joints.filter((j) => !ids.includes(j.a) && !ids.includes(j.b)); };
+  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); if (pv) { sel = new Set([pv.id]); toast("Drag the round handle to swing it, or drag any part to move it all."); } changed(); showAll(ids.map(byId)); };
+  const center = () => { begin(); mark(); const ids = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); setTool("select"); sel = new Set(ids); placed(ids); };
   b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
   b.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
@@ -1385,16 +1446,15 @@ $("partPick").onchange = (e) => { menuPart = e.target.value; partMenu(); };
       if (dist(from, [q.clientX, q.clientY]) > 6) far = true;
       if (far && over(q)) {
         const p = toDoc(q);
-        if (it && S.tri && paneAt(p) !== it.v) { S.items = S.items.filter((i) => i !== it); const n = fresh(p); n.id = it.id; n.tag = it.tag; S.items.push(n); it = n; drag = null; }
-        if (!drag && it) drag = { mode: "place", start: p, orig: structuredClone([it]), load: carried(sel), v: home(it), plan: S.tri && plan(sel) };
-        if (!it) { begin(); setTool("select"); before = snap(); it = fresh(p); S.items.push(it); sel = new Set([it.id]); drag = { mode: "place", start: p, orig: structuredClone([it]), load: carried(sel), v: home(it), plan: S.tri && plan(sel) }; panels(); }
+        if (it && S.tri && paneAt(p) !== drag.v) { drop(it); it = hold(p); }
+        if (!it) { begin(); setTool("select"); before = snap(); it = hold(p); panels(); }
         moveSelection(q, p); redraw();
-      } else if (it) { S.items = S.items.filter((i) => i !== it); it = null; drag = null; sel.clear(); redraw(); }
+      } else if (it) { drop(it); it = null; drag = null; sel.clear(); redraw(); }
     };
     const up = (q) => {
       b.removeEventListener("pointermove", move); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up);
-      if (it && q.type === "pointercancel") S = before; else if (it) { undoStack.push(before); redoStack = []; if (drag.snap) connect(new Set([it.id])); } else if (!far && q.type === "pointerup") return center();
-      drag = null; changed(); if (it) showAll(it);
+      if (it && q.type === "pointercancel") S = before; else if (it) { undoStack.push(before); redoStack = []; if (drag.snap) connect(new Set(it)); } else if (!far && q.type === "pointerup") return center();
+      drag = null; it && q.type !== "pointercancel" ? placed(it) : changed();
     };
     b.setPointerCapture(e.pointerId); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
   });
@@ -1476,7 +1536,7 @@ function mates(id) { // items that must stay at the same depth
 }
 function depthSet(ids) {
   const out = new Set(ids), todo = [...ids];
-  while (todo.length) { const id = todo.pop(); for (const o of [...mates(id), ...jointsOf(id).filter((j) => j.k === "fix").map((j) => far(j, id).id)]) if (!out.has(o)) { out.add(o); todo.push(o); } }
+  while (todo.length) { const id = todo.pop(); for (const o of [...mates(id), ...jointsOf(id).filter((j) => j.k === "fix" || (j.k === "swing" && mounted(byId(j.a)))).map((j) => far(j, id).id)]) if (!out.has(o)) { out.add(o); todo.push(o); } }
   return out;
 }
 const plan = (ids) => VIEWS.map((h) => [h, [...ids].filter((i) => home(byId(i)) === h)]).filter(([, g]) => g.length).map(([h, g]) => ({ h, load: carried(g), deep: depthSet(g) }));
