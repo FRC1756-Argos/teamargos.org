@@ -85,6 +85,9 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   .tools { display: flex; overflow-x: auto; }
   .tools button { flex: none; padding-inline: 10px; }
 }
+.ctx { position: fixed; z-index: 20; display: grid; min-width: 170px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 24px #0008; }
+.ctx button { text-align: left; border-color: transparent; background: none; }
+.ctx button:hover, .ctx button:focus { background: #ffc80033; outline: none; }
 </style>
 </head>
 <body>
@@ -1427,6 +1430,30 @@ function pointerEnd(e) {
 }
 cv.addEventListener("pointerup", pointerEnd); cv.addEventListener("pointercancel", pointerEnd);
 cv.addEventListener("wheel", (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-clamp(e.deltaY, -100, 100) * .0022), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+
+// ---------- Right-click menu ----------
+let closeMenu = () => {};
+cv.addEventListener("contextmenu", (e) => {
+  closeMenu(); if (!started || tool !== "select") return;
+  if (drag) { if (drag.moved) return e.preventDefault(); drag = null; }
+  const it = pick(toDoc(e)); if (!it) return;
+  e.preventDefault(); if (!sel.has(it.id)) sel = new Set([it.id]); panels(); redraw();
+  const its = selected(), can = its.filter((i) => i.t !== "dim"), on = can.length && can.every((i) => i.lock), tied = its.some((i) => jointsOf(i.id).length);
+  const m = el("div", { className: "ctx" }); m.setAttribute("role", "menu"); m.setAttribute("aria-label", its.length > 1 ? `${its.length} items` : shortLabel(it));
+  const add = (text, fn) => { const b = el("button", { textContent: text, onclick: () => { closeMenu(); fn(); } }); b.setAttribute("role", "menuitem"); m.append(b); };
+  if (can.length) add(on ? "Unlock" : "Lock in place", () => setLock(can, !on));
+  if (tied) add("Disconnect", () => { mark(); for (const i of its) detach(new Set([i.id])); changed(); toast("Disconnected."); });
+  add("Duplicate", duplicate); add("Delete", remove);
+  const away = (q) => { if (!m.contains(q.target)) closeMenu(); }, off = () => closeMenu();
+  closeMenu = () => { closeMenu = () => {}; m.remove(); document.removeEventListener("pointerdown", away, true); removeEventListener("blur", off); cv.removeEventListener("wheel", off); };
+  m.onkeydown = (q) => {
+    const L = [...m.children], i = L.indexOf(document.activeElement), k = { ArrowDown: 1, ArrowUp: -1 }[q.key];
+    if (k) { q.preventDefault(); L[(i + k + L.length) % L.length].focus(); } else if (q.key === "Escape" || q.key === "Tab") { q.preventDefault(); closeMenu(); cv.focus({ preventScroll: true }); }
+    q.stopPropagation();
+  };
+  document.body.append(m); m.style.left = Math.max(0, Math.min(e.clientX, innerWidth - m.offsetWidth - 4)) + "px"; m.style.top = Math.max(0, Math.min(e.clientY, innerHeight - m.offsetHeight - 4)) + "px";
+  document.addEventListener("pointerdown", away, true); addEventListener("blur", off); cv.addEventListener("wheel", off); m.firstElementChild.focus({ preventScroll: true });
+});
 
 // ---------- Palette ----------
 function newPart(t, p, opts = {}) {
