@@ -55,6 +55,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .hint { color: var(--muted); margin: 0 0 8px; font-size: 13px; }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 10px; }
 .tools button { padding: 5px 4px; font-size: 13px; }
+.tools button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .part { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 4px; padding: 4px 6px; text-align: left; font-size: 13px; touch-action: none; cursor: grab; user-select: none; }
 .part canvas { width: 40px; height: 32px; flex: none; background: #fff; border-radius: 4px; pointer-events: none; }
 #stage { grid-area: stage; position: relative; background: var(--desk); overflow: hidden; min-height: 0; }
@@ -163,6 +164,7 @@ const KINDS = {
   bearing: { name: "Bearing", color: "#0a9fbd", tag: "K" },
   tube:    { name: "Tube", color: "#8b5a2b", tag: "T" },
   ball:    { name: "Game piece", color: "#7fae12", tag: "P" },
+  pivot:   { name: "Pivot point", color: "#0f766e", tag: "V" },
   shape:   { name: "Drawn shape", color: "#111111", tag: "S" },
   arrow:   { name: "Movement arrow", color: "#111111", tag: "A" },
   dim:     { name: "Dimension", color: "#475569", tag: "D" },
@@ -203,6 +205,7 @@ const TYPES = {
   tube:     { kind: "tube", bar: 1, fields: [["size", "Tube", names(TUBES), "t21"], ["face", "Side you see", { wide: "Wide side", thin: "Thin side" }, "wide"], ["len", "Length (in)", "len", 12, .1, 200]] },
   tubeEnd:  { kind: "tube", fields: [["size", "Tube", names(TUBES), "t21"]] },
   ball:     { kind: "ball", fields: [["d", "Diameter (in)", "len", 6, .1, 60]] },
+  pivot:    { kind: "pivot", fields: [["ang", "Swing angle (degrees, + is counterclockwise)", "deg", 0, -360, 360]] },
   rect:     { kind: "shape", fields: [] },
   circle:   { kind: "shape", fields: [] },
   path:     { kind: "shape", fields: [] },
@@ -214,11 +217,12 @@ const PALETTE = [["motor", "Motor"], ["gearbox", "Gearbox"], ["gear", "Gear"], [
   ["chain", "Chain + 2 sprockets"], ["sprocket", "Sprocket"], ["wheel", "Wheel, end-on"], ["roller", "Roller, side view"],
   ["shaft", "Shaft, side view"], ["shaftEnd", "Shaft, end-on"], ["bearing", "Bearing"], ["tube", "Tube, side view"], ["tubeEnd", "Tube, end-on"], ["ball", "Game piece"]];
 const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", "Outline"], ["rect", "Box"], ["circle", "Circle"],
-  ["arrow", "Move arrow"], ["dim", "Dimension"], ["note", "Note"], ["origin", "Zero point"]];
+  ["arrow", "Move arrow"], ["dim", "Dimension"], ["pivot", "Pivot"], ["note", "Note"], ["origin", "Zero point"]];
 const TOOL_HELP = {
   pen: "Draw freehand.", line: "Drag to draw a straight line.", poly: "Click each corner. Click the first corner again, or press Enter, to close the shape.",
   rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move.",
   dim: "Drag between two points to measure. You can then type the size you want instead.", note: "Click where the note should go.",
+  pivot: "Click the point to swing around. The parts you had selected will swing. With nothing selected, click a part and everything connected to it swings.",
   origin: "Click the point that positions are measured from, such as a frame corner.", scale: "Drag along something you know the size of, such as a tube or a motor.",
 };
 const ACT = { add: "Add this", keep: "Already there", remove: "Remove this" };
@@ -262,6 +266,7 @@ function linkInfo(it) {
 // Real parts keep their size in inches and are drawn at S.ppi (picture pixels per inch).
 const blank = () => ({ W: 1600, H: 1000, ppi: 40, scaled: true, origin: null, img: null, items: [], joints: [] });
 let S = blank(), view = { x: 0, y: 0, z: 1 }, sel = new Set(), tool = "select", draft = null, drag = null, scaleLine = null;
+let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let undoStack = [], redoStack = [], started = false;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
 const U = () => Math.max(S.W, S.H) / 1400; // annotation size unit, so labels look the same on screen and exported
@@ -323,7 +328,7 @@ function cleanDoc(d) {
     if (Number.isInteger(r.id)) ids.set(r.id, it.id);
   }
   for (const j of Array.isArray(d.joints) ? d.joints.slice(0, 4000) : []) {
-    if (!j || !["pin", "mesh", "fix"].includes(j.k) || !ids.has(j.a) || !ids.has(j.b) || j.a === j.b) continue;
+    if (!j || !["pin", "mesh", "fix", "swing"].includes(j.k) || !ids.has(j.a) || !ids.has(j.b) || j.a === j.b) continue;
     out.joints.push({ k: j.k, a: ids.get(j.a), b: ids.get(j.b), ap: j.ap ? 1 : 0, bp: j.bp ? 1 : 0 });
   }
   prune();
@@ -338,7 +343,7 @@ function halfBox(it) {
   if (it.t === "rect") return [it.pw / 2, it.ph / 2];
   const s = sizeOf(it); return s && s.w ? [s.w * S.ppi / 2, s.h * S.ppi / 2] : null;
 }
-const radius = (it) => (it.t === "circle" ? it.pr : sizeOf(it)?.d ? sizeOf(it).d * S.ppi / 2 : 0);
+const radius = (it) => (it.t === "pivot" ? 13 * U() : it.t === "circle" ? it.pr : sizeOf(it)?.d ? sizeOf(it).d * S.ppi / 2 : 0);
 function linkRadii(it) { const i = linkInfo(it); return [i.a * S.ppi / 2, i.b * S.ppi / 2]; }
 const wrapNote = (s) => s.split("\n").flatMap((l) => l.match(/.{1,38}(?:\s|$)|.{1,38}/g) || [""]).map((l) => l.trimEnd());
 function noteBox(it) {
@@ -379,7 +384,7 @@ function hits(it, p, tol, inside) {
   return over < tol && (!shape || inside || over > -tol);
 }
 function pick(p) {
-  const tol = 6 / view.z;
+  const tol = 6 / view.z, pv = S.items.findLast((i) => i.t === "pivot" && hits(i, p, 0, true)); if (pv) return pv;
   for (const inside of [false, true]) for (let i = S.items.length - 1; i >= 0; i--) if (hits(S.items[i], p, tol, inside)) {
     const top = S.items[i]; if (!TYPES[top.t].link) return top;
     return S.items.findLast((o) => !TYPES[o.t].link && radius(o) && hits(o, p, 0, false)) || top; // a wheel under a belt's pulley wins over the belt
@@ -389,6 +394,7 @@ function pick(p) {
 function handles(it) {
   if (it.pts) return it.free ? [] : it.pts.map((p, i) => ({ p, k: "pt", i }));
   if (it.t === "note") return [];
+  if (it.t === "pivot") { const a = it.rot * D2R, L = 90 / view.z; return [{ p: [it.x + L * Math.cos(a), it.y + L * Math.sin(a)], k: "swing", from: [it.x, it.y] }]; }
   if (it.t === "circle") return [{ p: [it.x + it.pr, it.y], k: "rad" }];
   const hb = halfBox(it);
   if (TYPES[it.t].bar) return [-1, 1].map((s) => ({ p: world(it, [s * hb[0], 0]), k: "end", s }));
@@ -399,22 +405,22 @@ function handles(it) {
 
 // ---------- Connections ----------
 // S.joints entries: pin = two connection points at the same spot, mesh = two gears at their center distance,
-// fix = joined by hand and simply moved together. ap and bp pick which connection point of items a and b.
+// fix = joined by hand and simply moved together, swing = item b turns with pivot point a. ap and bp pick which connection point of items a and b.
 const byId = (id) => S.items.find((i) => i.id === id);
 const isLine = (it) => it.t === "path" && !it.free && !it.closed && it.pts.length === 2;
 const stretchy = (it) => !!TYPES[it.t].link || isLine(it); // each end can move on its own
 function ports(it) {
   if (stretchy(it)) return it.pts;
-  if (it.pts || it.t === "rect" || it.t === "note") return [];
+  if (it.pts || it.t === "pivot" || it.t === "rect" || it.t === "note") return [];
   if (it.t === "tubeEnd" || radius(it)) return [[it.x, it.y]];
   const w = halfBox(it)[0]; return [world(it, [-w, 0]), world(it, [w, 0])];
 }
 const portName = (it, i) => it.tag + (ports(it).length > 1 ? ` end ${i + 1}` : " center");
 const jointsOf = (id) => S.joints.filter((j) => j.a === id || j.b === id);
 const far = (j, id) => (j.a === id ? { id: j.b, port: j.bp, mine: j.ap } : { id: j.a, port: j.ap, mine: j.bp });
-function assembly(ids) { // everything connected to these items, however indirectly
+function assembly(ids, swing = true) { // everything connected to these items, however indirectly
   const out = new Set(ids), todo = [...ids];
-  while (todo.length) { const id = todo.pop(); for (const j of jointsOf(id)) { const o = far(j, id).id; if (!out.has(o)) { out.add(o); todo.push(o); } } }
+  while (todo.length) { const id = todo.pop(); for (const j of jointsOf(id)) { const o = far(j, id).id; if ((swing || j.k !== "swing") && !out.has(o)) { out.add(o); todo.push(o); } } }
   return out;
 }
 function pinned(id, port) { // all connection points sharing this spot, as "id:port"
@@ -431,7 +437,7 @@ function carried(sel) {
   while (todo.length) {
     const id = todo.pop();
     ports(byId(id)).forEach((_, i) => { for (const k of pinned(id, i)) { const [o, p] = k.split(":").map(Number); if (stretchy(byId(o))) ends.set(k, [o, p]); else take(o); } });
-    for (const j of jointsOf(id)) if (j.k !== "pin") take(far(j, id).id);
+    for (const j of jointsOf(id)) if (j.k !== "pin" && j.k !== "swing") take(far(j, id).id);
   }
   return { ids, ends: [...ends.values()].filter(([o]) => !ids.has(o)) };
 }
@@ -455,6 +461,7 @@ function settle(root) {
     }
     const it = todo.shift(), d0 = moved.get(it.id);
     for (const j of jointsOf(it.id)) {
+      if (j.k === "swing") continue;
       const o = far(j, it.id), b = byId(o.id), key = o.id + ":" + o.port; let d = d0;
       if (j.k === "pin") {
         // A stretchy item only passes on the end that was placed.
@@ -478,13 +485,14 @@ function prune() { // drop connections that no longer hold; returns how many
   S.joints = S.joints.filter((j) => {
     const a = byId(j.a), b = byId(j.b); if (!a || !b) return false;
     if (j.k === "fix") return true;
+    if (j.k === "swing") return a.t === "pivot" && b.t !== "pivot";
     if (j.k === "mesh") return a.t === "gear" && b.t === "gear" && a.dp === b.dp && Math.abs(dist([a.x, a.y], [b.x, b.y]) - meshDist(a, b)) < tol;
     const p = ports(a)[j.ap], q = ports(b)[j.bp]; return !!p && !!q && dist(p, q) < tol;
   });
   return n - S.joints.length;
 }
 function pruneNote() { const n = prune(); if (n) toast(`${n} connection${n > 1 ? "s" : ""} no longer fit and came apart.`); }
-function settleAll() { const seen = new Set(); for (const it of S.items) if (!seen.has(it.id)) { settle(it); assembly([it.id]).forEach((i) => seen.add(i)); } pruneNote(); }
+function settleAll() { const seen = new Set(); for (const it of S.items) if (!seen.has(it.id)) { settle(it); assembly([it.id], false).forEach((i) => seen.add(i)); } pruneNote(); }
 function snapPoint(p, skip) { // nearest connection point that is not in skip ("id:port")
   let best = null, bd = 9 / view.z;
   for (const it of S.items) ports(it).forEach((c, i) => { const d = dist(p, c); if (d < bd && !skip.has(it.id + ":" + i)) { bd = d; best = c; } });
@@ -521,6 +529,40 @@ function connect(ids) {
   if (n) toast("Connected. Drag a part and its belt stretches to follow. Drag the middle of a belt to move everything.");
 }
 const detach = (ids) => { S.joints = S.joints.filter((j) => ids.has(j.a) === ids.has(j.b)); };
+// ---------- Pivots ----------
+// Everything that turns with a pivot: its own parts and whatever is connected to them. Something joined to them
+// only at the pivot itself, such as a drive belt from the frame, stays where it is.
+function swingSet(pv) {
+  const out = new Set(S.joints.filter((j) => j.k === "swing" && j.a === pv.id).map((j) => j.b)), todo = [...out];
+  while (todo.length) {
+    const id = todo.pop();
+    for (const j of jointsOf(id)) {
+      const o = far(j, id); if (j.k === "swing" || out.has(o.id)) continue;
+      if (j.k === "pin" && dist(ports(byId(id))[o.mine], [pv.x, pv.y]) < .01 * S.ppi + .01) continue;
+      out.add(o.id); todo.push(o.id);
+    }
+  }
+  return out;
+}
+function swing(pv, deg) { // counterclockwise degrees
+  const set = swingSet(pv), a = -deg * D2R, cos = Math.cos(a), sin = Math.sin(a);
+  const turn = ([x, y]) => [pv.x + (x - pv.x) * cos - (y - pv.y) * sin, pv.y + (x - pv.x) * sin + (y - pv.y) * cos];
+  const inner = S.items.filter((q) => q.t === "pivot" && q !== pv && ((m) => m.size && m.size < set.size && [...m].every((i) => set.has(i)))(swingSet(q)));
+  for (const it of [...S.items.filter((i) => set.has(i.id)), ...inner]) {
+    if (it.pts) it.pts = it.pts.map(turn);
+    else { [it.x, it.y] = turn([it.x, it.y]); if (it.t !== "note") it.rot = (it.rot - deg) % 360; }
+  }
+  pv.rot = (pv.rot - deg) % 360; pv.ang = pv.ang + deg; if (Math.abs(pv.ang) > 180) pv.ang -= 360 * Math.sign(pv.ang);
+}
+function addPivot(p) {
+  const under = pick(p), who = (pivotFor.length ? pivotFor : under ? [...assembly([under.id], false)] : []).filter((i) => byId(i) && byId(i).t !== "pivot");
+  if (!who.length) { toast("Click on a part that should swing, or select the parts first and then pick Pivot."); return; }
+  mark(); const pv = make("pivot", { x: p[0], y: p[1], rot: 0 }); S.items.push(pv);
+  for (const b of who) S.joints.push({ k: "swing", a: pv.id, ap: 0, b, bp: 0 });
+  const b = S.items.filter((i) => who.includes(i.id)).map(bounds), c = [0, 1].map((k) => (Math.min(...b.map((q) => q[k])) + Math.max(...b.map((q) => q[k + 2]))) / 2);
+  if (dist(c, p) > 1) pv.rot = Math.atan2(c[1] - p[1], c[0] - p[0]) / D2R; // point the handle at the parts
+  setTool("select"); sel = new Set([pv.id]); changed(); toast("Pivot added. Drag the round handle to swing everything around it.");
+}
 function pinSpots() { // one entry per connected spot, with every point that meets there
   const seen = new Set(), out = [];
   for (const j of S.joints) if (j.k === "pin" && !seen.has(j.a + ":" + j.ap)) {
@@ -598,6 +640,9 @@ function drawItem(c, it) {
     c.fillStyle = "#fffbe0"; c.strokeStyle = col; c.lineWidth = 1.5 * u; c.beginPath(); c.roundRect(it.x, it.y, b.w, b.h, 4 * u); c.fill(); c.stroke();
     c.fillStyle = "#111"; c.font = `600 ${b.px}px system-ui, sans-serif`; c.textBaseline = "top";
     b.lines.forEach((l, i) => c.fillText(l, it.x + b.px / 2, it.y + b.px * (.4 + i * 1.25)));
+  } else if (it.t === "pivot") {
+    const r = radius(it); circ(c, it.x, it.y, r); c.fillStyle = "#fff"; c.fill(); halo(c, col, 3 * u);
+    c.fillStyle = col; for (const q of [0, Math.PI]) { c.beginPath(); c.moveTo(it.x, it.y); c.arc(it.x, it.y, r, q, q + Math.PI / 2); c.closePath(); c.fill(); }
   } else if (T.link) drawLink(c, it, u, k, col);
   else {
     c.translate(it.x, it.y); c.rotate(it.rot * D2R);
@@ -649,7 +694,7 @@ function shortLabel(it) {
     motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => "GEARBOX", gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
     chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
     shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, ball: () => "GAME PIECE",
-    arrow: () => "MOVE", dim: () => (S.scaled ? f2(dist(...it.pts) / S.ppi) + " in" : "") + (it.target ? ` make it ${f3(it.target)} in` : ""),
+    pivot: () => "PIVOT" + (Math.round(it.ang) ? ` ${Math.round(it.ang)}°` : ""), arrow: () => "MOVE", dim: () => (S.scaled ? f2(dist(...it.pts) / S.ppi) + " in" : "") + (it.target ? ` make it ${f3(it.target)} in` : ""),
   }[T];
   return (pre + (s ? s() : it.act === "add" ? "NEW SHAPE" : it.act === "remove" ? "THIS" : "SHAPE")).trim();
 }
@@ -679,9 +724,10 @@ function drawScene(c) {
     c.beginPath(); for (let x = 0; x <= S.W; x += S.ppi * every) { c.moveTo(x, 0); c.lineTo(x, S.H); } for (let y = S.H; y >= 0; y -= S.ppi * every) { c.moveTo(0, y); c.lineTo(S.W, y); }
     c.strokeStyle = "#e4e8ee"; c.lineWidth = u; c.stroke();
   }
-  S.items.forEach((it) => drawItem(c, it));
+  S.items.forEach((it) => { if (it.t !== "pivot") drawItem(c, it); });
   c.lineWidth = 2 * u; c.strokeStyle = c.fillStyle = "#111"; // connection marks
   for (const p of [...pinSpots(), ...meshSpots()]) { circ(c, ...p.at, 7 * u); c.fillStyle = "#fff"; c.fill(); c.stroke(); circ(c, ...p.at, 3 * u); c.fillStyle = "#111"; c.fill(); }
+  S.items.forEach((it) => { if (it.t === "pivot") drawItem(c, it); });
   const used = [];
   S.items.forEach((it) => drawLabel(c, it, used));
   const [ox, oy] = origin(), L = 34 * u; // zero point, X right and Y up
@@ -705,7 +751,8 @@ function paint() {
   for (const it of selected()) {
     const b = bounds(it), p = 5 * z; cx.setLineDash([5 * z, 4 * z]); cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); cx.setLineDash([]);
   }
-  if (sel.size) { const g = assembly(sel); cx.globalAlpha = .5; cx.setLineDash([2 * z, 4 * z]); for (const it of S.items) if (g.has(it.id) && !sel.has(it.id)) { const b = bounds(it), p = 5 * z; cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); } cx.setLineDash([]); cx.globalAlpha = 1; }
+  const lit = tool === "pivot" ? pivotFor.filter(byId) : [...sel];
+  if (lit.length) { const g = assembly(lit); cx.globalAlpha = .5; cx.setLineDash([2 * z, 4 * z]); for (const it of S.items) if (g.has(it.id) && !sel.has(it.id)) { const b = bounds(it), p = 5 * z; cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); } cx.setLineDash([]); cx.globalAlpha = 1; }
   if (drag && drag.snap) { circ(cx, ...drag.snap, 14 * z); cx.lineWidth = 4 * z; cx.stroke(); cx.lineWidth = 1.5 * z; }
   if (sel.size === 1) for (const H of handles(selected()[0])) {
     if (H.from) { cx.beginPath(); cx.moveTo(...H.from); cx.lineTo(...H.p); cx.stroke(); }
@@ -720,6 +767,7 @@ function paint() {
   }
 }
 function measureText(it) {
+  if (it.t === "pivot") return `${f3(Math.round(it.ang * 10) / 10)}°`;
   if (!S.scaled) return "";
   if (it.t === "rect") return `${f2(it.pw / S.ppi)} x ${f2(it.ph / S.ppi)} in`;
   if (it.t === "circle") return `${f2(2 * it.pr / S.ppi)} in diameter`;
@@ -761,11 +809,13 @@ function describe(it, full) {
     case "path": { const b = bounds(it), P = it.free ? simplify(it.pts, 2 * U()) : it.pts, line = it.pts.length === 2 && !it.free;
       d = line ? `Line ${I(dist(...it.pts))} long from ${at(it.pts[0])} to ${at(it.pts[1])}`
         : `${it.free ? "Freehand line" : it.closed ? "Closed outline" : "Open outline"}, ${I(b[2] - b[0])} wide x ${I(b[3] - b[1])} tall` + (full || P.length <= 8 ? `, points ${P.map(at).join(" ")}` : ""); break; }
+    case "pivot": { const n = S.items.filter(((m) => (i) => m.has(i.id))(swingSet(it))).map((i) => i.tag), a = Math.round(it.ang * 10) / 10;
+      d = `Pivot point at ${at(c)}. ${n.length ? `${n.join(", ")} swing${n.length > 1 ? "" : "s"} around it` : "Nothing swings around it"}${a ? `, shown swung ${Math.abs(a)} deg ${a > 0 ? "counterclockwise" : "clockwise"} from the starting position` : ""}`; break; }
     case "arrow": d = `Move or motion from ${at(it.pts[0])} to ${at(it.pts[1])}, ${I(dist(...it.pts))}`; break;
     case "dim": d = `Distance from ${at(it.pts[0])} to ${at(it.pts[1])} is ${I(dist(...it.pts))}${it.target ? `. CHANGE IT TO ${f3(it.target)} in` : ""}`; break;
     case "note": return `${it.tag}  "${it.note}" at ${at(c)}`;
   }
-  const act = TYPES[it.t].kind === "arrow" || it.t === "dim" ? "" : { add: "ADD: ", keep: "ALREADY THERE: ", remove: "REMOVE: " }[it.act];
+  const act = ["arrow", "dim", "pivot"].includes(it.t) ? "" : { add: "ADD: ", keep: "ALREADY THERE: ", remove: "REMOVE: " }[it.act];
   return `${it.tag}  ${act}${d}${it.note ? `. Note: ${it.note}` : ""}`;
 }
 const actText = "Solid outline = add this. Dashed outline = already there. Red X or red hatching = remove this.";
@@ -832,42 +882,43 @@ function panels() {
   if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || "Scale" }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size, or drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
-      mark(); its.forEach((i) => { i[k] = v; });
-      if (one && k !== "act" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
+      mark(); if (k === "ang") swing(one, v - one.ang); else its.forEach((i) => { i[k] = v; });
+      if (one && one.t !== "pivot" && k !== "act" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
       changed();
     };
     P.append(el("h2", { textContent: one ? `${one.tag} ${kindOf(one).name}` : `${its.length} items` }));
     if (one) for (const [k, label, type, , lo, hi] of TYPES[one.t].fields) {
       if (typeof type === "object") { const s = el("select", { onchange: (e) => set(k, e.target.value) }, ...options(type, one[k])); s.dataset.k = k; P.append(field(label, s)); continue; }
-      const inp = el("input", { value: one[k] === "" ? "" : type === "int" ? one[k] : f3(one[k]), autocomplete: "off", inputMode: type === "int" ? "numeric" : "text" }); inp.dataset.k = k;
+      const inp = el("input", { value: one[k] === "" ? "" : type === "int" ? one[k] : type === "deg" ? f3(Math.round(one[k] * 10) / 10) : f3(one[k]), autocomplete: "off", inputMode: type === "int" ? "numeric" : "text" }); inp.dataset.k = k;
       inp.onchange = () => {
         if (type === "optlen" && !inp.value.trim()) return set(k, "");
-        const v = type === "int" ? Math.round(+inp.value || NaN) : parseLen(inp.value), min = lo ?? .001, max = hi ?? 1000;
+        const v = type === "int" ? Math.round(+inp.value || NaN) : type === "deg" ? (inp.value.trim() ? +inp.value : NaN) : parseLen(inp.value), min = lo ?? .001, max = hi ?? 1000;
         if (!(v >= min && v <= max)) { toast(`${label}: enter a number from ${min} to ${max}.`); return panels(); }
         set(k, v);
       };
       P.append(field(label, inp));
     }
-    if (one && S.scaled) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
-    if (its.some((i) => !["arrow", "dim", "note"].includes(i.t))) P.append(field("What to do with it", el("select", { onchange: (e) => set("act", e.target.value) }, ...options(ACT, its[0].act))));
+    if (one && S.scaled && one.t !== "pivot") { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
+    if (its.some((i) => !["arrow", "dim", "note", "pivot"].includes(i.t))) P.append(field("What to do with it", el("select", { onchange: (e) => set("act", e.target.value) }, ...options(ACT, its[0].act))));
     if (one) { const ta = el("textarea", { id: "noteIn", rows: 3, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }); P.append(field(one.t === "note" ? "Text" : "Note", ta)); }
     if (one) {
       const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
-      if (near.length) P.append(el("p", { className: "hint", textContent: TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. Connected belts and chains stretch to follow." }), el("p", { className: "hint", textContent: "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
+      if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. Connected belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
       if (near.length > 1) { const b = el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }); b.style.marginBottom = "8px"; P.append(b); }
     } else {
-      const tied = S.joints.some((j) => sel.has(j.a) && sel.has(j.b)), whole = its.every((i) => assembly([its[0].id]).has(i.id));
-      const join = el("button", { textContent: "Connect together", disabled: whole, onclick: () => { mark(); for (const i of its.slice(1)) if (!assembly([its[0].id]).has(i.id)) S.joints.push({ k: "fix", a: its[0].id, ap: 0, b: i.id, bp: 0 }); changed(); toast("Connected. These now move together."); } });
+      const tied = S.joints.some((j) => sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = its.every((i) => (pvt ? i.t === "pivot" || on.has(i.id) : assembly([its[0].id]).has(i.id)));
+      const join = el("button", { textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else for (const i of its.slice(1)) if (!assembly([its[0].id]).has(i.id)) S.joints.push({ k: "fix", a: its[0].id, ap: 0, b: i.id, bp: 0 }); changed(); toast("Connected. These now move together."); } });
       const part = el("button", { textContent: "Disconnect", disabled: !tied, onclick: () => { mark(); S.joints = S.joints.filter((j) => !(sel.has(j.a) && sel.has(j.b))); changed(); } });
       const d = el("div", { className: "row" }, join, part); d.style.marginBottom = "8px"; P.append(d);
     }
+    if (its.some((i) => i.t !== "pivot")) { const b = el("button", { textContent: "Pivot around a point…", onclick: () => setTool("pivot") }); b.style.cssText = "display:block;margin-bottom:8px"; P.append(b); }
     P.append(el("div", { className: "row" }, el("button", { textContent: "Duplicate", onclick: duplicate }), el("button", { textContent: "Delete", onclick: remove })));
   }
   $("list").replaceChildren(...S.items.map((it) => { const b = el("button", { textContent: it.t === "note" ? `${it.tag} ${it.note.slice(0, 40)}` : shortLabel(it), onclick: () => { tool = "select"; sel = new Set([it.id]); panels(); redraw(); } }); b.style.setProperty("--c", kindOf(it).color); b.setAttribute("aria-pressed", sel.has(it.id)); return el("li", {}, b); }));
   if (!S.items.length) $("list").append(el("li", { className: "hint", textContent: "Nothing yet." }));
 }
 function changed() { panels(); redraw(); autosave(); }
-function setTool(t) { finishPoly(false); tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
+function setTool(t) { finishPoly(false); pivotFor = t === "pivot" ? [...sel] : []; tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
 function remove() { if (!sel.size) return; mark(); S.items = S.items.filter((i) => !sel.has(i.id)); S.joints = S.joints.filter((j) => !sel.has(j.a) && !sel.has(j.b)); sel.clear(); changed(); }
 function shift(it, dx, dy) { if (it.pts) it.pts = it.pts.map((p) => [p[0] + dx, p[1] + dy]); else { it.x += dx; it.y += dy; } }
 function duplicate() {
@@ -895,12 +946,19 @@ function moveSelection(e, p) {
   const dx = p[0] - drag.start[0], dy = p[1] - drag.start[1];
   for (const o of drag.orig) Object.assign(byId(o.id), structuredClone(o));
   carry(drag.load, dx, dy);
+  const pv = sel.size === 1 && selected()[0];
+  if (pv.t === "pivot") { drag.snap = e.altKey ? null : snapPoint([pv.x, pv.y], new Set()); if (drag.snap) [pv.x, pv.y] = drag.snap; return; }
   drag.snap = e.altKey ? null : snapMoved(drag.load);
 }
 function moveHandle(e, p) {
   const it = selected()[0], H = drag.h, o = drag.orig.find((q) => q.id === it.id);
   for (const q of drag.orig) Object.assign(byId(q.id), structuredClone(q)); // always work from where the drag began
   drag.snap = null; if (drag.off) p = [p[0] + drag.off[0], p[1] + drag.off[1]];
+  if (H.k === "swing") {
+    let deg = -(Math.atan2(p[1] - it.y, p[0] - it.x) - Math.atan2(drag.start[1] - it.y, drag.start[0] - it.x)) / D2R;
+    deg = ((deg + 540) % 360 + 360) % 360 - 180; if (e.shiftKey) deg = Math.round((it.ang + deg) / 15) * 15 - it.ang;
+    return swing(it, deg);
+  }
   if (H.k === "pt") {
     if (stretchy(it)) { // skip this item and whatever already hangs on this end
       const skip = pinned(it.id, H.i); skip.add(it.id + ":" + (1 - H.i));
@@ -953,7 +1011,8 @@ cv.addEventListener("pointerdown", (e) => {
   } else if (tool === "note") {
     drag = null; mark(); const n = make("note", { x: p[0], y: p[1], rot: 0, note: "Note" }); S.items.push(n); setTool("select"); sel = new Set([n.id]); changed();
     setTimeout(() => { $("noteIn").focus(); $("noteIn").select(); }, 0);
-  } else if (tool === "origin") { drag = null; mark(); S.origin = snapPoint(p, new Set()) || p; setTool("select"); changed(); toast("Positions are now measured from this point."); }
+  } else if (tool === "pivot") { drag = null; addPivot((!e.altKey && snapPoint(p, new Set())) || p); }
+  else if (tool === "origin") { drag = null; mark(); S.origin = snapPoint(p, new Set()) || p; setTool("select"); changed(); toast("Positions are now measured from this point."); }
   else if (tool === "scale") { drag.mode = "scale"; scaleLine = [p, p]; $("err").textContent = ""; }
   else if (tool === "pen") draft = make("path", { pts: [p], closed: false, free: true, act });
   else if (tool === "line") draft = make("path", { pts: [p, p], closed: false, act });
