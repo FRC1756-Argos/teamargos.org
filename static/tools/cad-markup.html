@@ -24,11 +24,11 @@
 </script>
 <style>
 :root {
-  --bg: #ffffff; --panel: #f5f6f7; --field: #ffffff; --ink: #1c1e21; --muted: #606770; --line: #dadde1; --desk: #d5d8dc;
+  --bg: #ffffff; --panel: #f5f6f7; --field: #ffffff; --ink: #1c1e21; --muted: #606770; --line: #dadde1;
   --brand: #ffc800; --on-brand: #000; --accent: #404040; --warn-bg: #fff3c4; --warn-ink: #4a3800; --radius: 0.4rem;
 }
 :root[data-theme="dark"] {
-  --bg: #1b1b1d; --panel: #242526; --field: #1b1b1d; --ink: #e3e3e3; --muted: #a8adb4; --line: #444950; --desk: #111213;
+  --bg: #1b1b1d; --panel: #242526; --field: #1b1b1d; --ink: #e3e3e3; --muted: #a8adb4; --line: #444950;
   --accent: #ffc800; --warn-bg: #453800; --warn-ink: #ffe58a; color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -61,7 +61,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .seg button:last-child { border-radius: 0 var(--radius) var(--radius) 0; border-left: 0; }
 .part { display: block; width: 100%; margin-bottom: 8px; padding: 6px; font-size: 13px; touch-action: none; cursor: grab; user-select: none; }
 .part canvas { display: block; width: 100%; max-width: 220px; margin: 0 auto 5px; background: #fff; border-radius: 4px; pointer-events: none; }
-#stage { grid-area: stage; position: relative; background: var(--desk); overflow: hidden; min-height: 0; }
+#stage { grid-area: stage; position: relative; background: #fff; overflow: hidden; min-height: 0; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
 #banner { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
 #welcome { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
@@ -97,7 +97,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   <input type="file" id="picFile" accept="image/*" hidden>
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
-  <button id="clear">New sheet</button>
+  <button id="clear">New drawing</button>
   <button id="save" title="Save an editable copy to your computer">Save file</button>
   <button id="open">Open file…</button>
   <input type="file" id="docFile" accept=".json,application/json" hidden>
@@ -131,9 +131,9 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
       <li>Drag parts on and draw the shape you want.</li>
       <li>Press <b>Copy picture</b> and paste it wherever you want to share it.</li>
     </ol>
-    <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank sheet</button></div>
+    <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button></div>
   </div>
-  <div id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
+  <div id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key)">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
   <div id="toast" role="status"></div>
 </main>
 
@@ -146,7 +146,6 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
       <p id="err" role="alert"></p>
       <button class="go">Set scale</button>
     </form>
-    <label id="sheetLabel">Sheet width (inches)<input id="sheetW" autocomplete="off"></label>
   </section>
   <section id="viewBox">
     <h2>Views</h2>
@@ -679,7 +678,8 @@ let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
 let undoStack = [], redoStack = [], started = false;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
-const U = () => Math.max(S.W, S.H) / 1400; // annotation size unit, so labels look the same on screen and exported
+let bigger = 1; // a copied picture of something very large gets larger labels, so they stay readable
+const U = () => Math.max(S.W, S.H) / 1400 * bigger; // annotation size unit
 
 const copyTri = (t) => t && { ...t, o: { ...t.o }, at: { ...t.at }, pics: Object.fromEntries(Object.entries(t.pics).map(([v, q]) => [v, { ...q }])) }; // the picture strings stay shared
 const snap = () => ({ ...S, origin: S.origin && [...S.origin], tri: copyTri(S.tri), items: structuredClone(S.items), joints: structuredClone(S.joints) });
@@ -1352,26 +1352,25 @@ function drawLabel(c, it, used, src = it) {
   const w = c.measureText(text).width + px, h = px * 1.5;
   let x = (b[0] + b[2]) / 2 - w / 2, y = b[3] + 6 * u;
   if (it.t === "dim" || it.t === "arrow") y = (b[1] + b[3]) / 2 + 10 * u;
-  x = clamp(x, 0, Math.max(0, S.W - w)); if (y + h > S.H && b[3] <= S.H + 1) y = Math.max(0, b[3] - h - 6 * u);
+  if (S.tri) { x = clamp(x, 0, Math.max(0, S.W - w)); if (y + h > S.H && b[3] <= S.H + 1) y = Math.max(0, b[3] - h - 6 * u); } // the canvas has no edge, but the three views do
   // Step down, then up, past labels that are already there.
   const free = (q) => used.every((l) => x + w < l[0] || x > l[0] + l[2] || q + h < l[1] || q > l[1] + l[3]);
-  for (const n of [0, 1, -1, 2, -2, 3, -3]) { const q = y + n * h * 1.15; if (free(q) && q >= 0 && (n <= 0 || q + h <= S.H)) { y = q; break; } }
+  for (const n of [0, 1, -1, 2, -2, 3, -3]) { const q = y + n * h * 1.15; if (free(q) && (!S.tri || (q >= 0 && (n <= 0 || q + h <= S.H)))) { y = q; break; } }
   used.push([x, y, w, h]);
   c.fillStyle = TYPES[it.t].kind === "shape" && it.act === "remove" ? RED : kindOf(it).color;
   c.beginPath(); c.roundRect(x, y, w, h, 4 * u); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = u; c.stroke();
   c.fillStyle = "#fff"; c.fillText(text, x + px / 2, y + h / 2);
 }
 const origin = () => S.origin || [0, S.H];
-function drawScene(c) {
+let gridStep = 1; // inches between the grid lines on the endless canvas
+function drawScene(c, see, step) { // see is the part of the canvas in sight
   const u = U(), img = S.img && images.get(S.img), all = drawn();
-  c.fillStyle = "#fff"; c.fillRect(0, 0, S.W, S.H);
   const grid = (X, Y, W, H) => {
     const every = Math.max(W, S.tri ? S.W : 0) / S.ppi > 100 ? 12 : 1;
     c.beginPath(); for (let x = X; x <= X + W; x += S.ppi * every) { c.moveTo(x, Y); c.lineTo(x, Y + H); } for (let y = Y + H; y >= Y; y -= S.ppi * every) { c.moveTo(X, y); c.lineTo(X + W, y); }
     c.strokeStyle = "#e4e8ee"; c.lineWidth = u; c.stroke();
   };
   if (S.tri) {
-    c.fillStyle = "#cfd4da"; c.fillRect(0, 0, S.W, S.H);
     for (const v of VIEWS) {
       const [x, y, X, Y] = pane(v), q = S.tri.pics[v], im = q && images.get(q.src); c.save(); c.beginPath(); c.rect(x, y, X - x, Y - y); c.clip();
       c.fillStyle = "#fff"; c.fillRect(x, y, X - x, Y - y); if (im) c.drawImage(im, q.x, q.y, q.w, q.h); else grid(x, y, X - x, Y - y); c.restore();
@@ -1380,9 +1379,10 @@ function drawScene(c) {
       c.font = `700 ${px}px system-ui, sans-serif`; c.textBaseline = "middle"; c.fillStyle = "#334155"; c.fillRect(x, y, c.measureText(name).width + px, px * 1.6); c.fillStyle = "#fff"; c.fillText(name, x + px / 2, y + px * .8);
     }
   } else if (img) c.drawImage(img, 0, 0, S.W, S.H);
-  else { // a blank sheet grows on screen to hold big things, on the same 1 inch grid
-    const b = reachBox(), g = S.ppi * (S.W / S.ppi > 100 ? 12 : 1), x = Math.floor(b[0] / g) * g, y = Math.floor(b[1] / g) * g, H = S.H + Math.ceil((b[3] - S.H) / g) * g;
-    c.fillRect(x, y, b[2] - x, H - y); grid(x, y, b[2] - x, H - y);
+  else { // the grid runs on in every direction, in line with the zero point
+    const g = S.ppi * step, from = (v, o) => o + Math.ceil((v - o) / g) * g;
+    c.beginPath(); for (let x = from(see[0], 0); x <= see[2]; x += g) { c.moveTo(x, see[1]); c.lineTo(x, see[3]); } for (let y = from(see[1], S.H); y <= see[3]; y += g) { c.moveTo(see[0], y); c.lineTo(see[2], y); }
+    c.strokeStyle = "#e4e8ee"; c.lineWidth = 1 / c.getTransform().a * (c === cx ? devicePixelRatio || 1 : 1); c.stroke();
   }
   all.forEach((it) => { if (it.t !== "pivot") drawItem(c, it); });
   c.lineWidth = 2 * u; c.strokeStyle = c.fillStyle = "#111"; // connection marks
@@ -1407,7 +1407,8 @@ function paint() {
   if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
   cx.setTransform(r * view.z, 0, 0, r * view.z, r * view.x, r * view.y);
-  drawScene(cx);
+  const step = [1, 12, 120].find((n) => n * S.ppi * view.z >= 7) || 1200; if (step !== gridStep) { gridStep = step; scaleHint(); }
+  drawScene(cx, [-view.x / view.z, -view.y / view.z, (w - view.x) / view.z, (h - view.y) / view.z], step);
   const z = 1 / view.z, blue = "#0a84ff";
   if (draft) drawItem(cx, draft);
   if (draft && draft.live) { drawItem(cx, { ...draft, pts: [draft.pts.at(-1), draft.live], closed: false }); cx.fillStyle = blue; circ(cx, ...draft.pts[0], 5 * z); cx.fill(); }
@@ -1500,23 +1501,34 @@ function describe(it, full) {
 const actText = "Solid outline = add this. Dashed outline = already there. Red X or red hatching = remove this.";
 function intro(ppi) {
   if (S.tri && S.scaled) return `Top, front and side views at one scale: 1 inch = ${f2(ppi)} pixels of this picture. The same tag is the same part in every view. ${axesText()}`;
-  return S.scaled ? `Scale: 1 inch = ${f2(ppi)} pixels of this picture. Positions are (X right, Y up) in inches from the zero point, the black corner arrows${S.origin ? "" : " at the bottom left"}.`
+  return S.scaled ? `Scale: 1 inch = ${f2(ppi)} pixels of this picture. Positions are (X right, Y up) in inches from the zero point, the black corner arrows${S.origin || !S.img ? "" : " at the bottom left of the background picture"}.`
     : "SCALE NOT SET: part sizes and distances in this picture do not match the background.";
 }
 function asText() {
-  return ["CAD markup made with the Argos CAD Markup Sketch.", S.scaled && S.tri ? `Units are inches. Top, front and side views of the same parts. ${axesText()}` : S.scaled ? `Units are inches. Positions are (X right, Y up) from the zero point${S.origin ? " marked with black corner arrows" : " at the bottom left of the picture"}.` : "SCALE NOT SET: positions are picture pixels from the zero point, X right and Y up.",
+  return ["CAD markup made with the Argos CAD Markup Sketch.", S.scaled && S.tri ? `Units are inches. Top, front and side views of the same parts. ${axesText()}` : S.scaled ? `Units are inches. Positions are (X right, Y up) from the zero point${S.origin || !S.img ? " marked with black corner arrows" : " at the bottom left of the background picture"}.` : "SCALE NOT SET: positions are picture pixels from the zero point, X right and Y up.",
     actText, "", "Color key: " + usedKinds().map((k) => `${k.name} = ${k.color}`).join(", "), "", ...S.items.map((i) => "- " + describe(i, true)), ...(connectionLines().length ? ["", "Connections:", ...connectionLines().map((l) => "- " + l)] : [])].join("\n");
 }
 const usedKinds = () => Object.values(KINDS).filter((k) => S.items.some((i) => kindOf(i) === k));
 
-function reachBox() { // the sheet, plus anything that sticks out past it
-  let b = [0, 0, S.W, S.H];
-  const m = 34 * U();
-  for (const it of drawn()) { const q = bounds(it); if (q[0] < 0) b[0] = Math.min(b[0], q[0] - m); if (q[1] < 0) b[1] = Math.min(b[1], q[1] - m); if (q[2] > S.W) b[2] = Math.max(b[2], q[2] + m); if (q[3] > S.H) b[3] = Math.max(b[3], q[3] + m); }
-  return b;
+function reachBox() { // the background or three views, plus everything drawn; null on an empty canvas
+  const m = 34 * U(), b = S.img || S.tri ? [0, 0, S.W, S.H] : [Infinity, Infinity, -Infinity, -Infinity];
+  for (const it of drawn()) { const q = bounds(it); if (q[0] < b[0]) b[0] = q[0] - m; if (q[1] < b[1]) b[1] = q[1] - m; if (q[2] > b[2]) b[2] = q[2] + m; if (q[3] > b[3]) b[3] = q[3] + m; }
+  return b[0] < b[2] ? b : null;
+}
+function pictureBox() { // what a copied picture shows: all of the drawing, its labels and the zero point
+  let b = reachBox() || [0, 0, S.W, S.H]; const u = U(), used = [], add = (x, y, X, Y) => { b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], X), Math.max(b[3], Y)]; };
+  if (!S.tri) {
+    const [ox, oy] = origin(); if (!S.img) add(ox - 20 * u, oy - 60 * u, ox + 60 * u, oy + 20 * u);
+    drawn().forEach((it) => drawLabel(measure, it, used, it.g ? byId(it.id) : it)); for (const [x, y, w, h] of used) add(x - 8 * u, y - 8 * u, x + w + 8 * u, y + h + 8 * u);
+  }
+  const tall = Math.max(0, 300 - b[3] + b[1]) / 2, wide = Math.max(0, Math.max(600, (b[3] - b[1]) * .6) - b[2] + b[0]) / 2; // wide enough for the text under it
+  return S.img || S.tri ? b : [b[0] - wide, b[1] - tall, b[2] + wide, b[3] + tall];
 }
 function exportCanvas() {
-  const b = reachBox();
+  const q = pictureBox(); bigger = S.img || S.tri ? 1 : Math.max(1, Math.max(q[2] - q[0], q[3] - q[1]) / Math.max(S.W, S.H));
+  try { return pictureOf(pictureBox()); } finally { bigger = 1; }
+}
+function pictureOf(b) {
   const w = b[2] - b[0], h = b[3] - b[1], k = clamp(1600 / Math.max(w, h), Math.min(1, 3000 / Math.max(w, h)), 3), W = Math.max(900, Math.round(w * k));
   const px = Math.round(clamp(W / 90, 14, 24)), pad = px, lh = Math.round(px * 1.4), font = (wt) => `${wt} ${px}px system-ui, sans-serif`, lines = [];
   const wrap = (text, wt = 400) => {
@@ -1535,7 +1547,7 @@ function exportCanvas() {
   out.width = W; out.height = top + pad * 2 + lines.length * lh + keyH;
   const c = out.getContext("2d");
   c.fillStyle = "#fff"; c.fillRect(0, 0, W, out.height);
-  c.save(); c.scale(k, k); c.translate(-b[0], -b[1]); drawScene(c); c.restore();
+  c.save(); c.scale(k, k); c.translate(-b[0], -b[1]); drawScene(c, b, w / S.ppi > 100 ? 12 : 1); c.restore();
   c.fillStyle = "#fff"; c.fillRect(0, top, W, out.height); c.fillStyle = "#111"; c.fillRect(0, top, W, 2);
   c.textBaseline = "top";
   lines.forEach(([t, wt], i) => { c.font = font(wt); c.fillStyle = "#111"; c.fillText(t, pad, top + pad + i * lh + (i >= keyAt ? keyH : 0)); });
@@ -1563,6 +1575,9 @@ function optionField([k, label, type, , lo, hi], val, put, back) {
   };
   return field(label, inp);
 }
+function scaleHint() {
+  $("scaleInfo").textContent = tool === "scale" && !scaleLine ? TOOL_HELP.scale : S.tri ? (needScale().length ? "Draw along something you know the size of, in each picture." : "All three views share one scale. Parts are true size.") : S.scaled ? (S.img ? `The picture is ${f2(S.W / S.ppi)} in wide. Parts are true size.` : `Each grid square is ${{ 1: "1 inch", 12: "1 foot", 120: "10 feet" }[gridStep] || "100 feet"}.`) : "Not set. Use a straight-on view, because sizes in an angled view don't measure true.";
+}
 function panels() {
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   for (const b of $("tools").children) b.setAttribute("aria-pressed", b.dataset.tool === tool);
@@ -1570,9 +1585,8 @@ function panels() {
   $("banner").firstElementChild.textContent = S.tri && needScale().length ? `Set the scale of the ${needScale().map((v) => VIEW_NAME[v].toLowerCase()).join(" and ")} picture so it matches the parts.` : "Parts are not true size yet. Set the scale from something you know the size of.";
   triPanel();
   for (const id of ["copyPic", "copyText", "download", "save"]) $(id).disabled = !S.items.length && !S.img && !(S.tri && Object.keys(S.tri.pics).length);
-  $("scaleInfo").textContent = tool === "scale" && !scaleLine ? TOOL_HELP.scale : S.tri ? (needScale().length ? "Draw along something you know the size of, in each picture." : "All three views share one scale. Parts are true size.") : S.scaled ? (S.img ? `The picture is ${f2(S.W / S.ppi)} in wide. Parts are true size.` : "Each grid square is " + (S.W / S.ppi > 100 ? "1 foot." : "1 inch.")) : "Not set. Use a straight-on view, because sizes in an angled view don't measure true.";
-  $("scaleForm").hidden = !scaleLine; $("sheetLabel").hidden = !!S.img || !!S.tri;
-  if (document.activeElement !== $("sheetW")) $("sheetW").value = f3(S.W / S.ppi);
+  scaleHint();
+  $("scaleForm").hidden = !scaleLine;
   let sb = $("scaleBtn"); if (!sb) { sb = el("button", { id: "scaleBtn", onclick: () => setTool("scale") }); $("scaleInfo").after(sb); sb.style.marginBottom = "8px"; }
   sb.hidden = !(S.img || (S.tri && Object.keys(S.tri.pics).length)) || !!scaleLine; sb.textContent = !needScale().length ? "Set scale again" : "Set scale"; sb.className = needScale().length ? "go" : "";
 
@@ -1638,7 +1652,11 @@ function duplicate() {
 }
 
 // ---------- View ----------
-function fit() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const b = started ? reachBox() : [0, 0, S.W, S.H], z = Math.min((w - 40) / (b[2] - b[0]), (h - 40) / (b[3] - b[1])); view = { z, x: (w - (b[0] + b[2]) * z) / 2, y: (h - (b[1] + b[3]) * z) / 2 }; redraw(); }
+function fit() { // home: the whole drawing in the middle, never closer than the view the page opens with
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  const page = [0, 0, S.W, S.H], b = started && reachBox() || page, to = (q) => Math.min((w - 40) / (q[2] - q[0]), (h - 40) / (q[3] - q[1])), z = Math.min(to(b), to(page));
+  view = { z, x: (w - (b[0] + b[2]) * z) / 2, y: (h - (b[1] + b[3]) * z) / 2 }; redraw();
+}
 function showAll(its) { const b = spread(its); if ((its.length > 1 || its[0].t === "mech") && (b[0] * view.z + view.x < 0 || b[1] * view.z + view.y < 0 || b[2] * view.z + view.x > cv.clientWidth || b[3] * view.z + view.y > cv.clientHeight)) fit(); }
 function zoomAt(f, x = cv.clientWidth / 2, y = cv.clientHeight / 2) { const z = clamp(view.z * f, .05, 20); view.x = x - (x - view.x) * z / view.z; view.y = y - (y - view.y) * z / view.z; view.z = z; redraw(); }
 const toDoc = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - view.x) / view.z, (e.clientY - r.top - view.y) / view.z]; };
@@ -2159,9 +2177,9 @@ $("docFile").onchange = (e) => { if (e.target.files[0]) openDoc(e.target.files[0
 $("save").onclick = () => saveAs(new Blob([fileText()], { type: "application/json" }), "cad-markup.json");
 $("wThree").onclick = () => { begin(); toThree(); };
 $("wBlank").onclick = () => { begin(); changed(); };
-$("clear").onclick = () => { if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); toast("New sheet. Undo brings the old drawing back."); };
+$("clear").onclick = () => { if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); toast("New drawing. Undo brings the old drawing back."); };
 $("undo").onclick = () => travel(undoStack, redoStack); $("redo").onclick = () => travel(redoStack, undoStack);
-$("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zFit").onclick = fit;
+$("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zHome").onclick = fit;
 $("bannerScale").onclick = () => setTool("scale");
 $("scaleForm").onsubmit = (e) => {
   e.preventDefault(); const v = parseLen($("scaleLen").value);
@@ -2170,7 +2188,6 @@ $("scaleForm").onsubmit = (e) => {
   if (!S.tri) mark(); if (!S.tri) S.ppi = clamp(dist(...scaleLine) / v, .01, 8000); S.scaled = true; toast("Scale set. Parts are now true size."); settleAll(); setTool(S.tri && needScale().length ? "scale" : "select"); changed(); if (S.tri) fit();
   if (unlinked()) { setTool("lineup"); toast("Scale set. Now click the same spot in each view to link the pictures."); }
 };
-$("sheetW").onchange = () => { const v = parseLen($("sheetW").value); if (v >= 1 && v <= 2000) { mark(); S.ppi = S.W / v; settleAll(); $("sheetW").blur(); changed(); } else { toast("Sheet width: enter 1 to 2000 inches."); $("sheetW").value = f3(S.W / S.ppi); } };
 $("download").onclick = async () => { try { saveAs(await toBlob(), "cad-markup.png"); } catch (e) { toast("The picture could not be made."); } };
 async function copyImage() {
   const blob = toBlob(), item = (w, data) => new w.ClipboardItem({ "image/png": data });
@@ -2210,6 +2227,7 @@ function onKey(e) {
   else if (ctrl && k === "y") { e.preventDefault(); travel(redoStack, undoStack); }
   else if (ctrl && k === "d") { e.preventDefault(); duplicate(); }
   else if (ctrl) return;
+  else if (k === "home") { e.preventDefault(); fit(); }
   else if (k === "delete" || k === "backspace") { e.preventDefault(); remove(); }
   else if (k === "escape") { draft = null; setTool("select"); sel.clear(); panels(); }
   else if (k === "enter" && draft) { e.preventDefault(); finishPoly(true); }
