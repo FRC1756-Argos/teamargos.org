@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><!-- the site defaults to dark (docusaurus.config.js colorMode) -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Argos interactive tool, served from static/tools/ and embedded by src/pages/mechanical-tools/cad-markup.js.
+     Everything runs in the browser: pictures and drawings are never uploaded. -->
+<title>CAD Markup Sketch</title>
+<script>
+  // Match teamargos.org's light/dark mode, the same way as the other tools in this folder.
+  (function () {
+    const embedded = window.parent !== window;
+    function syncTheme() {
+      let t = null;
+      try { if (embedded) t = window.parent.document.documentElement.getAttribute("data-theme"); } catch (e) {}
+      if (!t) { try { t = localStorage.getItem("theme"); } catch (e) {} }
+      if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+    }
+    syncTheme();
+    try {
+      if (embedded) new MutationObserver(syncTheme).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    } catch (e) {}
+  })();
+</script>
+<style>
+:root {
+  --bg: #ffffff; --panel: #f5f6f7; --field: #ffffff; --ink: #1c1e21; --muted: #606770; --line: #dadde1; --desk: #d5d8dc;
+  --brand: #ffc800; --on-brand: #000; --accent: #404040; --warn-bg: #fff3c4; --warn-ink: #4a3800; --radius: 0.4rem;
+}
+:root[data-theme="dark"] {
+  --bg: #1b1b1d; --panel: #242526; --field: #1b1b1d; --ink: #e3e3e3; --muted: #a8adb4; --line: #444950; --desk: #111213;
+  --accent: #ffc800; --warn-bg: #453800; --warn-ink: #ffe58a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  display: grid; grid-template: auto minmax(0, 1fr) / 212px minmax(0, 1fr) 272px; grid-template-areas: "bar bar bar" "parts stage side"; }
+button, input, select, textarea { font: inherit; color: var(--ink); }
+button { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px 10px; font-weight: 600; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:disabled { opacity: .45; cursor: default; }
+button[aria-pressed="true"], button.go { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input, select, textarea { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px 8px; }
+h1 { font-size: 17px; margin: 0 6px 0 0; }
+h2 { font-size: 14px; margin: 0 0 6px; }
+#bar { grid-area: bar; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+#bar .gap { flex: 1; }
+.group { display: flex; gap: 4px; }
+#parts { grid-area: parts; overflow-y: auto; border-right: 1px solid var(--line); padding: 10px; }
+#side { grid-area: side; overflow-y: auto; border-left: 1px solid var(--line); padding: 12px; }
+#side section { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+#side section:last-child { border: 0; }
+.hint { color: var(--muted); margin: 0 0 8px; font-size: 13px; }
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 10px; }
+.tools button { padding: 5px 4px; font-size: 13px; }
+.part { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 4px; padding: 4px 6px; text-align: left; font-size: 13px; touch-action: none; cursor: grab; user-select: none; }
+.part canvas { width: 40px; height: 32px; flex: none; background: #fff; border-radius: 4px; pointer-events: none; }
+#stage { grid-area: stage; position: relative; background: var(--desk); overflow: hidden; min-height: 0; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
+#banner { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
+#welcome { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+#welcome ol { margin: 0 0 12px; padding-left: 20px; }
+#zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
+#toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: #1c1e21; color: #fff; padding: 7px 14px; border-radius: var(--radius); max-width: 80%; }
+#toast:empty { display: none; }
+label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 13px; }
+label > input, label > select, label > textarea { margin-top: 3px; font-weight: 400; font-size: 14px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+#list { list-style: none; margin: 0; padding: 0; }
+#list button { width: 100%; text-align: left; font-weight: 400; font-size: 13px; margin-bottom: 3px; border-left: 6px solid var(--c); padding: 3px 7px; }
+#err { color: #e3141c; font-weight: 600; font-size: 13px; margin: 0 0 6px; }
+#err:empty { display: none; }
+@media (max-width: 860px) {
+  body { height: auto; grid-template: auto auto 65vh auto / minmax(0, 1fr); grid-template-areas: "bar" "parts" "stage" "side"; }
+  #parts, #side { border: 0; }
+  #palette { display: flex; overflow-x: auto; gap: 4px; }
+  .part { width: auto; flex: none; }
+  .tools { display: flex; overflow-x: auto; }
+  .tools button { flex: none; padding-inline: 10px; }
+}
+</style>
+</head>
+<body>
+<header id="bar">
+  <h1>CAD Markup Sketch</h1>
+  <button id="addPic">Add screenshot…</button>
+  <input type="file" id="picFile" accept="image/*" hidden>
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+  <button id="clear">New sheet</button>
+  <button id="save" title="Save an editable copy to your computer">Save file</button>
+  <button id="open">Open file…</button>
+  <input type="file" id="docFile" accept=".json,application/json" hidden>
+  <span class="gap"></span>
+  <button id="copyText" title="Every item with its size and position in inches">Copy details as text</button>
+  <button id="download">Download picture</button>
+  <button id="copyPic" class="go">Copy picture for AI</button>
+</header>
+
+<aside id="parts" aria-label="Drawing tools and parts">
+  <h2>Draw</h2>
+  <div class="tools" id="tools"></div>
+  <label>What I draw means
+    <select id="act"><option value="add">Add this</option><option value="keep">Already there</option><option value="remove">Remove this</option></select>
+  </label>
+  <h2>Parts <span style="font-weight:400;color:var(--muted)">drag onto the picture</span></h2>
+  <div id="palette"></div>
+</aside>
+
+<main id="stage">
+  <canvas id="cv" tabindex="0" aria-label="Drawing area. Items are also listed in the side panel."></canvas>
+  <div id="banner" hidden><span>Parts are not true size yet. Set the scale from something you know the size of.</span><button id="bannerScale" class="go">Set scale</button></div>
+  <div id="welcome" hidden>
+    <h2>Show the AI what you mean</h2>
+    <ol>
+      <li>Paste a CAD screenshot with <b>Ctrl+V</b>, or drop the file here. A straight-on front, side or top view works best.</li>
+      <li>Set the scale by drawing over something you know the size of.</li>
+      <li>Drag parts on and draw the shape you want.</li>
+      <li>Press <b>Copy picture for AI</b> and paste it into your chat.</li>
+    </ol>
+    <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><button id="wBlank">Start with a blank sheet</button></div>
+  </div>
+  <div id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
+  <div id="toast" role="status"></div>
+</main>
+
+<aside id="side" aria-label="Settings">
+  <section id="scaleBox">
+    <h2>Scale</h2>
+    <p class="hint" id="scaleInfo"></p>
+    <form id="scaleForm" hidden>
+      <label>That line is really this long (inches)<input id="scaleLen" autocomplete="off" placeholder="2, 1 1/2 or 60mm"></label>
+      <p id="err" role="alert"></p>
+      <button class="go">Set scale</button>
+    </form>
+    <label id="sheetLabel">Sheet width (inches)<input id="sheetW" autocomplete="off"></label>
+  </section>
+  <section id="props"></section>
+  <section><h2>On this drawing</h2><ul id="list"></ul></section>
+</aside>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const D2R = Math.PI / 180, MM = 1 / 25.4;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const f2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+const f3 = (v) => String(Math.round(v * 1000) / 1000);
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+// ---------- Part library (sizes in inches) ----------
+// One color per kind of part. The key drawn under the exported picture explains them to whoever reads it.
+const KINDS = {
+  motor:   { name: "Motor", color: "#d61f8d", tag: "M" },
+  gearbox: { name: "Gearbox", color: "#7d1538", tag: "X" },
+  gear:    { name: "Gear", color: "#1f5fe0", tag: "G" },
+  belt:    { name: "Belt or pulley", color: "#12913f", tag: "B" },
+  chain:   { name: "Chain or sprocket", color: "#7a35d8", tag: "C" },
+  wheel:   { name: "Wheel or roller", color: "#f07a13", tag: "R" },
+  shaft:   { name: "Shaft", color: "#c79600", tag: "H" },
+  bearing: { name: "Bearing", color: "#0a9fbd", tag: "K" },
+  tube:    { name: "Tube", color: "#8b5a2b", tag: "T" },
+  ball:    { name: "Game piece", color: "#7fae12", tag: "P" },
+  shape:   { name: "Drawn shape", color: "#111111", tag: "S" },
+  arrow:   { name: "Movement arrow", color: "#111111", tag: "A" },
+  dim:     { name: "Dimension", color: "#475569", tag: "D" },
+  note:    { name: "Note", color: "#475569", tag: "N" },
+};
+const RED = "#e3141c";
+// Diameter x length without the output shaft. WCP docs (Kraken) and REV docs (NEO family).
+const MOTORS = {
+  x60: { name: "Kraken X60", d: 2.37, len: 2.96 },
+  x44: { name: "Kraken X44", d: 1.73, len: 2.96 },
+  neo: { name: "NEO V1.1", d: 2.36, len: 2.3 },
+  vortex: { name: "NEO Vortex", d: 60 * MM, len: 79.7 * MM },
+  neo550: { name: "NEO 550", d: 1.378, len: 1.752 },
+};
+const BELTS = { htd5: { name: "HTD 5mm", p: 5 * MM, cut: 1.74 * MM }, gt3: { name: "GT2 3mm", p: 3 * MM, cut: 0.762 * MM } };
+const CHAINS = { c25: { name: "#25", p: 0.25, roller: 0.13 }, c35: { name: "#35", p: 0.375, roller: 0.2 } };
+const SHAFTS = { h12: { name: "1/2 in hex", w: 0.5, hex: 1 }, h38: { name: "3/8 in hex", w: 0.375, hex: 1 }, r12: { name: "1/2 in round", w: 0.5 }, tt: { name: "7/8 in round", w: 0.875 } };
+const BEARINGS = { h12: { name: "1/2 in hex", d: 1.125, bore: 0.5 }, h38: { name: "3/8 in hex", d: 0.875, bore: 0.375 } };
+const TUBES = { t11: { name: "1x1", w: 1, h: 1 }, t21: { name: "2x1", w: 2, h: 1 }, t22: { name: "2x2", w: 2, h: 2 } };
+const VIEW = { face: { name: "End-on (round)" }, side: { name: "From the side" } };
+const names = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.name]));
+
+// Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
+const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
+const TYPES = {
+  motor:    { kind: "motor", fields: [["model", "Motor", names(MOTORS), "x60"], ["view", "View", names(VIEW), "face"]] },
+  gearbox:  { kind: "gearbox", fields: [["w", "Length (in)", "len", 3, .1, 60], ["h", "Width (in)", "len", 2, .1, 60]] },
+  gear:     { kind: "gear", fields: [teeth("n", "Teeth", 40), ["dp", "Pitch", { 20: "20 DP", 32: "32 DP" }, "20"]] },
+  belt:     { kind: "belt", link: 1, fields: [["pitch", "Belt", names(BELTS), "htd5"], teeth("na", "Pulley 1 teeth", 24), teeth("nb", "Pulley 2 teeth", 24)] },
+  pulley:   { kind: "belt", fields: [["pitch", "Belt", names(BELTS), "htd5"], teeth("n", "Teeth", 24)] },
+  chain:    { kind: "chain", link: 1, fields: [["pitch", "Chain", names(CHAINS), "c25"], teeth("na", "Sprocket 1 teeth", 16), teeth("nb", "Sprocket 2 teeth", 32)] },
+  sprocket: { kind: "chain", fields: [["pitch", "Chain", names(CHAINS), "c25"], teeth("n", "Teeth", 22)] },
+  wheel:    { kind: "wheel", fields: [["d", "Diameter (in)", "len", 4, .1, 60]] },
+  roller:   { kind: "wheel", bar: 1, fields: [["d", "Diameter (in)", "len", 2, .1, 60], ["len", "Length (in)", "len", 12, .1, 200]] },
+  shaft:    { kind: "shaft", bar: 1, fields: [["size", "Shaft", names(SHAFTS), "h12"], ["len", "Length (in)", "len", 8, .1, 200]] },
+  shaftEnd: { kind: "shaft", fields: [["size", "Shaft", names(SHAFTS), "h12"]] },
+  bearing:  { kind: "bearing", fields: [["size", "Bearing", names(BEARINGS), "h12"]] },
+  tube:     { kind: "tube", bar: 1, fields: [["size", "Tube", names(TUBES), "t21"], ["face", "Side you see", { wide: "Wide side", thin: "Thin side" }, "wide"], ["len", "Length (in)", "len", 12, .1, 200]] },
+  tubeEnd:  { kind: "tube", fields: [["size", "Tube", names(TUBES), "t21"]] },
+  ball:     { kind: "ball", fields: [["d", "Diameter (in)", "len", 6, .1, 60]] },
+  rect:     { kind: "shape", fields: [] },
+  circle:   { kind: "shape", fields: [] },
+  path:     { kind: "shape", fields: [] },
+  arrow:    { kind: "arrow", fields: [] },
+  dim:      { kind: "dim", fields: [["target", "Change it to (in), if different", "optlen", ""]] },
+  note:     { kind: "note", fields: [["size", "Text size", { s: "Small", m: "Medium", l: "Large" }, "m"]] },
+};
+const PALETTE = [["motor", "Motor"], ["gearbox", "Gearbox"], ["gear", "Gear"], ["belt", "Belt + 2 pulleys"], ["pulley", "Pulley"],
+  ["chain", "Chain + 2 sprockets"], ["sprocket", "Sprocket"], ["wheel", "Wheel, end-on"], ["roller", "Roller, side view"],
+  ["shaft", "Shaft, side view"], ["shaftEnd", "Shaft, end-on"], ["bearing", "Bearing"], ["tube", "Tube, side view"], ["tubeEnd", "Tube, end-on"], ["ball", "Game piece"]];
+const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", "Outline"], ["rect", "Box"], ["circle", "Circle"],
+  ["arrow", "Move arrow"], ["dim", "Dimension"], ["note", "Note"], ["origin", "Zero point"]];
+const TOOL_HELP = {
+  pen: "Draw freehand.", line: "Drag to draw a straight line.", poly: "Click each corner. Click the first corner again, or press Enter, to close the shape.",
+  rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move.",
+  dim: "Drag between two points to measure. You can then type the size you want instead.", note: "Click where the note should go.",
+  origin: "Click the point that positions are measured from, such as a frame corner.", scale: "Drag along something you know the size of, such as a tube or a motor.",
+};
+const ACT = { add: "Add this", keep: "Already there", remove: "Remove this" };
+const kindOf = (it) => KINDS[TYPES[it.t].kind];
+
+const pitchDia = {
+  gear: (n, dp) => n / dp,
+  belt: (n, k) => n * BELTS[k].p / Math.PI,
+  chain: (n, k) => CHAINS[k].p / Math.sin(Math.PI / n),
+};
+// Real outline in inches: round {d}, box {w,h}, or null when the item is drawn in picture pixels.
+function sizeOf(it) {
+  switch (it.t) {
+    case "motor": { const m = MOTORS[it.model]; return it.view === "face" ? { d: m.d } : { w: m.len, h: m.d }; }
+    case "gearbox": return { w: it.w, h: it.h };
+    case "gear": return { d: (it.n + 2) / it.dp };
+    case "pulley": return { d: pitchDia.belt(it.n, it.pitch) - BELTS[it.pitch].cut };
+    case "sprocket": return { d: pitchDia.chain(it.n, it.pitch) + CHAINS[it.pitch].roller };
+    case "wheel": case "ball": return { d: it.d };
+    case "roller": return { w: it.len, h: it.d };
+    case "shaft": return { w: it.len, h: SHAFTS[it.size].w };
+    case "shaftEnd": return { d: SHAFTS[it.size].w * (SHAFTS[it.size].hex ? 2 / Math.sqrt(3) : 1) };
+    case "bearing": return { d: BEARINGS[it.size].d };
+    case "tube": { const t = TUBES[it.size]; return { w: it.len, h: it.face === "wide" ? t.w : t.h }; }
+    case "tubeEnd": return { w: TUBES[it.size].w, h: TUBES[it.size].h };
+  }
+  return null;
+}
+// Belt or chain run around its two ends: center distance, and the nearest real belt or chain length.
+function linkInfo(it) {
+  const c = dist(it.pts[0], it.pts[1]) / S.ppi, fn = pitchDia[it.t];
+  const a = fn(it.na, it.pitch), b = fn(it.nb, it.pitch), p = (it.t === "belt" ? BELTS : CHAINS)[it.pitch].p;
+  if (c <= Math.abs(a - b) / 2) return { c, a, b, count: 0 };
+  const s = Math.asin((b - a) / 2 / c);
+  const L = 2 * c * Math.cos(s) + a / 2 * (Math.PI - 2 * s) + b / 2 * (Math.PI + 2 * s);
+  return { c, a, b, count: it.t === "chain" ? 2 * Math.round(L / p / 2) : Math.round(L / p) };
+}
+
+// ---------- State ----------
+// Positions are pixels of the background picture, so marks stay on what they were drawn over.
+// Real parts keep their size in inches and are drawn at S.ppi (picture pixels per inch).
+const blank = () => ({ W: 1600, H: 1000, ppi: 40, scaled: true, origin: null, img: null, items: [] });
+let S = blank(), view = { x: 0, y: 0, z: 1 }, sel = new Set(), tool = "select", draft = null, drag = null, scaleLine = null;
+let undoStack = [], redoStack = [], started = false;
+const images = new Map(); // data URL -> Image; undo snapshots share the URL string
+const U = () => Math.max(S.W, S.H) / 1400; // annotation size unit, so labels look the same on screen and exported
+
+const snap = () => ({ ...S, origin: S.origin && [...S.origin], items: structuredClone(S.items) });
+function mark() { undoStack.push(snap()); if (undoStack.length > 100) undoStack.shift(); redoStack = []; }
+function travel(from, to) {
+  if (!from.length) return;
+  to.push(snap()); S = from.pop(); draft = scaleLine = drag = null;
+  sel = new Set([...sel].filter((id) => S.items.some((i) => i.id === id)));
+  changed();
+}
+const selected = () => S.items.filter((i) => sel.has(i.id));
+let nextId = 1;
+function make(t, props) {
+  const it = { id: nextId++, t, act: "add", note: "" };
+  for (const [k, , , d] of TYPES[t].fields) it[k] = d;
+  const p = kindOf(it).tag;
+  it.tag = p + (1 + Math.max(0, ...S.items.filter((i) => i.tag[0] === p).map((i) => +i.tag.slice(1))));
+  return Object.assign(it, props);
+}
+
+// "2", "1.5", "1 1/2", "3/8", "60mm", '2"' -> inches, or NaN
+function parseLen(s) {
+  const m = String(s).trim().toLowerCase().match(/^(?:(\d+)[\s-]+)?(\d*\.?\d+)(?:\s*\/\s*(\d+))?\s*(mm|cm|in|inch|inches|")?$/);
+  if (!m || (m[1] && !m[3])) return NaN;
+  const v = (+m[1] || 0) + (m[3] ? m[2] / m[3] : +m[2]);
+  return v * (m[4] === "mm" ? MM : m[4] === "cm" ? 10 * MM : 1);
+}
+
+// Opened files can come from anyone, so keep only known fields with sane values.
+function cleanDoc(d) {
+  const num = (v, a, b, def) => (typeof v === "number" && isFinite(v) ? clamp(v, a, b) : def);
+  const pt = (p) => (Array.isArray(p) ? [num(p[0], -1e5, 1e5, 0), num(p[1], -1e5, 1e5, 0)] : [0, 0]);
+  if (!d || d.app !== "argos-cad-markup" || !Array.isArray(d.items)) throw new Error("not a markup file");
+  const out = { ...blank(), W: num(d.W, 50, 8000, 1600), H: num(d.H, 50, 8000, 1000), ppi: num(d.ppi, .01, 8000, 40), scaled: !!d.scaled,
+    origin: d.origin ? pt(d.origin) : null, img: /^data:image\/(png|jpeg|webp);base64,/.test(d.img) ? d.img : null };
+  const old = S; S = out; // make() numbers tags from S.items
+  for (const r of d.items.slice(0, 2000)) {
+    if (!r || !Object.hasOwn(TYPES, r.t)) continue;
+    const T = TYPES[r.t], it = make(r.t, {});
+    if (Object.hasOwn(ACT, r.act)) it.act = r.act;
+    if (typeof r.note === "string") it.note = r.note.slice(0, 1000);
+    if (typeof r.tag === "string" && r.tag[0] === it.tag[0] && /^[A-Z]\d{1,4}$/.test(r.tag) && !out.items.some((i) => i.tag === r.tag)) it.tag = r.tag;
+    for (const [k, , type, def, lo, hi] of T.fields) {
+      if (typeof type === "object") it[k] = Object.hasOwn(type, r[k]) ? String(r[k]) : def;
+      else if (type === "optlen") it[k] = r[k] === "" ? "" : num(r[k], .001, 1000, "");
+      else it[k] = type === "int" ? Math.round(num(r[k], lo, hi, def)) : num(r[k], lo, hi, def);
+    }
+    const n = { path: 0, belt: 2, chain: 2, arrow: 2, dim: 2 }[r.t];
+    if (n !== undefined) {
+      if (!Array.isArray(r.pts) || r.pts.length < 2) continue;
+      it.pts = r.pts.slice(0, n || 5000).map(pt);
+      if (r.t === "path") { it.closed = !!r.closed; it.free = !!r.free; }
+    } else { [it.x, it.y] = pt([r.x, r.y]); it.rot = num(r.rot, -3600, 3600, 0); }
+    if (r.t === "rect") { it.pw = num(r.pw, 1, 1e5, 10); it.ph = num(r.ph, 1, 1e5, 10); }
+    if (r.t === "circle") it.pr = num(r.pr, 1, 1e5, 10);
+    out.items.push(it);
+  }
+  S = old;
+  return out;
+}
+
+// ---------- Geometry ----------
+const local = (it, p) => { const a = -(it.rot || 0) * D2R, x = p[0] - it.x, y = p[1] - it.y; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
+const world = (it, p) => { const a = (it.rot || 0) * D2R; return [it.x + p[0] * Math.cos(a) - p[1] * Math.sin(a), it.y + p[0] * Math.sin(a) + p[1] * Math.cos(a)]; };
+function halfBox(it) {
+  if (it.t === "rect") return [it.pw / 2, it.ph / 2];
+  const s = sizeOf(it); return s && s.w ? [s.w * S.ppi / 2, s.h * S.ppi / 2] : null;
+}
+const radius = (it) => (it.t === "circle" ? it.pr : sizeOf(it)?.d ? sizeOf(it).d * S.ppi / 2 : 0);
+function linkRadii(it) { const i = linkInfo(it); return [i.a * S.ppi / 2, i.b * S.ppi / 2]; }
+const wrapNote = (s) => s.split("\n").flatMap((l) => l.match(/.{1,38}(?:\s|$)|.{1,38}/g) || [""]).map((l) => l.trimEnd());
+function noteBox(it) {
+  const px = { s: 13, m: 18, l: 26 }[it.size] * U(), lines = wrapNote(it.note || "Note");
+  measure.font = `600 ${px}px system-ui, sans-serif`;
+  return { px, lines, w: Math.max(...lines.map((l) => measure.measureText(l).width)) + px, h: lines.length * px * 1.25 + px * .6 };
+}
+const measure = document.createElement("canvas").getContext("2d");
+function bounds(it) {
+  let P;
+  if (it.t === "note") { const b = noteBox(it); return [it.x, it.y, it.x + b.w, it.y + b.h]; }
+  if (TYPES[it.t].link) { const r = linkRadii(it); P = it.pts.flatMap((p, i) => [[p[0] - r[i], p[1] - r[i]], [p[0] + r[i], p[1] + r[i]]]); }
+  else if (it.pts) P = it.pts;
+  else if (halfBox(it)) { const [w, h] = halfBox(it); P = [[-w, -h], [w, -h], [w, h], [-w, h]].map((p) => world(it, p)); }
+  else { const r = radius(it); P = [[it.x - r, it.y - r], [it.x + r, it.y + r]]; }
+  return P.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+}
+function segDist(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L, 0, 1) : 0;
+  return { d: dist(p, [a[0] + t * dx, a[1] + t * dy]), t };
+}
+function inPoly(p, P) {
+  let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+    if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+  return c;
+}
+// inside=false ignores the interior of drawn shapes, so parts under a big outline can still be picked.
+function hits(it, p, tol, inside) {
+  if (it.t === "note") { const b = bounds(it); return p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]; }
+  if (TYPES[it.t].link) { const r = linkRadii(it), s = segDist(p, ...it.pts); return s.d < r[0] + (r[1] - r[0]) * s.t + tol; }
+  if (it.pts) {
+    for (let i = 1; i < it.pts.length; i++) if (segDist(p, it.pts[i - 1], it.pts[i]).d < tol) return true;
+    return !!it.closed && (segDist(p, it.pts.at(-1), it.pts[0]).d < tol || (inside && inPoly(p, it.pts)));
+  }
+  const l = local(it, p), hb = halfBox(it), shape = TYPES[it.t].kind === "shape";
+  const over = hb ? Math.max(Math.abs(l[0]) - hb[0], Math.abs(l[1]) - hb[1]) : Math.hypot(...l) - radius(it);
+  return over < tol && (!shape || inside || over > -tol);
+}
+function pick(p) {
+  const tol = 6 / view.z;
+  for (const inside of [false, true]) for (let i = S.items.length - 1; i >= 0; i--) if (hits(S.items[i], p, tol, inside)) return S.items[i];
+  return null;
+}
+function handles(it) {
+  if (it.pts) return it.free ? [] : it.pts.map((p, i) => ({ p, k: "pt", i }));
+  if (it.t === "note") return [];
+  if (it.t === "circle") return [{ p: [it.x + it.pr, it.y], k: "rad" }];
+  const hb = halfBox(it);
+  if (TYPES[it.t].bar) return [-1, 1].map((s) => ({ p: world(it, [s * hb[0], 0]), k: "end", s }));
+  const top = hb ? hb[1] : radius(it), H = [{ p: world(it, [0, -top - 24 / view.z]), k: "rot", from: world(it, [0, -top]) }];
+  if (it.t === "rect") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "corner", a, b });
+  return H;
+}
+// Centers that belts, chains and round parts snap to.
+function centers(skip) {
+  const out = [];
+  for (const it of S.items) {
+    if (skip.has(it.id)) continue;
+    if (TYPES[it.t].link) out.push(...it.pts); else if (radius(it)) out.push([it.x, it.y]);
+  }
+  return out;
+}
+function snapCenter(p, skip) {
+  let best = null, bd = 9 / view.z;
+  for (const c of centers(skip)) { const d = dist(p, c); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+// Snap a moving gear to the correct center distance of a gear it nearly touches, with the teeth lined up.
+function snapMesh(it) {
+  let bd = 12 / view.z, hit = null;
+  for (const g of S.items) {
+    if (g === it || g.t !== "gear" || g.dp !== it.dp) continue;
+    const want = (g.n + it.n) / 2 / it.dp * S.ppi, off = Math.abs(dist([it.x, it.y], [g.x, g.y]) - want);
+    if (off < bd) { bd = off; hit = { g, want }; }
+  }
+  if (!hit) return false;
+  const { g, want } = hit, T = 2 * Math.PI, q = T / 4;
+  let a = Math.atan2(it.y - g.y, it.x - g.x);
+  if (Math.abs(a - Math.round(a / q) * q) < 3 * D2R) a = Math.round(a / q) * q; // level or plumb
+  it.x = g.x + want * Math.cos(a); it.y = g.y + want * Math.sin(a);
+  const f = (a - g.rot * D2R) * g.n / T;
+  it.rot = ((a + Math.PI - (.5 - f) * T / it.n) / D2R) % 360;
+  return true;
+}
+function snapAngle(a, p, e) { // 15 degree steps with Shift; otherwise settles on level and plumb
+  const d = Math.atan2(p[1] - a[1], p[0] - a[0]) / D2R, L = dist(a, p), step = e.shiftKey ? 15 : 90, near = Math.round(d / step) * step;
+  if (!e.shiftKey && (e.altKey || Math.abs(d - near) > 2)) return p;
+  return [a[0] + L * Math.cos(near * D2R), a[1] + L * Math.sin(near * D2R)];
+}
+
+// ---------- Drawing ----------
+function gearPath(c, n, ro, rr) {
+  const s = 2 * Math.PI / n;
+  c.beginPath();
+  for (let i = 0; i < n; i++) for (const [o, r] of [[-.31, rr], [-.13, ro], [.13, ro], [.31, rr]]) c.lineTo(r * Math.cos((i + o) * s), r * Math.sin((i + o) * s));
+  c.closePath();
+}
+function hexPath(c, flats) { c.beginPath(); for (let i = 0; i < 6; i++) c.lineTo(flats / Math.sqrt(3) * Math.cos(i * Math.PI / 3), flats / Math.sqrt(3) * Math.sin(i * Math.PI / 3)); c.closePath(); }
+const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); };
+function halo(c, color, w) { // white edge keeps marks readable over any screenshot
+  const dash = c.getLineDash(); c.setLineDash([]); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = w * 2.2; c.stroke();
+  c.setLineDash(dash); c.strokeStyle = color; c.lineWidth = w; c.stroke();
+}
+function hatch(c, b, u) {
+  c.save(); c.clip(); c.setLineDash([]); c.strokeStyle = RED; c.lineWidth = 1.5 * u; c.beginPath();
+  const h = b[3] - b[1], step = Math.max(12 * u, (b[2] - b[0] + h) / 400);
+  for (let x = b[0] - h; x < b[2]; x += step) { c.moveTo(x, b[3]); c.lineTo(x + h, b[1]); }
+  c.stroke(); c.restore();
+}
+function arrowHead(c, a, b, s) {
+  const t = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  c.beginPath(); c.moveTo(...b);
+  for (const o of [2.7, -2.7]) c.lineTo(b[0] + s * Math.cos(t + o), b[1] + s * Math.sin(t + o));
+  c.closePath(); c.fill();
+}
+function drawItem(c, it) {
+  const u = U(), k = S.ppi, col = kindOf(it).color, T = TYPES[it.t];
+  c.save(); c.lineJoin = c.lineCap = "round";
+  const dash = it.act === "keep" ? [8 * u, 6 * u] : [];
+  c.setLineDash(dash);
+  if (T.kind === "shape") {
+    const color = it.act === "remove" ? RED : it.act === "keep" ? "#64748b" : col;
+    const trace = () => {
+      c.beginPath();
+      if (it.t === "circle") c.arc(it.x, it.y, it.pr, 0, 7);
+      else { for (const p of it.pts || [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => world(it, [a * it.pw / 2, b * it.ph / 2]))) c.lineTo(...p); if (!it.pts || it.closed) c.closePath(); }
+    };
+    trace();
+    if (!it.pts || it.closed) { if (it.act === "remove") { hatch(c, bounds(it), u); trace(); } else { c.fillStyle = "rgba(17,17,17,.08)"; c.fill(); } }
+    halo(c, color, 3 * u);
+  } else if (it.t === "arrow") {
+    c.setLineDash([10 * u, 7 * u]); c.beginPath(); c.moveTo(...it.pts[0]); c.lineTo(...it.pts[1]); halo(c, col, 4 * u);
+    c.fillStyle = col; arrowHead(c, ...it.pts, 20 * u);
+  } else if (it.t === "dim") {
+    const [a, b] = it.pts, t = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, dx = 9 * u * Math.cos(t), dy = 9 * u * Math.sin(t);
+    c.beginPath(); c.moveTo(...a); c.lineTo(...b);
+    for (const p of [a, b]) { c.moveTo(p[0] - dx, p[1] - dy); c.lineTo(p[0] + dx, p[1] + dy); }
+    halo(c, col, 2 * u); c.fillStyle = col; arrowHead(c, a, b, 10 * u); arrowHead(c, b, a, 10 * u);
+  } else if (it.t === "note") {
+    const b = noteBox(it);
+    c.fillStyle = "#fffbe0"; c.strokeStyle = col; c.lineWidth = 1.5 * u; c.beginPath(); c.roundRect(it.x, it.y, b.w, b.h, 4 * u); c.fill(); c.stroke();
+    c.fillStyle = "#111"; c.font = `600 ${b.px}px system-ui, sans-serif`; c.textBaseline = "top";
+    b.lines.forEach((l, i) => c.fillText(l, it.x + b.px / 2, it.y + b.px * (.4 + i * 1.25)));
+  } else if (T.link) drawLink(c, it, u, k, col);
+  else {
+    c.translate(it.x, it.y); c.rotate(it.rot * D2R);
+    const s = sizeOf(it), lw = Math.min(2.5 * u, Math.min(s.d || s.h, s.w || 99) * k / 5);
+    c.fillStyle = col + "66"; const line = () => { c.fill(); halo(c, col, lw); };
+    const cross = () => { c.setLineDash([]); c.strokeStyle = col; c.lineWidth = lw / 2; c.beginPath(); const r = Math.min(6 * u, (s.d || 1) * k / 6); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); c.stroke(); };
+    if (s.d) {
+      const r = s.d * k / 2;
+      if (it.t === "gear") { gearPath(c, it.n, r, (it.n - 2.5) / it.dp * k / 2); line(); c.setLineDash([4 * u, 4 * u]); circ(c, 0, 0, it.n / it.dp * k / 2); c.lineWidth = lw / 2; c.stroke(); }
+      else if (it.t === "sprocket") { gearPath(c, it.n, r, r - CHAINS[it.pitch].roller * k); line(); }
+      else if (it.t === "pulley") { gearPath(c, it.n, r, r - BELTS[it.pitch].p * .4 * k); line(); }
+      else if (it.t === "shaftEnd" && SHAFTS[it.size].hex) { hexPath(c, SHAFTS[it.size].w * k); line(); }
+      else { circ(c, 0, 0, r); line(); }
+      if (it.t === "motor") { c.setLineDash([]); c.lineWidth = lw / 2; circ(c, 0, 0, .375 * k); c.stroke(); }
+      if (it.t === "wheel") { c.setLineDash([]); c.lineWidth = lw / 2; circ(c, 0, 0, r * .75); c.stroke(); }
+      if (it.t === "bearing") { hexPath(c, BEARINGS[it.size].bore * k); c.fillStyle = "#fff"; c.fill(); c.lineWidth = lw / 2; c.stroke(); }
+      if (it.t !== "bearing" && it.t !== "ball") cross();
+    } else {
+      const w = s.w * k, h = s.h * k;
+      c.beginPath(); c.rect(-w / 2, -h / 2, w, h); line(); c.setLineDash([]); c.lineWidth = lw / 2;
+      if (it.t === "motor") { c.beginPath(); c.rect(w / 2, -.16 * k, .8 * k, .32 * k); c.fill(); c.stroke(); }
+      if (T.bar && it.t !== "tube") { c.setLineDash([12 * u, 4 * u, 3 * u, 4 * u]); c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(w / 2, 0); c.stroke(); }
+      if (it.t === "tube") { const e = Math.min(.125 * k, h / 4); c.beginPath(); for (const y of [-h / 2 + e, h / 2 - e]) { c.moveTo(-w / 2, y); c.lineTo(w / 2, y); } c.stroke(); }
+      if (it.t === "tubeEnd") { const e = .125 * k; c.beginPath(); c.rect(-w / 2 + e, -h / 2 + e, w - 2 * e, h - 2 * e); c.stroke(); }
+    }
+  }
+  c.restore();
+  if (it.act === "remove" && T.kind !== "shape") {
+    const b = bounds(it); c.save(); c.lineCap = "round"; c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(b[2], b[3]); c.moveTo(b[2], b[1]); c.lineTo(b[0], b[3]); halo(c, RED, 3 * u); c.restore();
+  }
+}
+function drawLink(c, it, u, k, col) {
+  const [a, b] = it.pts, [ra, rb] = linkRadii(it), d = dist(a, b), lw = 2.5 * u, th = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  c.fillStyle = col + "66";
+  [[a, ra, it.na], [b, rb, it.nb]].forEach(([p, r, n]) => {
+    c.save(); c.translate(...p); gearPath(c, n, r, r - .07 * k); c.fill(); halo(c, col, lw * .7);
+    c.setLineDash([]); c.lineWidth = lw / 2; const q = Math.min(6 * u, r / 3); c.beginPath(); c.moveTo(-q, 0); c.lineTo(q, 0); c.moveTo(0, -q); c.lineTo(0, q); c.stroke(); c.restore();
+  });
+  if (d <= Math.abs(ra - rb)) return;
+  const s = Math.acos((ra - rb) / d); // angle from the center line to the tangent points
+  c.beginPath(); c.arc(a[0], a[1], ra, th + s, th - s + 2 * Math.PI); c.arc(b[0], b[1], rb, th - s, th + s); c.closePath();
+  if (it.t === "chain" && it.act !== "keep") { const p = CHAINS[it.pitch].p * k; c.setLineDash([p * .7, p * .3]); c.lineCap = "butt"; }
+  halo(c, col, Math.max(4 * u, .1 * k));
+}
+// Label carried on the picture itself, so even a cropped screenshot says what each part is.
+function shortLabel(it) {
+  const T = it.t, pre = it.tag + " " + (it.act === "remove" ? "REMOVE " : it.act === "keep" ? "EXISTING " : "");
+  const s = {
+    motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => "GEARBOX", gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
+    chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
+    shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, ball: () => "GAME PIECE",
+    arrow: () => "MOVE", dim: () => (S.scaled ? f2(dist(...it.pts) / S.ppi) + " in" : "") + (it.target ? ` make it ${f3(it.target)} in` : ""),
+  }[T];
+  return (pre + (s ? s() : it.act === "add" ? "NEW SHAPE" : it.act === "remove" ? "THIS" : "SHAPE")).trim();
+}
+function drawLabel(c, it, used) {
+  if (it.t === "note") return;
+  const u = U(), text = shortLabel(it), px = 13 * u, b = bounds(it);
+  c.font = `700 ${px}px system-ui, sans-serif`; c.textBaseline = "middle";
+  const w = c.measureText(text).width + px, h = px * 1.5;
+  let x = (b[0] + b[2]) / 2 - w / 2, y = b[3] + 6 * u;
+  if (it.t === "dim" || it.t === "arrow") y = (b[1] + b[3]) / 2 + 10 * u;
+  x = clamp(x, 0, Math.max(0, S.W - w)); if (y + h > S.H && b[3] <= S.H + 1) y = Math.max(0, b[3] - h - 6 * u);
+  // Step down, then up, past labels that are already there.
+  const free = (q) => used.every((l) => x + w < l[0] || x > l[0] + l[2] || q + h < l[1] || q > l[1] + l[3]);
+  for (const n of [0, 1, -1, 2, -2, 3, -3]) { const q = y + n * h * 1.15; if (free(q) && q >= 0 && (n <= 0 || q + h <= S.H)) { y = q; break; } }
+  used.push([x, y, w, h]);
+  c.fillStyle = TYPES[it.t].kind === "shape" && it.act === "remove" ? RED : kindOf(it).color;
+  c.beginPath(); c.roundRect(x, y, w, h, 4 * u); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = u; c.stroke();
+  c.fillStyle = "#fff"; c.fillText(text, x + px / 2, y + h / 2);
+}
+const origin = () => S.origin || [0, S.H];
+function drawScene(c) {
+  const u = U(), img = S.img && images.get(S.img);
+  c.fillStyle = "#fff"; c.fillRect(0, 0, S.W, S.H);
+  if (img) c.drawImage(img, 0, 0, S.W, S.H);
+  else {
+    const every = S.W / S.ppi > 100 ? 12 : 1;
+    c.beginPath(); for (let x = 0; x <= S.W; x += S.ppi * every) { c.moveTo(x, 0); c.lineTo(x, S.H); } for (let y = S.H; y >= 0; y -= S.ppi * every) { c.moveTo(0, y); c.lineTo(S.W, y); }
+    c.strokeStyle = "#e4e8ee"; c.lineWidth = u; c.stroke();
+  }
+  S.items.forEach((it) => drawItem(c, it));
+  const used = [];
+  S.items.forEach((it) => drawLabel(c, it, used));
+  const [ox, oy] = origin(), L = 34 * u; // zero point, X right and Y up
+  c.fillStyle = "#111"; c.beginPath(); c.moveTo(ox, oy - L); c.lineTo(ox, oy); c.lineTo(ox + L, oy); halo(c, "#111", 2 * u);
+  arrowHead(c, [ox, oy], [ox, oy - L], 9 * u); arrowHead(c, [ox, oy], [ox + L, oy], 9 * u);
+}
+const cv = $("cv"), cx = cv.getContext("2d");
+let queued = false;
+function redraw() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+function paint() {
+  queued = false;
+  const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+  cx.setTransform(r * view.z, 0, 0, r * view.z, r * view.x, r * view.y);
+  drawScene(cx);
+  const z = 1 / view.z, blue = "#0a84ff";
+  if (draft) drawItem(cx, draft);
+  if (draft && draft.live) { drawItem(cx, { ...draft, pts: [draft.pts.at(-1), draft.live], closed: false }); cx.fillStyle = blue; circ(cx, ...draft.pts[0], 5 * z); cx.fill(); }
+  cx.lineWidth = 1.5 * z; cx.strokeStyle = blue;
+  for (const it of selected()) {
+    const b = bounds(it), p = 5 * z; cx.setLineDash([5 * z, 4 * z]); cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); cx.setLineDash([]);
+  }
+  if (sel.size === 1) for (const H of handles(selected()[0])) {
+    if (H.from) { cx.beginPath(); cx.moveTo(...H.from); cx.lineTo(...H.p); cx.stroke(); }
+    circ(cx, ...H.p, 6 * z); cx.fillStyle = "#fff"; cx.fill(); cx.stroke();
+  }
+  if (scaleLine) { cx.beginPath(); cx.moveTo(...scaleLine[0]); cx.lineTo(...scaleLine[1]); halo(cx, blue, 3 * z); for (const p of scaleLine) { circ(cx, ...p, 5 * z); cx.fillStyle = blue; cx.fill(); } }
+  if (drag && drag.box) { cx.setLineDash([4 * z, 4 * z]); cx.strokeRect(drag.start[0], drag.start[1], drag.box[0] - drag.start[0], drag.box[1] - drag.start[1]); cx.setLineDash([]); }
+  const live = drag && (drag.mode === "draw" || drag.mode === "handle" || drag.mode === "scale") && (draft || scaleLine || selected()[0]);
+  if (live) {
+    const text = live === scaleLine ? (S.scaled ? f2(dist(...scaleLine) / S.ppi) + " in now" : "") : measureText(live);
+    if (text) { const p = drag.at; cx.font = `600 ${14 * z}px system-ui, sans-serif`; cx.textBaseline = "middle"; const w = cx.measureText(text).width; cx.fillStyle = "#1c1e21"; cx.fillRect(p[0] + 14 * z, p[1] - 34 * z, w + 12 * z, 22 * z); cx.fillStyle = "#fff"; cx.fillText(text, p[0] + 20 * z, p[1] - 23 * z); }
+  }
+}
+function measureText(it) {
+  if (!S.scaled) return "";
+  if (it.t === "rect") return `${f2(it.pw / S.ppi)} x ${f2(it.ph / S.ppi)} in`;
+  if (it.t === "circle") return `${f2(2 * it.pr / S.ppi)} in diameter`;
+  if (TYPES[it.t].link) return `${f2(linkInfo(it).c)} in center to center`;
+  if (it.pts && it.pts.length === 2 && !it.free) return f2(dist(...it.pts) / S.ppi) + " in";
+  if (TYPES[it.t].bar) return f2(it.len) + " in";
+  return "";
+}
+
+// ---------- Words for the AI ----------
+function simplify(P, tol) {
+  if (P.length < 3) return P;
+  let m = 0, k = 0; for (let i = 1; i < P.length - 1; i++) { const d = segDist(P[i], P[0], P.at(-1)).d; if (d > m) { m = d; k = i; } }
+  return m <= tol ? [P[0], P.at(-1)] : [...simplify(P.slice(0, k + 1), tol).slice(0, -1), ...simplify(P.slice(k), tol)];
+}
+function describe(it, full) {
+  const o = origin(), I = (v) => (S.scaled ? f2(v / S.ppi) + " in" : Math.round(v) + " px"), at = (p) => S.scaled ? `(${f2((p[0] - o[0]) / S.ppi)}, ${f2((o[1] - p[1]) / S.ppi)})` : `(${Math.round(p[0] - o[0])}, ${Math.round(o[1] - p[1])}) px`;
+  const deg = ((-Math.round((it.rot || 0) * 10) / 10) % 360 + 360) % 360, turn = (m) => (deg % m ? `, turned ${deg} deg counterclockwise` : "");
+  const c = [it.x, it.y], s = sizeOf(it), dp = () => ` Pitch dia ${f3(it.n / it.dp)} in, outside dia ${f3(s.d)} in`;
+  let d;
+  switch (it.t) {
+    case "motor": d = `${MOTORS[it.model].name} motor, ${it.view === "face" ? `seen end-on, ${f3(s.d)} in dia` : `seen from the side, ${f3(s.w)} in long x ${f3(s.h)} in dia, shaft end pointing ${deg} deg`}, center at ${at(c)}`; break;
+    case "gearbox": d = `Gearbox ${f3(it.w)} x ${f3(it.h)} in, center at ${at(c)}${turn(180)}`; break;
+    case "gear": d = `Gear, ${it.n} teeth, ${it.dp} DP, center at ${at(c)}.${dp()}`; break;
+    case "pulley": d = `${BELTS[it.pitch].name} pulley, ${it.n} teeth, pitch dia ${f3(pitchDia.belt(it.n, it.pitch))} in, center at ${at(c)}`; break;
+    case "sprocket": d = `${CHAINS[it.pitch].name} sprocket, ${it.n} teeth, pitch dia ${f3(pitchDia.chain(it.n, it.pitch))} in, center at ${at(c)}`; break;
+    case "belt": case "chain": { const i = linkInfo(it), b = it.t === "belt";
+      d = `${b ? BELTS[it.pitch].name + " belt" : CHAINS[it.pitch].name + " chain"} from a ${it.na}T ${b ? "pulley" : "sprocket"} at ${at(it.pts[0])} to a ${it.nb}T at ${at(it.pts[1])}`
+        + (S.scaled ? `, ${f2(i.c)} in center to center${i.count ? `, nearest ${b ? `belt ${i.count}T` : `chain ${i.count} links`}` : ""}` : ""); break; }
+    case "wheel": d = `Wheel ${f3(it.d)} in dia, seen end-on, center at ${at(c)}`; break;
+    case "ball": d = `Game piece ${f3(it.d)} in dia, center at ${at(c)}`; break;
+    case "roller": case "shaft": case "tube": { const h = halfBox(it)[0], n = it.t === "roller" ? `Roller ${f3(it.d)} in dia` : it.t === "shaft" ? `${SHAFTS[it.size].name} shaft` : `${TUBES[it.size].name} in tube (${f3(s.h)} in side showing)`;
+      d = `${n}, ${f2(it.len)} in long, from ${at(world(it, [-h, 0]))} to ${at(world(it, [h, 0]))}`; break; }
+    case "shaftEnd": d = `${SHAFTS[it.size].name} shaft, seen end-on, center at ${at(c)}`; break;
+    case "bearing": d = `${BEARINGS[it.size].name} bearing, ${f3(s.d)} in outside dia, center at ${at(c)}`; break;
+    case "tubeEnd": d = `${TUBES[it.size].name} in tube, seen end-on, center at ${at(c)}${turn(180)}`; break;
+    case "rect": d = `Box ${I(it.pw)} x ${I(it.ph)}, center at ${at(c)}${turn(180)}`; break;
+    case "circle": d = `Circle ${I(2 * it.pr)} dia, center at ${at(c)}`; break;
+    case "path": { const b = bounds(it), P = it.free ? simplify(it.pts, 2 * U()) : it.pts, line = it.pts.length === 2 && !it.free;
+      d = line ? `Line ${I(dist(...it.pts))} long from ${at(it.pts[0])} to ${at(it.pts[1])}`
+        : `${it.free ? "Freehand line" : it.closed ? "Closed outline" : "Open outline"}, ${I(b[2] - b[0])} wide x ${I(b[3] - b[1])} tall` + (full || P.length <= 8 ? `, points ${P.map(at).join(" ")}` : ""); break; }
+    case "arrow": d = `Move or motion from ${at(it.pts[0])} to ${at(it.pts[1])}, ${I(dist(...it.pts))}`; break;
+    case "dim": d = `Distance from ${at(it.pts[0])} to ${at(it.pts[1])} is ${I(dist(...it.pts))}${it.target ? `. CHANGE IT TO ${f3(it.target)} in` : ""}`; break;
+    case "note": return `${it.tag}  "${it.note}" at ${at(c)}`;
+  }
+  const act = TYPES[it.t].kind === "arrow" || it.t === "dim" ? "" : { add: "ADD: ", keep: "ALREADY THERE: ", remove: "REMOVE: " }[it.act];
+  return `${it.tag}  ${act}${d}${it.note ? `. Note: ${it.note}` : ""}`;
+}
+const actText = "Solid outline = add this. Dashed outline = already there. Red X or red hatching = remove this.";
+function intro(ppi) {
+  return S.scaled ? `Scale: 1 inch = ${f2(ppi)} pixels of this picture. Positions are (X right, Y up) in inches from the zero point, the black corner arrows${S.origin ? "" : " at the bottom left"}.`
+    : "SCALE NOT SET: part sizes and distances in this picture do not match the background.";
+}
+function asText() {
+  return ["CAD markup made with the Argos CAD Markup Sketch.", S.scaled ? `Units are inches. Positions are (X right, Y up) from the zero point${S.origin ? " marked with black corner arrows" : " at the bottom left of the picture"}.` : "SCALE NOT SET: positions are picture pixels from the zero point, X right and Y up.",
+    actText, "", "Color key: " + usedKinds().map((k) => `${k.name} = ${k.color}`).join(", "), "", ...S.items.map((i) => "- " + describe(i, true))].join("\n");
+}
+const usedKinds = () => Object.values(KINDS).filter((k) => S.items.some((i) => kindOf(i) === k));
+
+function exportCanvas() {
+  let b = [0, 0, S.W, S.H];
+  const m = 34 * U();
+  for (const it of S.items) { const q = bounds(it); if (q[0] < 0) b[0] = Math.min(b[0], q[0] - m); if (q[1] < 0) b[1] = Math.min(b[1], q[1] - m); if (q[2] > S.W) b[2] = Math.max(b[2], q[2] + m); if (q[3] > S.H) b[3] = Math.max(b[3], q[3] + m); }
+  const w = b[2] - b[0], h = b[3] - b[1], k = clamp(1600 / Math.max(w, h), Math.min(1, 3000 / Math.max(w, h)), 3), W = Math.max(900, Math.round(w * k));
+  const px = Math.round(clamp(W / 90, 14, 24)), pad = px, lh = Math.round(px * 1.4), font = (wt) => `${wt} ${px}px system-ui, sans-serif`, lines = [];
+  const wrap = (text, wt = 400) => {
+    measure.font = font(wt); let cur = "";
+    for (const word of text.replace(/\n/g, " / ").split(" ")) { if (cur && measure.measureText(cur + " " + word).width > W - 2 * pad) { lines.push([cur, wt]); cur = "      " + word; } else cur = cur ? cur + " " + word : word; }
+    lines.push([cur, wt]);
+  };
+  wrap(intro(S.ppi * k), 700); wrap(actText); const keyAt = lines.length;
+  measure.font = font(600);
+  const keys = []; let kx = pad, row = 0;
+  for (const q of usedKinds()) { const kw = measure.measureText(q.name).width + px * 3; if (kx + kw > W && kx > pad) { kx = pad; row++; } keys.push([q, kx, row]); kx += kw; }
+  const keyH = keys.length ? (row + 1) * lh + pad / 2 : 0;
+  S.items.forEach((i) => wrap(describe(i, false)));
+  const top = Math.round(h * k), out = document.createElement("canvas");
+  out.width = W; out.height = top + pad * 2 + lines.length * lh + keyH;
+  const c = out.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, W, out.height);
+  c.save(); c.scale(k, k); c.translate(-b[0], -b[1]); drawScene(c); c.restore();
+  c.fillStyle = "#fff"; c.fillRect(0, top, W, out.height); c.fillStyle = "#111"; c.fillRect(0, top, W, 2);
+  c.textBaseline = "top";
+  lines.forEach(([t, wt], i) => { c.font = font(wt); c.fillStyle = "#111"; c.fillText(t, pad, top + pad + i * lh + (i >= keyAt ? keyH : 0)); });
+  for (const [q, x, r] of keys) { const y = top + pad + (keyAt + r) * lh; c.fillStyle = q.color; c.fillRect(x, y, px, px); c.fillStyle = "#111"; c.font = font(600); c.fillText(q.name, x + px * 1.4, y); }
+  return out;
+}
+const toBlob = () => new Promise((res, rej) => exportCanvas().toBlob((b) => (b ? res(b) : rej(new Error("no image"))), "image/png"));
+function saveAs(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
+// ---------- Panels ----------
+let toastT;
+function toast(t) { $("toast").textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { $("toast").textContent = ""; }, 5000); }
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+function field(label, input) { return el("label", {}, label, input); }
+function options(obj, val) { return Object.entries(obj).map(([k, n]) => el("option", { value: k, textContent: n, selected: String(val) === k })); }
+function panels() {
+  $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
+  for (const b of $("tools").children) b.setAttribute("aria-pressed", b.dataset.tool === tool);
+  $("welcome").hidden = started; $("banner").hidden = !started || S.scaled || tool === "scale";
+  for (const id of ["copyPic", "copyText", "download", "save"]) $(id).disabled = !S.items.length && !S.img;
+  $("scaleInfo").textContent = tool === "scale" && !scaleLine ? TOOL_HELP.scale : S.scaled ? (S.img ? `The picture is ${f2(S.W / S.ppi)} in wide. Parts are true size.` : "Each grid square is " + (S.W / S.ppi > 100 ? "1 foot." : "1 inch.")) : "Not set. Use a straight-on view, because sizes in an angled view don't measure true.";
+  $("scaleForm").hidden = !scaleLine; $("sheetLabel").hidden = !!S.img;
+  if (document.activeElement !== $("sheetW")) $("sheetW").value = f3(S.W / S.ppi);
+  let sb = $("scaleBtn"); if (!sb) { sb = el("button", { id: "scaleBtn", onclick: () => setTool("scale") }); $("scaleInfo").after(sb); sb.style.marginBottom = "8px"; }
+  sb.hidden = !S.img || !!scaleLine; sb.textContent = S.scaled ? "Set scale again" : "Set scale"; sb.className = S.scaled ? "" : "go";
+
+  const P = $("props"), its = selected(); P.replaceChildren();
+  if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || "Scale" }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size, or drag a box around several. Scroll to zoom and hold Space to pan." }));
+  else {
+    const one = its.length === 1 && its[0], set = (k, v) => { mark(); its.forEach((i) => { i[k] = v; }); changed(); };
+    P.append(el("h2", { textContent: one ? `${one.tag} ${kindOf(one).name}` : `${its.length} items` }));
+    if (one) for (const [k, label, type, , lo, hi] of TYPES[one.t].fields) {
+      if (typeof type === "object") { const s = el("select", { onchange: (e) => set(k, e.target.value) }, ...options(type, one[k])); s.dataset.k = k; P.append(field(label, s)); continue; }
+      const inp = el("input", { value: one[k] === "" ? "" : type === "int" ? one[k] : f3(one[k]), autocomplete: "off", inputMode: type === "int" ? "numeric" : "text" }); inp.dataset.k = k;
+      inp.onchange = () => {
+        if (type === "optlen" && !inp.value.trim()) return set(k, "");
+        const v = type === "int" ? Math.round(+inp.value || NaN) : parseLen(inp.value), min = lo ?? .001, max = hi ?? 1000;
+        if (!(v >= min && v <= max)) { toast(`${label}: enter a number from ${min} to ${max}.`); return panels(); }
+        set(k, v);
+      };
+      P.append(field(label, inp));
+    }
+    if (one && S.scaled) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
+    if (its.some((i) => !["arrow", "dim", "note"].includes(i.t))) P.append(field("What to do with it", el("select", { onchange: (e) => set("act", e.target.value) }, ...options(ACT, its[0].act))));
+    if (one) { const ta = el("textarea", { id: "noteIn", rows: 3, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }); P.append(field(one.t === "note" ? "Text" : "Note for the AI", ta)); }
+    P.append(el("div", { className: "row" }, el("button", { textContent: "Duplicate", onclick: duplicate }), el("button", { textContent: "Delete", onclick: remove })));
+  }
+  $("list").replaceChildren(...S.items.map((it) => { const b = el("button", { textContent: it.t === "note" ? `${it.tag} ${it.note.slice(0, 40)}` : shortLabel(it), onclick: () => { tool = "select"; sel = new Set([it.id]); panels(); redraw(); } }); b.style.setProperty("--c", kindOf(it).color); b.setAttribute("aria-pressed", sel.has(it.id)); return el("li", {}, b); }));
+  if (!S.items.length) $("list").append(el("li", { className: "hint", textContent: "Nothing yet." }));
+}
+function changed() { panels(); redraw(); autosave(); }
+function setTool(t) { finishPoly(false); tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
+function remove() { if (!sel.size) return; mark(); S.items = S.items.filter((i) => !sel.has(i.id)); sel.clear(); changed(); }
+function shift(it, dx, dy) { if (it.pts) it.pts = it.pts.map((p) => [p[0] + dx, p[1] + dy]); else { it.x += dx; it.y += dy; } }
+function duplicate() {
+  if (!sel.size) return; mark(); const ids = new Set();
+  for (const it of selected()) { const { id, tag, ...rest } = structuredClone(it), n = make(it.t, rest); shift(n, 20 * U(), 20 * U()); S.items.push(n); ids.add(n.id); }
+  sel = ids; changed();
+}
+
+// ---------- View ----------
+function fit() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const z = Math.min((w - 40) / S.W, (h - 40) / S.H); view = { z, x: (w - S.W * z) / 2, y: (h - S.H * z) / 2 }; redraw(); }
+function zoomAt(f, x = cv.clientWidth / 2, y = cv.clientHeight / 2) { const z = clamp(view.z * f, .05, 20); view.x = x - (x - view.x) * z / view.z; view.y = y - (y - view.y) * z / view.z; view.z = z; redraw(); }
+const toDoc = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - view.x) / view.z, (e.clientY - r.top - view.y) / view.z]; };
+
+// ---------- Pointer ----------
+let space = false;
+function moveSelection(e, p) {
+  const dx = p[0] - drag.start[0], dy = p[1] - drag.start[1];
+  for (const o of drag.orig) { const it = S.items.find((i) => i.id === o.id); if (o.pts) it.pts = structuredClone(o.pts); else { it.x = o.x; it.y = o.y; it.rot = o.rot; } shift(it, dx, dy); }
+  if (drag.orig.length !== 1 || e.altKey) return;
+  const it = selected()[0];
+  if (it.t === "gear" && snapMesh(it)) return;
+  if (!it.pts && it.t !== "circle" && radius(it)) { const c = snapCenter([it.x, it.y], sel); if (c) [it.x, it.y] = c; }
+}
+function moveHandle(e, p) {
+  const it = selected()[0], H = drag.h, o = drag.orig[0];
+  if (H.k === "pt") {
+    if (TYPES[it.t].link) p = (!e.altKey && snapCenter(p, sel)) || snapAngle(it.pts[1 - H.i], p, e);
+    else if (it.pts.length === 2) p = snapAngle(it.pts[1 - H.i], p, e);
+    it.pts[H.i] = p;
+  } else if (H.k === "rad") it.pr = Math.max(1, dist([it.x, it.y], p));
+  else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; it.rot = a; }
+  else if (H.k === "end") {
+    const w = sizeOf(o).w * S.ppi / 2, a = world(o, [-H.s * w, 0]); p = snapAngle(a, p, e);
+    it.len = clamp(dist(a, p) / S.ppi, .1, 200); it.rot = Math.atan2(H.s * (p[1] - a[1]), H.s * (p[0] - a[0])) / D2R;
+    const L = it.len * S.ppi / 2 * H.s; it.x = a[0] + L * Math.cos(it.rot * D2R); it.y = a[1] + L * Math.sin(it.rot * D2R);
+  } else {
+    const a = world(o, [-H.a * o.pw / 2, -H.b * o.ph / 2]), l = local({ ...o, x: a[0], y: a[1] }, p);
+    const w = Math.max(2, l[0] * H.a), h = Math.max(2, l[1] * H.b); it.pw = w; it.ph = h;
+    [it.x, it.y] = world({ ...o, x: a[0], y: a[1] }, [H.a * w / 2, H.b * h / 2]);
+  }
+}
+function finishPoly(closed) {
+  if (tool !== "poly" || !draft) return;
+  const d = draft; draft = null; delete d.live;
+  if (d.pts.length > 1) { mark(); d.closed = closed && d.pts.length > 2; S.items.push(d); sel = new Set([d.id]); tool = "select"; cv.style.cursor = "default"; }
+  changed();
+}
+cv.addEventListener("pointerdown", (e) => {
+  cv.focus({ preventScroll: true }); if (drag) return;
+  const p = toDoc(e);
+  if (e.button === 1 || (e.button === 0 && space)) { e.preventDefault(); drag = { mode: "pan", sx: e.clientX - view.x, sy: e.clientY - view.y }; cv.setPointerCapture(e.pointerId); return; }
+  if (e.button !== 0 || !started) return;
+  cv.setPointerCapture(e.pointerId);
+  const act = $("act").value;
+  drag = { mode: "draw", start: p, at: p };
+  if (tool === "select") {
+    const h = sel.size === 1 && handles(selected()[0]).find((q) => dist(q.p, p) < (e.pointerType === "touch" ? 18 : 10) / view.z);
+    if (h) { drag = { mode: "handle", h, start: p, at: p, before: snap(), orig: structuredClone(selected()) }; return; }
+    const it = pick(p);
+    if (!it) { if (!e.shiftKey) sel.clear(); drag = { mode: "box", start: p, box: p }; panels(); return redraw(); }
+    if (e.shiftKey) { sel.has(it.id) ? sel.delete(it.id) : sel.add(it.id); drag = null; panels(); return redraw(); }
+    if (!sel.has(it.id)) sel = new Set([it.id]);
+    drag = { mode: "move", start: p, before: snap(), orig: structuredClone(selected()) }; panels(); redraw();
+  } else if (tool === "poly") {
+    drag = null;
+    if (!draft) draft = make("path", { pts: [p], closed: false, act });
+    else if (draft.pts.length > 2 && dist(p, draft.pts[0]) < 12 / view.z) return finishPoly(true);
+    else { const q = snapAngle(draft.pts.at(-1), p, e); if (dist(q, draft.pts.at(-1)) > 3 / view.z) draft.pts.push(q); }
+    redraw();
+  } else if (tool === "note") {
+    drag = null; mark(); const n = make("note", { x: p[0], y: p[1], rot: 0, note: "Note" }); S.items.push(n); setTool("select"); sel = new Set([n.id]); changed();
+    setTimeout(() => { $("noteIn").focus(); $("noteIn").select(); }, 0);
+  } else if (tool === "origin") { drag = null; mark(); S.origin = snapCenter(p, new Set()) || p; setTool("select"); changed(); toast("Positions are now measured from this point."); }
+  else if (tool === "scale") { drag.mode = "scale"; scaleLine = [p, p]; $("err").textContent = ""; }
+  else if (tool === "pen") draft = make("path", { pts: [p], closed: false, free: true, act });
+  else if (tool === "line") draft = make("path", { pts: [p, p], closed: false, act });
+  else if (tool === "rect") draft = make("rect", { x: p[0], y: p[1], pw: 0, ph: 0, rot: 0, act });
+  else if (tool === "circle") draft = make("circle", { x: p[0], y: p[1], pr: 0, rot: 0, act });
+  else draft = make(tool, { pts: [p, p] });
+});
+cv.addEventListener("pointermove", (e) => {
+  const p = toDoc(e);
+  if (tool === "poly" && draft) { draft.live = snapAngle(draft.pts.at(-1), p, e); return redraw(); }
+  if (!drag) return;
+  drag.at = p;
+  if (drag.mode === "pan") { view.x = e.clientX - drag.sx; view.y = e.clientY - drag.sy; }
+  else if (drag.mode === "box") drag.box = p;
+  else if (drag.mode === "move") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; drag.moved = true; moveSelection(e, p); }
+  else if (drag.mode === "handle") { drag.moved = true; moveHandle(e, p); }
+  else if (drag.mode === "scale") scaleLine[1] = snapAngle(scaleLine[0], p, e);
+  else if (draft) {
+    if (draft.free) { if (dist(p, draft.pts.at(-1)) * view.z > 2) draft.pts.push(p); }
+    else if (draft.pts) draft.pts[1] = snapAngle(draft.pts[0], p, e);
+    else if (draft.t === "rect") { const a = drag.start; let w = p[0] - a[0], h = p[1] - a[1]; if (e.shiftKey) { const m = Math.max(Math.abs(w), Math.abs(h)); w = m * Math.sign(w || 1); h = m * Math.sign(h || 1); } Object.assign(draft, { x: a[0] + w / 2, y: a[1] + h / 2, pw: Math.abs(w), ph: Math.abs(h) }); }
+    else draft.pr = dist(drag.start, p);
+  }
+  redraw();
+});
+function pointerEnd(e) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (e.type === "pointercancel") { if (d.before && d.moved) S = d.before; if (tool !== "poly") draft = null; if (d.mode === "scale") scaleLine = null; return changed(); }
+  if (d.mode === "move" || d.mode === "handle") { if (d.moved) { undoStack.push(d.before); redoStack = []; changed(); } return redraw(); }
+  if (d.mode === "box") {
+    const a = [Math.min(d.start[0], d.box[0]), Math.min(d.start[1], d.box[1])], b = [Math.max(d.start[0], d.box[0]), Math.max(d.start[1], d.box[1])];
+    if (dist(a, b) * view.z > 4) for (const it of S.items) { const q = bounds(it); if (q[0] >= a[0] && q[1] >= a[1] && q[2] <= b[0] && q[3] <= b[1]) sel.add(it.id); }
+    panels(); return redraw();
+  }
+  if (d.mode === "scale") { if (dist(...scaleLine) * view.z < 8) scaleLine = null; panels(); redraw(); if (scaleLine) { $("scaleLen").value = ""; $("scaleLen").focus(); } return; }
+  if (d.mode === "draw" && draft) {
+    const it = draft, b = bounds(it), big = Math.max(b[2] - b[0], b[3] - b[1]) * view.z > 5; draft = null;
+    if (it.t === "rect") { it.pw = Math.max(1, it.pw); it.ph = Math.max(1, it.ph); }
+    if (big) { mark(); S.items.push(it); if (it.free) { it.pts = simplify(it.pts, .7 / view.z); return changed(); } tool = "select"; cv.style.cursor = "default"; sel = new Set([it.id]); }
+    changed();
+  }
+}
+cv.addEventListener("pointerup", pointerEnd); cv.addEventListener("pointercancel", pointerEnd);
+cv.addEventListener("wheel", (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-clamp(e.deltaY, -100, 100) * .0022), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+
+// ---------- Palette ----------
+function newPart(t, p) {
+  const it = make(t, { act: $("act").value });
+  if (TYPES[t].link) { const h = 3 * S.ppi; it.pts = [[p[0] - h, p[1]], [p[0] + h, p[1]]]; } else Object.assign(it, { x: p[0], y: p[1], rot: 0 });
+  return it;
+}
+function thumb(t) {
+  const c = el("canvas", { width: 80, height: 64 }), g = c.getContext("2d"), old = S;
+  S = { ...blank(), W: 300, H: 240, ppi: 40, scaled: true }; const it = newPart(t, [0, 0]);
+  if (TYPES[t].bar) it.len = 4.5;
+  if (TYPES[t].link) it.pts = [[-70, 0], [70, 0]];
+  const b = bounds(it), z = Math.min(70 / (b[2] - b[0]), 54 / (b[3] - b[1])); g.translate(40, 32); g.scale(z, z); g.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
+  drawItem(g, it); S = old; return c;
+}
+for (const [t, name] of PALETTE) {
+  const act = $("act").value; $("act").value = "add"; const b = el("button", { className: "part" }, thumb(t), name); $("act").value = act; b.dataset.part = t;
+  const center = () => { begin(); mark(); const it = newPart(t, [(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); S.items.push(it); setTool("select"); sel = new Set([it.id]); changed(); };
+  b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
+  b.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const from = [e.clientX, e.clientY]; let it = null, before = null, far = false;
+    const over = (q) => { const r = cv.getBoundingClientRect(); return q.clientX > r.left && q.clientX < r.right && q.clientY > r.top && q.clientY < r.bottom; };
+    const move = (q) => {
+      if (dist(from, [q.clientX, q.clientY]) > 6) far = true;
+      if (far && over(q)) {
+        const p = toDoc(q);
+        if (!it) { begin(); setTool("select"); before = snap(); it = newPart(t, p); S.items.push(it); sel = new Set([it.id]); drag = { mode: "place", start: p, orig: structuredClone([it]) }; panels(); }
+        moveSelection(q, p); redraw();
+      } else if (it) { S.items = S.items.filter((i) => i !== it); it = null; drag = null; sel.clear(); redraw(); }
+    };
+    const up = (q) => {
+      b.removeEventListener("pointermove", move); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up);
+      if (it && q.type === "pointercancel") S = before; else if (it) { undoStack.push(before); redoStack = []; } else if (!far && q.type === "pointerup") return center();
+      drag = null; changed();
+    };
+    b.setPointerCapture(e.pointerId); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+  });
+  $("palette").append(b);
+}
+for (const [t, name] of TOOLS) { const b = el("button", { textContent: name, title: TOOL_HELP[t] || "Pick, move and resize", onclick: () => { begin(); setTool(t); } }); b.dataset.tool = t; $("tools").append(b); }
+
+// ---------- Pictures and files ----------
+function begin() { if (!started) { started = true; panels(); fit(); } }
+function loadImg(url) { return new Promise((res, rej) => { if (images.has(url)) return res(images.get(url)); const i = new Image(); i.onload = () => { images.set(url, i); res(i); }; i.onerror = () => rej(new Error("bad image")); i.src = url; }); }
+async function addPicture(blob) {
+  const src = URL.createObjectURL(blob);
+  try {
+    const raw = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+    const k = Math.min(1, 3000 / Math.max(raw.naturalWidth, raw.naturalHeight)), c = el("canvas", { width: Math.max(50, Math.round(raw.naturalWidth * k)), height: Math.max(50, Math.round(raw.naturalHeight * k)) });
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(raw, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/png"); await loadImg(url);
+    mark(); const same = S.img && S.W === c.width && S.H === c.height, had = S.items.length;
+    S.img = url; if (!same) { S.W = c.width; S.H = c.height; S.ppi = c.width / 40; S.scaled = false; S.origin = null; }
+    started = true; setTool(S.scaled ? "select" : "scale"); fit(); changed();
+    toast(same ? "Picture replaced. The scale was kept." : had ? "Picture added behind your marks. Set the scale next." : "Now drag along something you know the size of.");
+  } catch (e) { toast("That file could not be opened as a picture."); } finally { URL.revokeObjectURL(src); }
+}
+function onPaste(e) {
+  const f = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+  if (f) { e.preventDefault(); addPicture(f.getAsFile()); } else if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) toast("There is no picture on the clipboard. Copy a screenshot first.");
+}
+document.addEventListener("paste", onPaste);
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; /\.json$/i.test(f.name) ? openDoc(f) : addPicture(f); });
+const fileText = () => JSON.stringify({ app: "argos-cad-markup", version: 1, ...S });
+async function restore(d) { const doc = cleanDoc(d); if (doc.img) await loadImg(doc.img); S = doc; started = true; sel.clear(); setTool("select"); fit(); }
+async function openDoc(f) { const old = snap(), was = started; try { await restore(JSON.parse(await f.text())); if (was) { undoStack.push(old); redoStack = []; } changed(); } catch (e) { toast("That is not a CAD Markup Sketch file."); } }
+
+// The current drawing survives a reload. It stays in this browser (IndexedDB, because pictures are too big for localStorage).
+const db = new Promise((res, rej) => { try { const r = indexedDB.open("argos-cad-markup", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+db.catch(() => {});
+let saveT;
+function autosave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); }
+function saveNow() { if (!started) return; db.then((d) => { d.transaction("kv", "readwrite").objectStore("kv").put(fileText(), "doc"); }).catch(() => {}); }
+addEventListener("pagehide", saveNow);
+
+$("addPic").onclick = $("wPic").onclick = () => $("picFile").click();
+$("picFile").onchange = (e) => { if (e.target.files[0]) addPicture(e.target.files[0]); e.target.value = ""; };
+$("open").onclick = () => $("docFile").click();
+$("docFile").onchange = (e) => { if (e.target.files[0]) openDoc(e.target.files[0]); e.target.value = ""; };
+$("save").onclick = () => saveAs(new Blob([fileText()], { type: "application/json" }), "cad-markup.json");
+$("wBlank").onclick = () => { begin(); changed(); };
+$("clear").onclick = () => { if (started) mark(); S = blank(); started = true; sel.clear(); setTool("select"); fit(); changed(); toast("New sheet. Undo brings the old drawing back."); };
+$("undo").onclick = () => travel(undoStack, redoStack); $("redo").onclick = () => travel(redoStack, undoStack);
+$("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zFit").onclick = fit;
+$("bannerScale").onclick = () => setTool("scale");
+$("scaleForm").onsubmit = (e) => {
+  e.preventDefault(); const v = parseLen($("scaleLen").value);
+  if (!(v > 0)) { $("err").textContent = "Type a length such as 2, 1 1/2 or 60mm."; return; }
+  mark(); S.ppi = clamp(dist(...scaleLine) / v, .01, 8000); S.scaled = true; setTool("select"); changed(); toast("Scale set. Parts are now true size.");
+};
+$("sheetW").onchange = () => { const v = parseLen($("sheetW").value); if (v >= 1 && v <= 2000) { mark(); S.ppi = S.W / v; $("sheetW").blur(); changed(); } else { toast("Sheet width: enter 1 to 2000 inches."); $("sheetW").value = f3(S.W / S.ppi); } };
+$("download").onclick = async () => { try { saveAs(await toBlob(), "cad-markup.png"); } catch (e) { toast("The picture could not be made."); } };
+$("copyPic").onclick = async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob() })]); toast(S.scaled ? "Picture copied. Paste it into your AI chat." : "Picture copied, but the scale is not set, so sizes are not true."); }
+  catch (e) { try { saveAs(await toBlob(), "cad-markup.png"); toast("This browser blocked copying, so the picture was downloaded instead."); } catch (e2) { toast("The picture could not be made."); } }
+};
+$("copyText").onclick = async () => { try { await navigator.clipboard.writeText(asText()); toast("Details copied. Paste them along with the picture."); } catch (e) { saveAs(new Blob([asText()], { type: "text/plain" }), "cad-markup.txt"); toast("This browser blocked copying, so the details were downloaded instead."); } };
+
+function onKey(e) {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && k === "z") { e.preventDefault(); e.shiftKey ? travel(redoStack, undoStack) : travel(undoStack, redoStack); }
+  else if (ctrl && k === "y") { e.preventDefault(); travel(redoStack, undoStack); }
+  else if (ctrl && k === "d") { e.preventDefault(); duplicate(); }
+  else if (ctrl) return;
+  else if (k === "delete" || k === "backspace") { e.preventDefault(); remove(); }
+  else if (k === "escape") { draft = null; setTool("select"); sel.clear(); panels(); }
+  else if (k === "enter" && draft) { e.preventDefault(); finishPoly(true); }
+  else if (k === " " && e.target === cv) { e.preventDefault(); space = true; cv.style.cursor = "grab"; }
+  else if (k.startsWith("arrow") && sel.size && e.target.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mark(); const s = S.ppi * (e.shiftKey ? 1 : 1 / 16); selected().forEach((i) => shift(i, { arrowleft: -s, arrowright: s }[k] || 0, { arrowup: -s, arrowdown: s }[k] || 0)); changed(); }
+}
+document.addEventListener("keydown", onKey);
+document.addEventListener("keyup", (e) => { if (e.key === " " && space) { space = false; cv.style.cursor = tool === "select" ? "default" : "crosshair"; } });
+// Inside the site page, keyboard focus can sit outside this frame, so take a pasted screenshot from there too.
+try { if (parent !== window) { parent.document.addEventListener("paste", onPaste); addEventListener("pagehide", () => parent.document.removeEventListener("paste", onPaste)); } } catch (e) {}
+
+let sized = false;
+new ResizeObserver(() => { if (!sized && cv.clientWidth) { sized = true; fit(); } redraw(); }).observe(cv);
+panels(); fit();
+db.then((d) => { const r = d.transaction("kv").objectStore("kv").get("doc"); r.onsuccess = () => { if (r.result && !started) restore(JSON.parse(r.result)).then(changed).catch(() => {}); }; }).catch(() => {});
+</script>
+</body>
+</html>
