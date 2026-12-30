@@ -194,6 +194,16 @@ const KINDS = {
   note:    { name: "Note", color: "#475569", tag: "N" },
 };
 const RED = "#e3141c";
+// Bevel gearboxes: l along the input shaft, h across both shafts, w along the output shaft, from the makers' published sizes.
+// The pages do not say which side is which for all of them, so the way round and the centered output are assumptions.
+const BEVELS = {
+  max90: { name: "REV MAX 90", l: 2.5, h: 2.5, w: 2, inp: "1/2 in hex socket", out: "1/2 in hex through bore" },
+  lj: { name: "AndyMark LJ (1:1)", l: 3, h: 2.5, w: 2.5, inp: "1/2 in hex", out: "1/2 in hex" },
+  nr: { name: "AndyMark NR", l: 2, h: 2, w: 1.5, inp: "motor on the 28 mm bolt circle", out: "6 mm D or 3/8 in hex" },
+  other: { name: "Other size" },
+};
+const BEVEL_VIEW = { face: "Output end on", side: "Both shafts from the side", input: "Input end on" };
+const bevelSize = (it) => (it.model === "other" ? { l: it.bl, h: it.bh, w: it.bw } : BEVELS[it.model]);
 // Diameter x length without the output shaft. WCP docs (Kraken) and REV docs (NEO family).
 const MOTORS = {
   x60: { name: "Kraken X60", d: 2.37, len: 2.96 },
@@ -285,11 +295,14 @@ const RIGS = {
   },
 };
 
+// Sizes only show for a bevel gearbox that is not one of the listed ones.
+const fieldsOf = (it) => TYPES[it.t].fields.filter(([k]) => it.t !== "bevel" || it.model === "other" || !/^b[lhw]$/.test(k));
 // Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
 const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
 const TYPES = {
   motor:    { kind: "motor", fields: [["model", "Motor", names(MOTORS), "x60"], ["view", "View", names(VIEW), "face"]] },
   gearbox:  { kind: "gearbox", fields: [["w", "Length (in)", "len", 3, .1, 60], ["h", "Width (in)", "len", 2, .1, 60]] },
+  bevel:    { kind: "gearbox", fields: [["model", "Bevel gearbox", names(BEVELS), "max90"], ["view", "View", BEVEL_VIEW, "face"], ["bl", "Length along the input (in)", "len", 3, .1, 60], ["bh", "Height across both shafts (in)", "len", 2, .1, 60], ["bw", "Width along the output (in)", "len", 2, .1, 60]] },
   gear:     { kind: "gear", fields: [teeth("n", "Teeth", 40), ["dp", "Pitch", { 20: "20 DP", 32: "32 DP" }, "20"]] },
   belt:     { kind: "belt", link: 1, fields: [["pitch", "Belt", names(BELTS), "htd5"], teeth("na", "Pulley 1 teeth", 24), teeth("nb", "Pulley 2 teeth", 24)] },
   pulley:   { kind: "belt", fields: [["pitch", "Belt", names(BELTS), "htd5"], teeth("n", "Teeth", 24)] },
@@ -322,7 +335,7 @@ const TYPES = {
 };
 // Parts menu: name, then its choices as [choice, front version, side version]; a version is [type, starting options].
 const MENU = {
-  motor: ["Motor and gearbox", ["Motor", ["motor", { view: "face" }], ["motor", { view: "side" }]], ["Gearbox", ["gearbox", { w: 2, h: 2 }], ["gearbox", {}]]],
+  motor: ["Motor and gearbox", ["Motor", ["motor", { view: "face" }], ["motor", { view: "side" }]], ["Gearbox", ["gearbox", { w: 2, h: 2 }], ["gearbox", {}]], ["Bevel gearbox", ["bevel", { view: "face" }], ["bevel", { view: "side" }]]],
   gear: ["Gear", ["Gear", ["gear", {}], ["gearSide", {}]]],
   belt: ["Belt and pulley", ["Belt with 2 pulleys", ["belt", {}], ["beltSide", {}]], ["Pulley only", ["pulley", {}], ["pulleySide", {}]]],
   chain: ["Chain and sprocket", ["Chain with 2 sprockets", ["chain", {}], ["chainSide", {}]], ["Sprocket only", ["sprocket", {}], ["sprocketSide", {}]]],
@@ -357,6 +370,7 @@ function sizeOf(it) {
   switch (it.t) {
     case "motor": { const m = MOTORS[it.model]; return it.view === "face" ? { d: m.d } : { w: m.len, h: m.d }; }
     case "gearbox": return { w: it.w, h: it.h };
+    case "bevel": { const b = bevelSize(it); return it.view === "face" ? { w: b.l, h: b.h } : it.view === "side" ? { w: b.l, h: b.w } : { w: b.w, h: b.h }; }
     case "mech": { const m = MECHS[it.mech]; return { w: it.w, h: it.w * m[7] / m[6] }; }
     case "gear": return { d: (it.n + 2) / it.dp };
     case "pulley": return { d: pitchDia.belt(it.n, it.pitch) - BELTS[it.pitch].cut };
@@ -563,9 +577,13 @@ function ports(it) {
   if (stretchy(it)) return it.pts;
   if (it.pts || it.t === "pivot" || it.t === "rect" || it.t === "note" || it.t === "mech") return [];
   if (it.t === "tubeEnd" || radius(it)) return [[it.x, it.y]];
+  if (it.t === "bevel") { // where the input goes in and the output comes out
+    const [w, h] = halfBox(it); return ({ face: [[0, 0], [-w, 0]], side: [[-w, 0], [0, -h], [0, h]], input: [[0, 0], [-w, 0], [w, 0]] })[it.view].map((p) => world(it, p));
+  }
   const w = halfBox(it)[0]; return [world(it, [-w, 0]), world(it, [w, 0])];
 }
-const portName = (it, i) => it.tag + (ports(it).length > 1 ? ` end ${i + 1}` : " center");
+const BEVEL_PORT = { face: [" output", " input"], side: [" input", " output side 1", " output side 2"], input: [" input", " output side 1", " output side 2"] };
+const portName = (it, i) => it.tag + (it.t === "bevel" ? BEVEL_PORT[it.view][i] : ports(it).length > 1 ? ` end ${i + 1}` : " center");
 const jointsOf = (id) => S.joints.filter((j) => j.k !== "dim" && (j.a === id || j.b === id));
 const far = (j, id) => (j.a === id ? { id: j.b, port: j.bp, mine: j.ap } : { id: j.a, port: j.ap, mine: j.bp });
 function assembly(ids, swing = true) { // everything connected to these items, however indirectly
@@ -927,6 +945,7 @@ function drawItem(c, it) {
     } else {
       const w = s.w * k, h = s.h * k;
       c.beginPath(); c.rect(-w / 2, -h / 2, w, h); line(); c.setLineDash([]); c.lineWidth = lw / 2;
+      if (it.t === "bevel") drawBevel(c, it, w, h, k, u, lw, col);
       if (it.t === "motor") { c.beginPath(); c.rect(w / 2, -.16 * k, .8 * k, .32 * k); c.fill(); c.stroke(); }
       if (T.side || it.t === "roller" || it.t === "shaft") { c.setLineDash([12 * u, 4 * u, 3 * u, 4 * u]); c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(w / 2, 0); c.stroke(); }
       if (it.t === "tube") { const e = Math.min(.125 * k, h / 4); c.beginPath(); for (const y of [-h / 2 + e, h / 2 - e]) { c.moveTo(-w / 2, y); c.lineTo(w / 2, y); } c.stroke(); }
@@ -939,6 +958,19 @@ function drawItem(c, it) {
   if (it.act === "remove" && T.kind !== "shape") {
     const b = bounds(it); c.save(); c.lineCap = "round"; c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(b[2], b[3]); c.moveTo(b[2], b[1]); c.lineTo(b[0], b[3]); halo(c, RED, 3 * u); c.restore();
   }
+}
+function drawBevel(c, it, w, h, k, u, lw, col) { // the two gears inside, a hex at a shaft seen end on, and the shaft center lines
+  const q = Math.min(w, h), R = q * .36, t = q * .15, hex = Math.min(.5 * k, q * .3), dash = [12 * u, 4 * u, 3 * u, 4 * u];
+  const cone = (x, y, a, r) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -r); c.lineTo(t, -r + t); c.lineTo(t, r - t); c.lineTo(0, r); c.closePath(); c.fill(); c.stroke(); c.restore(); }; // back at 0, narrowing along a
+  const line = (...p) => { c.setLineDash(dash); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.stroke(); c.setLineDash([]); };
+  const end = () => { circ(c, 0, 0, R); c.stroke(); circ(c, 0, 0, R - t); c.stroke(); hexPath(c, hex); c.save(); c.fillStyle = "#fff"; c.fill(); c.restore(); c.stroke(); };
+  c.save(); c.strokeStyle = col;
+  if (it.view === "input") { line(-w / 2, 0, w / 2, 0); cone(-R, 0, 0, R); end(); }
+  else {
+    cone(-R, 0, 0, R); if (it.view === "side") { cone(0, R, -Math.PI / 2, R); line(0, -h / 2, 0, h / 2); } else end();
+    line(-w / 2, 0, it.view === "side" ? 0 : -R, 0); c.fillStyle = col; const a = Math.min(7 * u, q / 6); c.beginPath(); c.moveTo(-w / 2 + a, 0); c.lineTo(-w / 2, -a * .7); c.lineTo(-w / 2, a * .7); c.closePath(); c.fill(); // points in at the input
+  }
+  c.restore();
 }
 // Library pictures, with their plain background made see-through. null until loaded.
 const mechPics = new Map();
@@ -981,7 +1013,7 @@ function shortLabel(it) {
   const T = it.t, pre = it.tag + " " + (it.act === "remove" ? "REMOVE " : it.act === "keep" ? "EXISTING " : "");
   if (it.name) return pre + it.name.toUpperCase();
   const s = {
-    motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => "GEARBOX", gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
+    motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => "GEARBOX", bevel: () => it.model === "other" ? "BEVEL GEARBOX" : "BEVEL " + BEVELS[it.model].name.toUpperCase(), gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
     chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
     shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, ball: () => "GAME PIECE", mech: () => MECHS[it.mech][1],
     gearSide: () => `GEAR ${it.n}T`, beltSide: () => "BELT " + BELTS[it.pitch].name, pulleySide: () => `PULLEY ${it.n}T`, chainSide: () => "CHAIN " + CHAINS[it.pitch].name, sprocketSide: () => `SPROCKET ${it.n}T`, wheelSide: () => `WHEEL ${f3(it.d)} in`, bearingSide: () => "BEARING",
@@ -1105,6 +1137,7 @@ function describe(it, full) {
   let d;
   switch (it.t) {
     case "motor": d = `${MOTORS[it.model].name} motor, ${it.view === "face" ? `front view, ${f3(s.d)} in dia` : `side view, ${f3(s.w)} in long x ${f3(s.h)} in dia, shaft end pointing ${deg} deg`}, center at ${at(c)}`; break;
+    case "bevel": { const b = bevelSize(it), m = BEVELS[it.model]; d = `Right-angle bevel gearbox${it.model === "other" ? "" : ", " + m.name}, ${f3(b.l)} in along the input x ${f3(b.h)} in x ${f3(b.w)} in along the output${m.inp ? `, input ${m.inp}, output ${m.out}` : ""}, seen with ${{ face: "the output end on", side: "both shafts from the side", input: "the input end on" }[it.view]}, center at ${at(c)}${turn(360)}`; break; }
     case "gearbox": d = `Gearbox ${f3(it.w)} x ${f3(it.h)} in, center at ${at(c)}${turn(180)}`; break;
     case "mech": { const m = MECHS[it.mech]; d = `Reference picture of a mechanism: ${m[1]} (${m[2]}), seen at an angle, about ${f3(it.w)} in wide, center at ${at(c)}`; break; }
     case "gear": d = `Gear, ${it.n} teeth, ${it.dp} DP, center at ${at(c)}.${dp()}`; break;
@@ -1236,8 +1269,8 @@ function panels() {
         if (ends[0] && ends[1] && ends[0].b !== ends[1].b) P.append(optionField(["mv", "Part that moves", Object.fromEntries([1, 0].map((i) => { const o = byId(ends[i].b); return [i, `${o.tag} ${kindOf(o).name}`]; }))], one.mv ?? 1, (v) => set("mv", +v), panels));
         P.append(el("p", { className: "hint", textContent: "Type a distance to move the part. Drag the line sideways to get it out of the way." }));
       } else P.append(el("p", { className: "hint", textContent: "Set the scale first, then you can type a distance." }));
-    } else if (one) for (const [k, label, type, , lo, hi] of TYPES[one.t].fields) {
-      P.append(optionField([k, label, S.tri && k === "view" ? { face: "Face on", side: "Edge on" } : type, , lo, hi], one[k], (v) => set(k, v), panels));
+    } else if (one) for (const [k, label, type, , lo, hi] of fieldsOf(one)) {
+      P.append(optionField([k, label, S.tri && k === "view" && one.t !== "bevel" ? { face: "Face on", side: "Edge on" } : type, , lo, hi], one[k], (v) => set(k, v), panels));
     }
     if (one && S.tri && TH[one.t] && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
     if (one && one.stops && one.stops.length) { const d = el("div", { className: "row" }, ...one.stops.map(([n, a]) => { const b = el("button", { textContent: n, onclick: () => set("ang", a) }); b.setAttribute("aria-pressed", Math.abs(one.ang - a) < .5); return b; })); d.style.marginBottom = "8px"; P.append(d); }
@@ -1484,7 +1517,7 @@ function partMenu() {
   $("viewPick").hidden = menuPart === "mech"; // a library picture has one view
   // The view button already picks a motor's view, so it isn't repeated as an option.
   const choices = Object.fromEntries(MENU[menuPart].slice(1).map((c, i) => [i, choiceName(c, menuSide)])), many = MENU[menuPart].length > 2;
-  $("partOpts").replaceChildren(...(many ? [optionField(["choice", menuPart === "mech" ? "Type" : "Which one", choices], menuChoice[menuPart] || 0, (v) => { menuChoice[menuPart] = +v; partMenu(); }, partMenu)] : []), ...TYPES[t].fields.filter((f) => f[0] !== "view" && !(f[0] === "w" && rigOf(t, opts))).map((f) => optionField(f[0] === "mech" ? [f[0], f[1], mechNames(MECHS[opts.mech][0])] : f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; if (f[0] === "mech") opts.w = mechWide(v); partMenu(); }, partMenu)));
+  $("partOpts").replaceChildren(...(many ? [optionField(["choice", menuPart === "mech" ? "Type" : "Which one", choices], menuChoice[menuPart] || 0, (v) => { menuChoice[menuPart] = +v; partMenu(); }, partMenu)] : []), ...fieldsOf({ model: TYPES[t].fields[0][3], ...opts, t }).filter((f) => f[0] !== "view" && !(f[0] === "w" && rigOf(t, opts))).map((f) => optionField(f[0] === "mech" ? [f[0], f[1], mechNames(MECHS[opts.mech][0])] : f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; if (f[0] === "mech") opts.w = mechWide(v); partMenu(); }, partMenu)));
   if (t === "mech" && RIGS[opts.mech]) $("partOpts").append(optionField(["rig", "Add it as", { yes: "Parts that move", no: "One picture" }], opts.rig || "yes", (v) => { opts.rig = v; partMenu(); }, partMenu), ...(rigOf(t, opts) ? [optionField(["face", "Front of the robot", { l: "To the left", r: "To the right" }], opts.face || "l", (v) => { opts.face = v; partMenu(); }, partMenu)] : []));
   if (t === "mech") $("partOpts").append(el("p", { className: "hint", textContent: "★ comes with parts that move." }));
   tile.replaceChildren(thumb(t, opts), "Drag onto the picture");
@@ -1566,6 +1599,13 @@ function proj(it, v) {
   switch (it.t) { // seen face on in its own view, so its axis runs into the sheet
     case "ball": return as("ball");
     case "gearbox": return box(thick(it));
+    case "bevel": {
+      const z = bevelSize(it), [i, o, n] = { face: [0, 2, 1], side: [0, 1, 2], input: [2, 0, 1] }[it.view]; // input, output and other axis: along, across or into its own view
+      if (!(across || down)) return box({ face: z.w, side: z.h, input: z.l }[it.view]);
+      const ax = [H[across ? 0 : 1], H[across ? 1 : 0], deep], run = i === 2 ? -{ front: -1, top: -1, side: S.tri.left ? -1 : 1 }[h] : Math.sign(across ? Math.cos(a) : Math.sin(a)) * A[ax[0]][1]; // which way the input runs in
+      if (ax[i] === V[2]) return as("bevel", { view: "input", rot: ax[o] === V[0] ? 0 : 90 });
+      return as("bevel", { view: ax[n] === V[2] ? "side" : "face", rot: (ax[i] === V[0] ? 0 : 90) + (run * B[ax[i]][1] < 0 ? 180 : 0) });
+    }
     case "gear": case "pulley": case "sprocket": return as(it.t + "Side", { rot: along });
     case "wheel": case "bearing": return as(it.t + "Side", { rot: along, w: thick(it) });
     case "shaftEnd": return as("shaft", { rot: along, len: thick(it) });
@@ -1591,7 +1631,7 @@ function depthSpan(it) { // [near, far] along the axis its own view can't show
 }
 
 // Moving through depth: a belt keeps its pulleys and meshed gears stay in line, but parts sharing a shaft can sit side by side.
-const axial = (it) => !!TYPES[it.t].link || it.t === "tubeEnd" || !!sizeOf(it)?.d;
+const axial = (it) => it.t === "bevel" || !!TYPES[it.t].link || it.t === "tubeEnd" || !!sizeOf(it)?.d;
 function mates(id) { // items that must stay at the same depth
   const it = byId(id), out = new Set(jointsOf(id).filter((j) => j.k === "mesh").map((j) => far(j, id).id));
   const drives = (a, b) => (a.t === "belt" && b.t === "pulley") || (a.t === "chain" && b.t === "sprocket");
