@@ -102,6 +102,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   <button id="open">Open file…</button>
   <input type="file" id="docFile" accept=".json,application/json" hidden>
   <span class="gap"></span>
+  <button id="textBtn" title="Hide or show all the text on the drawing (H key)">Hide text</button>
   <button id="copyText" title="Every item with its size and position in inches">Copy details as text</button>
   <button id="download">Download picture</button>
   <button id="copyPic" class="go">Copy picture</button>
@@ -678,6 +679,7 @@ let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
 let undoStack = [], redoStack = [], started = false;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
+let noText = false; // the Hide text button
 let bigger = 1; // a copied picture of something very large gets larger labels, so they stay readable
 const U = () => Math.max(S.W, S.H) / 1400 * bigger; // annotation size unit
 
@@ -806,7 +808,7 @@ function inPoly(p, P) {
 }
 // inside=false ignores the interior of drawn shapes, so parts under a big outline can still be picked.
 function hits(it, p, tol, inside) {
-  if (it.t === "note") { const b = bounds(it); return p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]; }
+  if (it.t === "note") { const b = bounds(it); return !noText && p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]; }
   if (TYPES[it.t].link) { const r = linkRadii(it), s = segDist(p, ...it.pts); return s.d < r[0] + (r[1] - r[0]) * s.t + tol; }
   if (it.t === "dim") return segDist(p, ...dimLine(it)).d < tol;
   if (it.t === "cyl") return segDist(p, ...it.pts).d < CYLS[it.sort].d * S.ppi / 2 + tol;
@@ -1227,6 +1229,7 @@ function drawItem(c, it) {
     for (const p of [a, b]) { c.moveTo(p[0] - dx, p[1] - dy); c.lineTo(p[0] + dx, p[1] + dy); }
     halo(c, col, 2 * u); c.fillStyle = col; arrowHead(c, a, b, 10 * u); arrowHead(c, b, a, 10 * u);
   } else if (it.t === "note") {
+    if (noText) return c.restore();
     const b = noteBox(it);
     c.fillStyle = "#fffbe0"; c.strokeStyle = col; c.lineWidth = 1.5 * u; c.beginPath(); c.roundRect(it.x, it.y, b.w, b.h, 4 * u); c.fill(); c.stroke();
     c.fillStyle = "#111"; c.font = `600 ${b.px}px system-ui, sans-serif`; c.textBaseline = "top";
@@ -1346,7 +1349,7 @@ function shortLabel(it) {
   return (pre + (s ? s() : it.act === "add" ? "NEW SHAPE" : it.act === "remove" ? "THIS" : "SHAPE")).trim();
 }
 function drawLabel(c, it, used, src = it) {
-  if (it.t === "note") return;
+  if (it.t === "note" || noText) return;
   const u = U(), text = it.g ? it.tag : shortLabel(src), px = 13 * u, dl = it.t === "dim" && dimLine(it), b = dl ? [Math.min(dl[0][0], dl[1][0]), Math.min(dl[0][1], dl[1][1]), Math.max(dl[0][0], dl[1][0]), Math.max(dl[0][1], dl[1][1])] : bounds(it);
   c.font = `700 ${px}px system-ui, sans-serif`; c.textBaseline = "middle";
   const w = c.measureText(text).width + px, h = px * 1.5;
@@ -1536,13 +1539,13 @@ function pictureOf(b) {
     for (const word of text.replace(/\n/g, " / ").split(" ")) { if (cur && measure.measureText(cur + " " + word).width > W - 2 * pad) { lines.push([cur, wt]); cur = "      " + word; } else cur = cur ? cur + " " + word : word; }
     lines.push([cur, wt]);
   };
-  wrap(intro(S.ppi * k), 700); wrap(actText); const keyAt = lines.length;
+  wrap(intro(S.ppi * k), 700); if (!noText) wrap(actText); const keyAt = lines.length;
   measure.font = font(600);
   const keys = []; let kx = pad, row = 0;
-  for (const q of usedKinds()) { const kw = measure.measureText(q.name).width + px * 3; if (kx + kw > W && kx > pad) { kx = pad; row++; } keys.push([q, kx, row]); kx += kw; }
+  for (const q of noText ? [] : usedKinds()) { const kw = measure.measureText(q.name).width + px * 3; if (kx + kw > W && kx > pad) { kx = pad; row++; } keys.push([q, kx, row]); kx += kw; }
   const keyH = keys.length ? (row + 1) * lh + pad / 2 : 0;
-  S.items.forEach((i) => wrap(describe(i, false)));
-  if (connectionLines().length) { wrap("Connections (white circle with a black dot = connected here)", 700); connectionLines().forEach((l) => wrap(l)); }
+  if (!noText) S.items.forEach((i) => wrap(describe(i, false)));
+  if (!noText && connectionLines().length) { wrap("Connections (white circle with a black dot = connected here)", 700); connectionLines().forEach((l) => wrap(l)); }
   const top = Math.round(h * k), out = document.createElement("canvas");
   out.width = W; out.height = top + pad * 2 + lines.length * lh + keyH;
   const c = out.getContext("2d");
@@ -1641,7 +1644,7 @@ function panels() {
   if (!S.items.length) $("list").append(el("li", { className: "hint", textContent: "Nothing yet." }));
 }
 function changed() { if (S.tri && !drag && tool !== "lineup") roomFor(); followDims(); panels(); redraw(); autosave(); }
-function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
+function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; if (noText && (t === "note" || t === "dim")) hideText(false); draft = scaleLine = null; if (t !== "select") sel.clear(); $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
 function remove() { if (!sel.size) return; mark(); S.items = S.items.filter((i) => !sel.has(i.id)); S.joints = S.joints.filter((j) => !sel.has(j.a) && !sel.has(j.b)); sel.clear(); changed(); }
 function shift(it, dx, dy) { if (it.pts) it.pts = it.pts.map((p) => [p[0] + dx, p[1] + dy]); else { it.x += dx; it.y += dy; } }
 function duplicate() {
@@ -2180,6 +2183,8 @@ $("wBlank").onclick = () => { begin(); changed(); };
 $("clear").onclick = () => { if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); toast("New drawing. Undo brings the old drawing back."); };
 $("undo").onclick = () => travel(undoStack, redoStack); $("redo").onclick = () => travel(redoStack, undoStack);
 $("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zHome").onclick = fit;
+function hideText(on) { noText = on; $("textBtn").textContent = on ? "Show text" : "Hide text"; $("textBtn").setAttribute("aria-pressed", on); redraw(); }
+$("textBtn").onclick = () => hideText(!noText);
 $("bannerScale").onclick = () => setTool("scale");
 $("scaleForm").onsubmit = (e) => {
   e.preventDefault(); const v = parseLen($("scaleLen").value);
@@ -2200,7 +2205,7 @@ async function copyImage() {
 }
 let shownUrl = null;
 $("copyPic").onclick = async () => {
-  try { await copyImage(); toast(S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
+  try { await copyImage(); toast(noText ? "Picture copied without the text. Press Show text first if you want it in the picture." : S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
   catch (e) { // never save a file nobody asked for: show the picture so it can be copied by hand
     try {
       const b = await toBlob(); if (shownUrl) URL.revokeObjectURL(shownUrl); shownUrl = URL.createObjectURL(b);
@@ -2227,6 +2232,7 @@ function onKey(e) {
   else if (ctrl && k === "y") { e.preventDefault(); travel(redoStack, undoStack); }
   else if (ctrl && k === "d") { e.preventDefault(); duplicate(); }
   else if (ctrl) return;
+  else if (k === "h") hideText(!noText);
   else if (k === "home") { e.preventDefault(); fit(); }
   else if (k === "delete" || k === "backspace") { e.preventDefault(); remove(); }
   else if (k === "escape") { draft = null; setTool("select"); sel.clear(); panels(); }
