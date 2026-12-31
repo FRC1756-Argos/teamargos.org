@@ -66,8 +66,14 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .pic { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 1px; font-size: 11.5px; line-height: 1.15; font-weight: 600; }
 .pic svg, .ico svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #marks { grid-template-columns: 1fr 1.3fr 1fr 1fr; }
-#act .pic { font-size: 11px; white-space: nowrap; }
-#act .pic svg { height: 20px; }
+/* A small one-line switch */
+.slim { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 6px; }
+.slim .pic { flex: 1 1 auto; flex-direction: row; justify-content: center; gap: 4px; padding: 3px 5px; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.slim .pic + .pic { border-left: 1px solid var(--line); }
+.slim .pic svg { width: 15px; height: 15px; }
+.slim .pic:hover { color: var(--ink); }
+.slim .pic[aria-pressed="true"] { background: #ffc80030; color: var(--ink); }
+#parts > #act { flex: none; margin: 8px 10px 6px; padding: 0; }
 .ico { display: inline-flex; align-items: center; gap: 6px; }
 .ico svg { width: 18px; height: 18px; }
 #scaleRow { gap: 4px; }
@@ -76,8 +82,10 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .seg button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .seg button:last-child { border-radius: 0 var(--radius) var(--radius) 0; border-left: 0; }
 #libTabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0 !important; margin-top: 2px; }
-#libTabs button { border: 0; border-radius: 0; padding-block: 5px; }
-#lib { flex: 1 0 220px; overflow-y: auto; padding-bottom: 10px !important; }
+#libTabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding-block: 5px 3px; background: none; color: var(--muted); font-size: 12px; }
+#libTabs button:hover { color: var(--ink); }
+#libTabs button[aria-pressed="true"] { border-bottom-color: var(--brand); color: var(--ink); background: var(--panel); }
+#lib { flex: 1 0 220px; overflow-y: auto; scrollbar-width: thin; padding: 0 10px 10px !important; }
 .part { display: flex; flex-direction: column; align-items: stretch; padding: 3px 3px 5px; font-size: 11.5px; line-height: 1.2; touch-action: pan-y; cursor: grab; user-select: none; }
 .part canvas, .part img, .part .shot { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; margin-bottom: 4px; background: #fff; border-radius: 4px; pointer-events: none; }
 .part .shot { background: #f4f5f2; }
@@ -152,10 +160,9 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
     <h2 id="toolLbl">Draw</h2>
     <div class="pics" id="tools" style="--n:5" role="group" aria-labelledby="toolLbl"></div>
     <div class="pics" id="marks" role="group" aria-label="Mark up"></div>
-    <h2 id="actLbl">What you add is</h2>
-    <div class="pics" id="act" role="group" aria-labelledby="actLbl"></div>
   </div>
   <div id="libTabs" role="group" aria-label="What to add"></div>
+  <div class="slim" id="act" role="group" aria-label="What you add is"></div>
   <div id="lib"></div>
 </aside>
 
@@ -2037,17 +2044,18 @@ function mechThumb([, , , , x, y, w, h], k) { // the part of the library picture
 function partMenu() { // fills the lower left panel with pictures of what can be added
   for (const b of $("libTabs").children) b.setAttribute("aria-pressed", b.dataset.lib === libTab);
   const L = $("lib"), pics = (n, ...kids) => { const d = el("div", { className: "pics" }, ...kids); d.style.setProperty("--n", n); return d; };
+  const slim = (...kids) => el("div", { className: "slim" }, ...kids);
   const tile = (key, name, pic, small) => { const b = el("button", { className: "part" }, pic, el("span", { textContent: name }), ...(small ? [el("small", { textContent: small })] : [])); b.dataset.part = key; return b; };
   const pick = (i, text, title, on, onclick) => { const b = picBtn(i, text, title, onclick); b.setAttribute("aria-pressed", on); return b; };
   if (libTab === "parts") {
-    const views = pics(2, ...["Front view", "Side view"].map((n, i) => pick(["face", "side"][i], S.tri ? ["Face on", "Edge on"][i] : n, "", i === menuSide, () => { menuSide = i; partMenu(); }))); views.id = "viewPick";
+    const views = slim(...["Front view", "Side view"].map((n, i) => pick(["face", "side"][i], S.tri ? ["Face on", "Edge on"][i] : n, "", i === menuSide, () => { menuSide = i; partMenu(); }))); views.id = "viewPick";
     L.replaceChildren(views, pics(3, ...Object.entries(MENU).flatMap(([k, m]) => m.slice(1).map((c, i) => {
       const [t, opts] = c[1 + menuSide], b = tile(`${k}:${i}`, c[0], thumb(t, opts)); b.title = "Drag it onto your drawing"; dragOut(b, t, opts); return b;
     }))));
   } else if (libTab === "mech") {
     const types = [...new Set(Object.values(MECHS).map((m) => m[0]))]; if (!types.includes(mechType)) mechType = types[0];
     const chips = el("div", { className: "chips", id: "mechTypes" }, ...types.map((n) => { const b = el("button", { textContent: n, onclick: () => { mechType = n; partMenu(); L.scrollTop = 0; } }); b.setAttribute("aria-pressed", n === mechType); return b; }));
-    const how = pics(3, ...[["left", "Faces left", "The front of the robot is on the left", "l"], ["right", "Faces right", "The front of the robot is on the right", "r"], ["shots", "Flat picture", "Adds the picture itself, with no moving parts", "no"]].map(([i, n, tip, v]) => pick(i, n, tip, v === mechHow, () => { mechHow = v; partMenu(); }))); how.id = "mechHow";
+    const how = slim(...[["left", "Left", "The front of the robot is on the left", "l"], ["right", "Right", "The front of the robot is on the right", "r"], ["shots", "Picture", "Adds the picture itself, with no moving parts", "no"]].map(([i, n, tip, v]) => pick(i, n, tip, v === mechHow, () => { mechHow = v; partMenu(); }))); how.id = "mechHow";
     L.replaceChildren(chips, how, pics(2, ...Object.entries(MECHS).filter(([, m]) => m[0] === mechType).map(([k, m]) => {
       const R = RIGS[k], opts = { mech: k, w: mechWide(k), ...(mechHow === "no" ? { rig: "no" } : R && R.seen !== "front" ? { face: mechHow } : {}) };
       const im = mechThumb(m, k); im.firstChild.onerror = () => { if (R) im.replaceWith(thumb("mech", { ...opts, rig: "yes" })); };
@@ -2060,7 +2068,7 @@ function partMenu() { // fills the lower left panel with pictures of what can be
   }
 }
 [["parts", "parts", "Parts"], ["mech", "mech", "Mechanisms"], ["shots", "pics", "Pictures"]].forEach(([i, k, n]) => { const b = picBtn(i, n, "", () => { libTab = k; partMenu(); $("lib").scrollTop = 0; }); b.dataset.lib = k; $("libTabs").append(b); });
-Object.entries(ACT).forEach(([k, n]) => { const b = picBtn(k, n, "", () => { actNow = k; panels(); }); b.dataset.act = k; $("act").append(b); });
+Object.entries(ACT).forEach(([k, n]) => { const b = picBtn(k, n.replace(" this", ""), `What you add or draw next is marked: ${n}`, () => { actNow = k; panels(); }); b.dataset.act = k; $("act").append(b); });
 function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
   const fresh = (p) => { // puts it on the sheet and returns the ids
     if (rigOf(t, opts)) return addRig(opts.mech, p, opts.face === "r");
