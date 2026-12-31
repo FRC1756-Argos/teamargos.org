@@ -73,7 +73,6 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .slim .pic svg { width: 15px; height: 15px; }
 .slim .pic:hover { color: var(--ink); }
 .slim .pic[aria-pressed="true"] { background: #ffc80030; color: var(--ink); }
-#parts > #act { flex: none; margin: 8px 10px 6px; padding: 0; }
 .ico { display: inline-flex; align-items: center; gap: 6px; }
 .ico svg { width: 18px; height: 18px; }
 #scaleRow { gap: 4px; }
@@ -85,7 +84,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 #libTabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding-block: 5px 3px; background: none; color: var(--muted); font-size: 12px; }
 #libTabs button:hover { color: var(--ink); }
 #libTabs button[aria-pressed="true"] { border-bottom-color: var(--brand); color: var(--ink); background: var(--panel); }
-#lib { flex: 1 0 220px; overflow-y: auto; scrollbar-width: thin; padding: 0 10px 10px !important; }
+#lib { flex: 1 0 220px; overflow-y: auto; scrollbar-width: thin; padding: 8px 10px 10px !important; }
 .part { display: flex; flex-direction: column; align-items: stretch; padding: 3px 3px 5px; font-size: 11.5px; line-height: 1.2; touch-action: pan-y; cursor: grab; user-select: none; }
 .part canvas, .part img, .part .shot { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; margin-bottom: 4px; background: #fff; border-radius: 4px; pointer-events: none; }
 .part .shot { background: #f4f5f2; }
@@ -162,7 +161,6 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
     <div class="pics" id="marks" role="group" aria-label="Mark up"></div>
   </div>
   <div id="libTabs" role="group" aria-label="What to add"></div>
-  <div class="slim" id="act" role="group" aria-label="What you add is"></div>
   <div id="lib"></div>
 </aside>
 
@@ -1704,7 +1702,6 @@ function scaleHint() {
 function panels() {
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   for (const b of document.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === tool && (tool !== "select" || !!+b.dataset.solo === solo));
-  for (const b of $("act").children) b.setAttribute("aria-pressed", b.dataset.act === actNow);
   $("welcome").hidden = started || opening; $("banner").hidden = !started || !needScale().length || tool === "scale";
   $("banner").firstElementChild.textContent = S.tri && needScale().length ? `Set the scale of the ${needScale().map((v) => VIEW_NAME[v].toLowerCase()).join(" and ")} picture so it matches the parts.` : "Parts are not true size yet. Set the scale from something you know the size of.";
   triPanel();
@@ -1715,14 +1712,14 @@ function panels() {
   sb.hidden = !(S.img || (S.tri && Object.keys(S.tri.pics).length)) || !!scaleLine; setText(sb, !needScale().length ? "Set scale again" : "Set scale"); sb.className = needScale().length ? "ico go" : "ico";
 
   const P = $("props"), its = selected(); P.replaceChildren();
-  if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || ({ lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale") }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size, or drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
+  if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || ({ lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale") }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size. Right-click it to switch its view or mark it as already there or to be removed. Drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
       mark(); its.forEach((i) => { i[k] = v; if (k === "mech") i.w = mechWide(v); });
       if (k === "dp") its.forEach((i) => meshed(i).forEach((g) => (g.dp = v))); // gears that run together have the same pitch
       if (one) keepSize(one, k, v);
-      if (one && one.t !== "pivot" && one.t !== "dim" && k !== "act" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
+      if (one && one.t !== "pivot" && one.t !== "dim" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
       if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); }
       changed();
     };
@@ -1748,7 +1745,6 @@ function panels() {
     if (one && one.t === "mech") P.append(el("p", { className: "hint", textContent: "This is one picture taken at an angle, so its size is a guide. Drag a corner to resize it. To make parts move with it, select them together and press Connect together." }));
     if (one && S.tri) P.append(el("p", { className: "hint", textContent: depthSpan(one) ? "Drag it in any view and the other views follow. Turn or stretch it in the " + VIEW_NAME[home(one)].toLowerCase() + " view." : "This shows in the " + VIEW_NAME[home(one)].toLowerCase() + " view only." }));
     if (one && S.scaled && one.t !== "pivot" && !(one.t === "dim" && movable(one))) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
-    if (its.some(canAct)) { const d = el("div", { className: "pics" }, ...Object.entries(ACT).map(([k, n]) => { const b = picBtn(k, n, "", () => set("act", k)); b.setAttribute("aria-pressed", its.every((i) => i.act === k)); return b; })); d.setAttribute("role", "group"); d.setAttribute("aria-label", "What to do with it"); P.append(d); }
     if (one) { const ta = el("textarea", { id: "noteIn", rows: 3, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }); P.append(field(one.t === "note" ? "Text" : "Note", ta)); }
     if (one) {
       const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
@@ -1865,7 +1861,7 @@ cv.addEventListener("pointerdown", (e) => {
   if (e.button === 1 || (e.button === 0 && space)) { e.preventDefault(); drag = { mode: "pan", sx: e.clientX - view.x, sy: e.clientY - view.y }; cv.setPointerCapture(e.pointerId); return; }
   if (e.button !== 0 || !started) return;
   cv.setPointerCapture(e.pointerId);
-  const act = actNow, v = S.tri ? paneAt(p) : null; if (v && activeV !== v && tool === "select") { activeV = v; triPanel(); } // scaling one view should not steal the next paste
+  const act = "add", v = S.tri ? paneAt(p) : null; if (v && activeV !== v && tool === "select") { activeV = v; triPanel(); } // scaling one view should not steal the next paste
   if (tool === "lineup") return lineUp(p, v);
   if (tool === "movepic") { if (S.tri.pics[v]) drag = { mode: "pics", v, start: p, before: snap(), from: S.tri }; else toast(`The ${v} view has no picture yet.`); return; }
   drag = { mode: "draw", start: p, at: p, v };
@@ -2010,7 +2006,7 @@ cv.addEventListener("contextmenu", (e) => {
 
 // ---------- Palette ----------
 function newPart(t, p, opts = {}) {
-  const it = make(t, { act: actNow, ...opts });
+  const it = make(t, opts);
   if (TYPES[t].link || t === "cyl") { const h = (t === "cyl" ? 4 : 3) * S.ppi; it.pts = [[p[0] - h, p[1]], [p[0] + h, p[1]]]; } else Object.assign(it, { x: p[0], y: p[1], rot: 0 });
   if (S.tri) toView(it, paneAt(p));
   return it;
@@ -2021,7 +2017,6 @@ function addPart(t, p, { mate, ...opts }) { // puts a part from the menu on the 
   const w = meshDist(it, two), a = side ? "y" : "x"; it[a] -= w / 2; two[a] += w / 2; meshTurn(it, two); return [it, two];
 }
 let libTab = "parts", menuSide = 0, mechType = null, mechHow = "l"; // menuSide: 0 front view, 1 side view; mechHow: l or r is which way it faces, no is a flat picture
-let actNow = "add"; // what new items are: a key of ACT
 const cameFrom = new Map(); // id of a part -> the starting options of the picture it was dragged from
 // Sizes changed on a part are also used for the next one dragged from the same picture.
 function keepSize(it, k, v) { const q = cameFrom.get(it.id); if (q && q.t === it.t && k !== "view" && k !== "sort" && TYPES[it.t].fields.some((f) => f[0] === k)) { q.opts[q.mate && k === "n" ? "mate" : k] = v; partMenu(); } }
@@ -2068,7 +2063,6 @@ function partMenu() { // fills the lower left panel with pictures of what can be
   }
 }
 [["parts", "parts", "Parts"], ["mech", "mech", "Mechanisms"], ["shots", "pics", "Pictures"]].forEach(([i, k, n]) => { const b = picBtn(i, n, "", () => { libTab = k; partMenu(); $("lib").scrollTop = 0; }); b.dataset.lib = k; $("libTabs").append(b); });
-Object.entries(ACT).forEach(([k, n]) => { const b = picBtn(k, n.replace(" this", ""), `What you add or draw next is marked: ${n}`, () => { actNow = k; panels(); }); b.dataset.act = k; $("act").append(b); });
 function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
   const fresh = (p) => { // puts it on the sheet and returns the ids
     if (rigOf(t, opts)) return addRig(opts.mech, p, opts.face === "r");
