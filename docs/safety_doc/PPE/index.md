@@ -13,7 +13,7 @@ import SafetyKitLocation from './Safety_Kit_location.png';
 
 Personal Protective Equipment (PPE) is your last line of defense against injuries. Proper PPE must be worn at all times when working in the shop or around active machinery.
 
-:::danger Required
+:::danger[Required]
 PPE is **not optional**. Failure to wear required PPE will result in immediate removal from the work area.
 :::
 
@@ -84,7 +84,7 @@ This road case travels with the team and will be located at:
 
 <img src={FirstAidKit} width="400"/>
 
-:::warning Need First Aid?
+:::warning[Need First Aid?]
 **Notify a mentor for assistance** if you need access to the safety kit or first aid supplies.
 :::
 

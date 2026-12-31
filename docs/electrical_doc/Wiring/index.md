@@ -9,7 +9,7 @@ import CANWiringExample from './Wiring _Overview/CAN_Wiring_Example.png'
 
 ## Overview
 
-:::danger IMPORTANT DISCLAIMER
+:::danger[IMPORTANT DISCLAIMER]
 **Always refer to the official FRC Game Manual for complete and current wiring requirements before wiring your robot.** This webpage is for reference only and does not replace the official rules and requirements found in the game manual. Robot wiring must comply with all current FRC rules to pass inspection.
 :::
 
@@ -44,7 +44,7 @@ The CAN (Controller Area Network) bus allows smart devices to communicate with t
 
 <img src={CANTwistedPair} width="400"/>
 
-:::note IMPORTANT
+:::note[IMPORTANT]
 
 - Keep CAN wires twisted together to reduce interference.
 - Always terminate both ends of the CAN bus with 120Ω resistors.
