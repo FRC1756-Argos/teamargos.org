@@ -2368,7 +2368,7 @@ function panels() {
 
   const P = $("props"), its = selected(); P.replaceChildren();
   if (!its.length && tool !== "select") P.append(el("h2", { textContent: TOOLS.find((t) => t[0] === tool)?.[1] || { lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale" }), el("p", { className: "hint", textContent: TOOL_HELP[tool] }));
-  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it and everything connected to it."], ["one", "Double-click a part to move just that one."], ["mouse", "Right-click a part to change its view, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["copy", "When you are done, press Copy picture. A screenshot leaves out the sizes."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }), el("button", { className: S.items.length ? "wide" : "go wide", id: "guideBtn", textContent: "Build a slap down intake", title: "Shows you each step on the drawing", hidden: guide.on, onclick: startGuide }));
+  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it and everything connected to it."], ["one", "Double-click a part to move just that one."], ["mouse", "Right-click a part to lock it, add a note, change its view, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["copy", "When you are done, press Copy picture. A screenshot leaves out the sizes."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }), el("button", { className: S.items.length ? "wide" : "go wide", id: "guideBtn", textContent: "Build a slap down intake", title: "Shows you each step on the drawing", hidden: guide.on, onclick: startGuide }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
@@ -2463,7 +2463,7 @@ function panels() {
     }
     const locked = can.length && can.every((i) => i.lock), acts = [];
     if (can.length) { const b = picBtn(locked ? "unlock" : "lock", locked ? "Unlock" : "Lock", locked ? "Let it move again" : "Lock in place", () => setLock(can, !locked)); b.setAttribute("aria-pressed", !!locked); acts.push(b); }
-    if (one && one.t !== "note" && !one.note && noteFor !== one.id) acts.push(picBtn("note", "Add note", "Write something about this part", () => { noteFor = one.id; panels(); $("noteIn").focus(); }));
+    if (one && one.t !== "note" && !one.note && noteFor !== one.id) acts.push(picBtn("note", "Add note", "Write something about this part", () => writeNote(one)));
     acts.push(picBtn("copy", "Duplicate", "", duplicate), picBtn("bin", "Delete", "Delete key", remove));
     const row = el("div", { className: "pics", id: "acts" }, ...acts); row.style.setProperty("--n", acts.length); row.style.margin = "10px 0"; P.append(row); if (fold) P.append(fold);
   }
@@ -2606,8 +2606,7 @@ cv.addEventListener("pointerdown", (e) => {
     else { const q = snapAngle(draft.pts.at(-1), p, e); if (dist(q, draft.pts.at(-1)) > 3 / view.z) draft.pts.push(q); }
     redraw();
   } else if (tool === "note") {
-    drag = null; mark(); const n = make("note", { x: p[0], y: p[1], rot: 0, note: "Note" }); S.items.push(n); setTool("select"); sel = new Set([n.id]); changed();
-    setTimeout(() => { $("noteIn").focus(); $("noteIn").select(); }, 0);
+    drag = null; noteAt(p);
   } else if (tool === "pivot") { drag = null; addPivot((!e.altKey && snapPoint(p, new Set())) || p); }
   else if (tool === "origin") { drag = null; mark(); const q = snapPoint(p, new Set()) || p; if (S.tri) { Object.assign(S.tri.o, unplace(v, q)); S.tri.zero = true; } else S.origin = q; setTool("select"); changed(); toast("Positions are now measured from this point."); }
   else if (tool === "scale") { drag.mode = "scale"; scaleLine = [p, p]; $("err").textContent = ""; }
@@ -2708,22 +2707,30 @@ const canAct = (it) => !["arrow", "dim", "note", "pivot"].includes(it.t);
 
 // ---------- Right-click menu ----------
 let closeMenu = () => {};
+function writeNote(it) { noteFor = it.id; panels(); $("noteIn").focus(); $("noteIn").select(); }
+function noteAt(p) { // a new note on the drawing, ready to type in
+  mark(); const n = make("note", { x: p[0], y: p[1], rot: 0, note: "Note" }); S.items.push(n); setTool("select"); sel = new Set([n.id]); changed();
+  setTimeout(() => { $("noteIn").focus(); $("noteIn").select(); }, 0);
+}
 cv.addEventListener("contextmenu", (e) => {
-  closeMenu(); if (!started || tool !== "select") return;
+  closeMenu(); if (!started || draft || scaleLine) return; // not in the middle of a drawing
   if (drag) { if (drag.moved) return e.preventDefault(); drag = null; }
-  const it = pick(toDoc(e)); if (!it) return;
-  e.preventDefault(); if (!sel.has(it.id)) sel = new Set([it.id]); panels(); redraw();
+  const p = toDoc(e), it = pick(p); e.preventDefault(); if (tool !== "select") setTool("select");
+  if (!it) sel.clear(); else if (!sel.has(it.id)) sel = new Set([it.id]); panels(); redraw();
   const its = selected(), can = its.filter((i) => i.t !== "dim"), on = can.length && can.every((i) => i.lock), tied = its.some((i) => jointsOf(i.id).length);
-  const m = el("div", { className: "ctx" }); m.setAttribute("role", "menu"); m.setAttribute("aria-label", its.length > 1 ? `${its.length} items` : shortLabel(it));
+  const m = el("div", { className: "ctx" }); m.setAttribute("role", "menu"); m.setAttribute("aria-label", !it ? "Drawing" : its.length > 1 ? `${its.length} items` : shortLabel(it));
   const add = (text, fn) => { const b = el("button", { textContent: text, onclick: () => { closeMenu(); fn(); } }); b.setAttribute("role", "menuitem"); m.append(b); };
   const choice = (i, text, on, fn) => { const b = el("button", { className: "ico", onclick: () => { closeMenu(); fn(); } }); b.append(icon(i), text); b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", on); m.append(b); }, rule = () => m.append(el("hr"));
+  const main = (i, text, fn) => { const b = el("button", { className: "ico", onclick: () => { closeMenu(); fn(); } }); b.append(icon(i), text); b.setAttribute("role", "menuitem"); m.append(b); };
+  if (can.length) main(on ? "unlock" : "lock", on ? "Unlock" : "Lock in place", () => setLock(can, !on));
+  if (!it) main("note", "Add note here", () => noteAt(p)); else if (its.length === 1) main("note", it.note ? "Edit note" : "Add note", () => writeNote(it));
+  if (it) rule();
   const turn = its.filter(viewNow), acts = its.filter(canAct);
   if (turn.length && turn.every((i) => (i.t === "bevel") === (turn[0].t === "bevel"))) { for (const [k, n] of Object.entries(viewChoices(turn[0]))) choice(k === "input" ? "origin" : k, n, turn.every((i) => viewNow(i) === k), () => setView(turn, k)); rule(); }
   if (acts.length) { for (const [k, n] of Object.entries(ACT)) choice(k, n, acts.every((i) => i.act === k), () => { mark(); acts.forEach((i) => (i.act = k)); changed(); }); rule(); }
-  if (can.length) add(on ? "Unlock" : "Lock in place", () => setLock(can, !on));
   if (its.length === 1 && tied && !["dim", "cyl"].includes(it.t)) add("Move just this part", () => soloOn(it));
   if (tied) add("Disconnect", () => { mark(); for (const i of its) detach(new Set([i.id])); changed(); toast("Disconnected."); });
-  add("Duplicate", duplicate); add("Delete", remove);
+  if (it) { add("Duplicate", duplicate); add("Delete", remove); }
   const away = (q) => { if (!m.contains(q.target)) closeMenu(); }, off = () => closeMenu();
   closeMenu = () => { closeMenu = () => {}; m.remove(); document.removeEventListener("pointerdown", away, true); removeEventListener("blur", off); cv.removeEventListener("wheel", off); };
   m.onkeydown = (q) => {
