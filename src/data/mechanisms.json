@@ -483,6 +483,29 @@
     "animated": true
   },
   {
+    "file": "Double_Jointed_Arm_971_2018",
+    "title": "Double jointed arm",
+    "type": "Lift",
+    "credit": "Team 971, 2018",
+    "what": "Picks a cube off the floor in front and places it low or high, in front of or behind the robot. The upper arm folds past the side of the lower arm",
+    "steps": [
+      "The arm leans forward and the claw holds a cube on the floor in front of the robot.",
+      "The lower arm stands up while the upper arm swings out, to place the cube low or high in front.",
+      "To reach the back, the arm lifts the cube over the front rail and folds. The upper arm passes beside the lower arm.",
+      "The upper arm swings out behind the robot, to place low or high there."
+    ],
+    "source": "FRC Team 971, Spartan Robotics, 2018 robot (Curiosity)",
+    "game": "2018 FRC, FIRST POWER UP",
+    "piece": "Power Cube: 13 x 13 x 11 in, about 3.25 lb",
+    "drive": "Shoulder: one MiniCIM, 140:1. Elbow: two MiniCIMs, 90:1. The elbow motors stay on the base and turn the elbow through chain and wire rope",
+    "builtFor": "971 tank drive, frame 27.75 in wide and 31.9 in long, open at the front so the cube comes inside the bumpers",
+    "watch": "With a closed front bumper the pickup position hits the bumper: needs an open front or a longer lower arm. The stand is an Argos idea and is not strength checked. The claw passes the gearbox with only 0.125 in to spare when closed on the cube, so it must not open there. Lift before pulling back over the front rail. Extension and height limits of the new game",
+    "view": "https://a360.co/4AXmhD7",
+    "original": "https://www.spartanrobotics.org/cad",
+    "animation": "The order and speed of the moves are ours. The claw does not open, so the cube stays in it",
+    "animated": true
+  },
+  {
     "file": "Pivot_Elevator_1678_2023",
     "title": "Pivoting elevator",
     "type": "Lift",
@@ -804,6 +827,28 @@
     "view": "https://a360.co/4BdQ9fs",
     "original": "https://a360.co/4c8kxxw",
     "animation": "It has not been proven on a robot. The far side of the robot has to go up first, the other way the bumper hits the floor",
+    "animated": true
+  },
+  {
+    "file": "Foot_Climber_1114_2019",
+    "title": "Foot climber",
+    "type": "Climber",
+    "credit": "Team 1114, 2019",
+    "what": "One arm swings a level foot down through the belly, lifts the whole robot and carries it forward onto a platform",
+    "steps": [
+      "The foot sits inside the frame while the robot drives.",
+      "The arm swings the foot down to the floor and pushes the whole robot up. A chain keeps the foot level.",
+      "The arm keeps turning and carries the robot forward over the 19 in platform, then sets it down.",
+      "The foot lifts off the floor behind the robot, and the robot drives the rest of the way on."
+    ],
+    "source": "FRC Team 1114, Simbotics, 2019 robot",
+    "game": "2019 FRC, Destination: Deep Space",
+    "piece": "None. Climbs the HAB platform: Level 3 is 19 in above Level 1",
+    "drive": "Four 775pro size motors, about 439:1 to the arm. A chain from a fixed sprocket at the shoulder keeps the foot level",
+    "builtFor": "Six wheel tank drive, 25.75 x 33.75 in frame, open belly, rear frame tube split in the middle",
+    "watch": "Needs a 4.9 in gap in the middle of the rear frame tube and the rear bumper, and an open belly under the foot. All robot weight is on one foot while it lifts",
+    "view": "https://a360.co/3WZa1nA",
+    "animation": "The path of the robot is worked out from the foot standing still on the floor. How far the arm swings out the back and the last drive forward are guesses",
     "animated": true
   },
   {
