@@ -2473,7 +2473,9 @@ function panels() {
   guideLook();
 }
 function changed() { if (S.tri && !drag && tool !== "lineup") roomFor(); followDims(); run.plan.clear(); panels(); redraw(); autosave(); }
-function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); solo = over = 0; $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
+// A dark crosshair with a white edge: the one that comes with Windows can turn white on the white canvas.
+const CROSS = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g fill="none" stroke-linecap="round"><path d="M16 3v26M3 16h26" stroke="#fff" stroke-width="5"/><path d="M16 3v26M3 16h26" stroke="#111" stroke-width="2"/></g></svg>')}") 16 16, crosshair`;
+function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); solo = over = 0; $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : CROSS; panels(); redraw(); }
 function remove() { if (!sel.size) return; mark(); S.items = S.items.filter((i) => !sel.has(i.id)); S.joints = S.joints.filter((j) => !sel.has(j.a) && !sel.has(j.b)); sel.clear(); changed(); }
 function shift(it, dx, dy) { if (it.pts) it.pts = it.pts.map((p) => [p[0] + dx, p[1] + dy]); else { it.x += dx; it.y += dy; } }
 function duplicate() {
@@ -3280,7 +3282,7 @@ function onKey(e) {
   else if (k.startsWith("arrow") && sel.size && e.target.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mark(); const s = S.ppi * (e.shiftKey ? 1 : 1 / 16); const was = structuredClone(S.items), dx = { arrowleft: -s, arrowright: s }[k] || 0, dy = { arrowup: -s, arrowdown: s }[k] || 0; const go = () => { if (S.tri) slide(plan(sel), pickV, dx, dy); else carry(carried(sel), dx, dy); }, one = oneOnly(); if (one) { alone(go); unmesh(sel); } else go(); if (lockMoved(was) || (!one && pivotHolding(sel))) { S.items = was; toast(LOCKED); } pruneNote(); changed(); }
 }
 document.addEventListener("keydown", onKey);
-document.addEventListener("keyup", (e) => { if (e.key === " " && space) { space = false; cv.style.cursor = tool === "select" ? "default" : "crosshair"; } });
+document.addEventListener("keyup", (e) => { if (e.key === " " && space) { space = false; cv.style.cursor = tool === "select" ? "default" : CROSS; } });
 // Inside the site page, keyboard focus can sit outside this frame, so take a pasted screenshot from there too.
 try { if (parent !== window) { parent.document.addEventListener("paste", onPaste); addEventListener("pagehide", () => parent.document.removeEventListener("paste", onPaste)); } } catch (e) {}
 
