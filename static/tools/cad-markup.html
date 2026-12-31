@@ -137,7 +137,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   <span class="bit"></span>
   <button class="pic" data-i="play" id="tutorial" title="Watch how to build a simple slap down intake (under 3 minutes)">Tutorial</button>
   <span class="gap"></span>
-  <button class="pic" data-i="text" id="textBtn" title="Hide or show all the text on the drawing (H key)">Hide text</button>
+  <button class="pic" data-i="text" id="textBtn" title="Hide or show the text on the screen (H key). Copied pictures always have all the text.">Hide text</button>
   <button class="pic" data-i="list" id="copyText" title="Copy a list of every item with its size and position in inches">Copy list</button>
   <button class="pic" data-i="down" id="download" title="Download the picture">Download</button>
   <button class="pic go" data-i="copy" id="copyPic" title="Copy the picture, ready to paste">Copy picture</button>
@@ -1586,9 +1586,9 @@ function pictureBox() { // what a copied picture shows: all of the drawing, its 
   const tall = Math.max(0, 300 - b[3] + b[1]) / 2, wide = Math.max(0, Math.max(600, (b[3] - b[1]) * .6) - b[2] + b[0]) / 2; // wide enough for the text under it
   return S.img || S.tri ? b : [b[0] - wide, b[1] - tall, b[2] + wide, b[3] + tall];
 }
-function exportCanvas() {
-  const q = pictureBox(); bigger = S.img || S.tri ? 1 : Math.max(1, Math.max(q[2] - q[0], q[3] - q[1]) / Math.max(S.W, S.H));
-  try { return pictureOf(pictureBox()); } finally { bigger = 1; }
+function exportCanvas() { // always with all the text: Hide text is only for the screen
+  const hid = noText; noText = false; const q = pictureBox(); bigger = S.img || S.tri ? 1 : Math.max(1, Math.max(q[2] - q[0], q[3] - q[1]) / Math.max(S.W, S.H));
+  try { return pictureOf(pictureBox()); } finally { bigger = 1; noText = hid; }
 }
 function pictureOf(b) {
   const w = b[2] - b[0], h = b[3] - b[1], k = clamp(1600 / Math.max(w, h), Math.min(1, 3000 / Math.max(w, h)), 3), W = Math.max(900, Math.round(w * k));
@@ -1598,13 +1598,13 @@ function pictureOf(b) {
     for (const word of text.replace(/\n/g, " / ").split(" ")) { if (cur && measure.measureText(cur + " " + word).width > W - 2 * pad) { lines.push([cur, wt]); cur = "      " + word; } else cur = cur ? cur + " " + word : word; }
     lines.push([cur, wt]);
   };
-  wrap(intro(S.ppi * k), 700); if (!noText) wrap(actText); const keyAt = lines.length;
+  wrap(intro(S.ppi * k), 700); wrap(actText); const keyAt = lines.length;
   measure.font = font(600);
   const keys = []; let kx = pad, row = 0;
-  for (const q of noText ? [] : usedKinds()) { const kw = measure.measureText(q.name).width + px * 3; if (kx + kw > W && kx > pad) { kx = pad; row++; } keys.push([q, kx, row]); kx += kw; }
+  for (const q of usedKinds()) { const kw = measure.measureText(q.name).width + px * 3; if (kx + kw > W && kx > pad) { kx = pad; row++; } keys.push([q, kx, row]); kx += kw; }
   const keyH = keys.length ? (row + 1) * lh + pad / 2 : 0;
-  if (!noText) S.items.forEach((i) => wrap(describe(i, false)));
-  if (!noText && connectionLines().length) { wrap("Connections (white circle with a black dot = connected here)", 700); connectionLines().forEach((l) => wrap(l)); }
+  S.items.forEach((i) => wrap(describe(i, false)));
+  if (connectionLines().length) { wrap("Connections (white circle with a black dot = connected here)", 700); connectionLines().forEach((l) => wrap(l)); }
   const top = Math.round(h * k), out = document.createElement("canvas");
   out.width = W; out.height = top + pad * 2 + lines.length * lh + keyH;
   const c = out.getContext("2d");
@@ -2379,7 +2379,7 @@ $("tutClose").onclick = () => $("tut").close();
 $("tut").addEventListener("close", () => $("tutVideo").pause());
 let shownUrl = null;
 $("copyPic").onclick = async () => {
-  try { await copyImage(); toast(noText ? "Picture copied without the text. Press Show text first if you want it in the picture." : S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
+  try { await copyImage(); toast(S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
   catch (e) { // never save a file nobody asked for: show the picture so it can be copied by hand
     try {
       const b = await toBlob(); if (shownUrl) URL.revokeObjectURL(shownUrl); shownUrl = URL.createObjectURL(b);
