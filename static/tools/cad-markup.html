@@ -66,7 +66,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 #banner { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
 #welcome { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
 #welcome ol { margin: 0 0 12px; padding-left: 20px; }
-select.stock { width: 9.5em; font-weight: 600; cursor: pointer; }
+select.stock { width: 10.2em; font-weight: 600; cursor: pointer; }
 #zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
 #toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: #1c1e21; color: #fff; padding: 7px 14px; border-radius: var(--radius); max-width: 80%; }
 #toast:empty { display: none; }
@@ -675,11 +675,11 @@ function linkInfo(it) {
 // ---------- State ----------
 // Positions are pixels of the background picture, so marks stay on what they were drawn over.
 // Real parts keep their size in inches and are drawn at S.ppi (picture pixels per inch).
-const blank = () => ({ W: 1600, H: 1000, ppi: 40, scaled: true, origin: null, img: null, tri: null, items: [], joints: [] });
+const blank = () => ({ W: 1600, H: 1000, ppi: 40, scaled: true, origin: null, img: null, floor: null, view: null, tri: null, items: [], joints: [] }); // floor: how far down the picture the ground is, 0 to 1
 let S = blank(), view = { x: 0, y: 0, z: 1 }, sel = new Set(), tool = "select", draft = null, drag = null, scaleLine = null;
 let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
-let undoStack = [], redoStack = [], started = false;
+let undoStack = [], redoStack = [], started = false, opening = true;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
 let noText = false; // the Hide text button
 let bigger = 1; // a copied picture of something very large gets larger labels, so they stay readable
@@ -725,11 +725,12 @@ function cleanDoc(d) {
   if (!d || d.app !== "argos-cad-markup" || !Array.isArray(d.items)) throw new Error("not a markup file");
   const out = { ...blank(), W: num(d.W, 50, 8000, 1600), H: num(d.H, 50, 8000, 1000), ppi: num(d.ppi, .01, 8000, 40), scaled: !!d.scaled,
     origin: d.origin ? pt(d.origin) : null, img: /^data:image\/(png|jpeg|webp);base64,/.test(d.img) ? d.img : null };
+  const ground = (q) => (typeof q.floor === "number" ? num(q.floor, 0, 1, 1) : null); if (out.img) { out.floor = ground(d); out.view = d.view === "side" ? "side" : null; }
   if (d.tri && typeof d.tri === "object") {
     const t = d.tri, o = t.o || {}, size = (v) => num(v, 50, 3e4, 1000);
     out.img = null; out.tri = { X: size(t.X), Y: size(t.Y), Z: size(t.Z), gap: num(t.gap, 0, 2000, 60), left: !!t.left, zero: !!t.zero, o: { x: num(o.x, -1e5, 1e5, 0), y: num(o.y, -1e5, 1e5, 0), z: num(o.z, -1e5, 1e5, 0) }, at: {}, pics: {} };
     for (const a of ["x", "y", "z"]) if (t.at && typeof t.at[a] === "number") out.tri.at[a] = num(t.at[a], -1e5, 1e5, 0);
-    for (const v of VIEWS) { const q = t.pics && t.pics[v]; if (q && /^data:image\/(png|jpeg|webp);base64,/.test(q.src)) out.tri.pics[v] = { src: q.src, x: num(q.x, -1e5, 1e5, 0), y: num(q.y, -1e5, 1e5, 0), w: num(q.w, 1, 1e5, 100), h: num(q.h, 1, 1e5, 100), ok: !!q.ok, tie: !!q.tie }; }
+    for (const v of VIEWS) { const q = t.pics && t.pics[v]; if (q && /^data:image\/(png|jpeg|webp);base64,/.test(q.src)) out.tri.pics[v] = { src: q.src, x: num(q.x, -1e5, 1e5, 0), y: num(q.y, -1e5, 1e5, 0), w: num(q.w, 1, 1e5, 100), h: num(q.h, 1, 1e5, 100), ok: !!q.ok, tie: !!q.tie, floor: ground(q) }; }
     sheetSize(out);
   }
   const ids = new Map(), old = S; S = out; // make() numbers tags from S.items
@@ -1367,9 +1368,19 @@ function drawLabel(c, it, used, src = it) {
   c.fillStyle = "#fff"; c.fillText(text, x + px / 2, y + h / 2);
 }
 const origin = () => S.origin || [0, S.H];
+function floorY() { // where the ground is on the canvas, or null
+  if (!S.tri) return S.img && S.floor != null ? S.H * S.floor : null;
+  const q = ["side", "front"].map((v) => S.tri.pics[v]).find((q) => q && q.floor != null); return q ? q.y + q.h * q.floor : null;
+}
+function drawFloor(c, x, X, y) { // a line with hatching under it, the usual sign for the ground
+  const u = U(), h = S.ppi * .8, g = S.ppi * .8;
+  c.save(); c.beginPath(); c.rect(x, y, X - x, h); c.clip(); c.fillStyle = "#dfe3e8"; c.fillRect(x, y, X - x, h);
+  if ((X - x) / g < 600) { c.beginPath(); for (let a = Math.floor(x / g) * g; a < X + h; a += g) { c.moveTo(a, y); c.lineTo(a - h, y + h); } c.strokeStyle = "#8a94a3"; c.lineWidth = 1.2 * u; c.stroke(); }
+  c.restore(); c.beginPath(); c.moveTo(x, y); c.lineTo(X, y); c.strokeStyle = "#1f2937"; c.lineWidth = 3 * u; c.stroke();
+}
 let gridStep = 1; // inches between the grid lines on the endless canvas
 function drawScene(c, see, step) { // see is the part of the canvas in sight
-  const u = U(), img = S.img && images.get(S.img), all = drawn();
+  const u = U(), img = S.img && images.get(S.img), all = drawn(), ground = floorY();
   const grid = (X, Y, W, H) => {
     const every = Math.max(W, S.tri ? S.W : 0) / S.ppi > 100 ? 12 : 1;
     c.beginPath(); for (let x = X; x <= X + W; x += S.ppi * every) { c.moveTo(x, Y); c.lineTo(x, Y + H); } for (let y = Y + H; y >= Y; y -= S.ppi * every) { c.moveTo(X, y); c.lineTo(X + W, y); }
@@ -1378,12 +1389,12 @@ function drawScene(c, see, step) { // see is the part of the canvas in sight
   if (S.tri) {
     for (const v of VIEWS) {
       const [x, y, X, Y] = pane(v), q = S.tri.pics[v], im = q && images.get(q.src); c.save(); c.beginPath(); c.rect(x, y, X - x, Y - y); c.clip();
-      c.fillStyle = "#fff"; c.fillRect(x, y, X - x, Y - y); if (im) c.drawImage(im, q.x, q.y, q.w, q.h); else grid(x, y, X - x, Y - y); c.restore();
+      c.fillStyle = "#fff"; c.fillRect(x, y, X - x, Y - y); if (im) c.drawImage(im, q.x, q.y, q.w, q.h); else grid(x, y, X - x, Y - y); if (v !== "top" && ground !== null) drawFloor(c, x, X, ground); c.restore();
       c.strokeStyle = "#64748b"; c.lineWidth = 1.5 * u; c.strokeRect(x, y, X - x, Y - y);
       const name = VIEW_NAME[v].toUpperCase() + (v === "side" ? ` (from the ${S.tri.left ? "left" : "right"})` : ""), px = 15 * u;
       c.font = `700 ${px}px system-ui, sans-serif`; c.textBaseline = "middle"; c.fillStyle = "#334155"; c.fillRect(x, y, c.measureText(name).width + px, px * 1.6); c.fillStyle = "#fff"; c.fillText(name, x + px / 2, y + px * .8);
     }
-  } else if (img) c.drawImage(img, 0, 0, S.W, S.H);
+  } else if (img) { c.drawImage(img, 0, 0, S.W, S.H); if (ground !== null) drawFloor(c, see[0], see[2], ground); }
   else { // the grid runs on in every direction, in line with the zero point
     const g = S.ppi * step, from = (v, o) => o + Math.ceil((v - o) / g) * g;
     c.beginPath(); for (let x = from(see[0], 0); x <= see[2]; x += g) { c.moveTo(x, see[1]); c.lineTo(x, see[3]); } for (let y = from(see[1], S.H); y <= see[3]; y += g) { c.moveTo(see[0], y); c.lineTo(see[2], y); }
@@ -1504,20 +1515,22 @@ function describe(it, full) {
   return `${it.tag}  ${act}${it.name ? it.name + ": " : ""}${d}${it.note ? `. Note: ${it.note}` : ""}`;
 }
 const actText = "Solid outline = add this. Dashed outline = already there. Red X or red hatching = remove this.";
+function floorText() { const y = floorY(); return y === null || !S.scaled ? "" : ` The floor is the gray hatched band, with its top at Y ${f2(((S.tri ? place("front", S.tri.o) : origin())[1] - y) / S.ppi)}.`; }
 function intro(ppi) {
-  if (S.tri && S.scaled) return `Top, front and side views at one scale: 1 inch = ${f2(ppi)} pixels of this picture. The same tag is the same part in every view. ${axesText()}`;
-  return S.scaled ? `Scale: 1 inch = ${f2(ppi)} pixels of this picture. Positions are (X right, Y up) in inches from the zero point, the black corner arrows${S.origin || !S.img ? "" : " at the bottom left of the background picture"}.`
+  if (S.tri && S.scaled) return `Top, front and side views at one scale: 1 inch = ${f2(ppi)} pixels of this picture. The same tag is the same part in every view. ${axesText()}${floorText()}`;
+  return S.scaled ? `Scale: 1 inch = ${f2(ppi)} pixels of this picture. Positions are (X right, Y up) in inches from the zero point, the black corner arrows${S.origin || !S.img ? "" : " at the bottom left of the background picture"}.${floorText()}`
     : "SCALE NOT SET: part sizes and distances in this picture do not match the background.";
 }
 function asText() {
   return ["CAD markup made with the Argos CAD Markup Sketch.", S.scaled && S.tri ? `Units are inches. Top, front and side views of the same parts. ${axesText()}` : S.scaled ? `Units are inches. Positions are (X right, Y up) from the zero point${S.origin || !S.img ? " marked with black corner arrows" : " at the bottom left of the background picture"}.` : "SCALE NOT SET: positions are picture pixels from the zero point, X right and Y up.",
-    actText, "", "Color key: " + usedKinds().map((k) => `${k.name} = ${k.color}`).join(", "), "", ...S.items.map((i) => "- " + describe(i, true)), ...(connectionLines().length ? ["", "Connections:", ...connectionLines().map((l) => "- " + l)] : [])].join("\n");
+    actText + floorText(), "", "Color key: " + usedKinds().map((k) => `${k.name} = ${k.color}`).join(", "), "", ...S.items.map((i) => "- " + describe(i, true)), ...(connectionLines().length ? ["", "Connections:", ...connectionLines().map((l) => "- " + l)] : [])].join("\n");
 }
 const usedKinds = () => Object.values(KINDS).filter((k) => S.items.some((i) => kindOf(i) === k));
 
 function reachBox() { // the background or three views, plus everything drawn; null on an empty canvas
   const m = 34 * U(), b = S.img || S.tri ? [0, 0, S.W, S.H] : [Infinity, Infinity, -Infinity, -Infinity];
   for (const it of drawn()) { const q = bounds(it); if (q[0] < b[0]) b[0] = q[0] - m; if (q[1] < b[1]) b[1] = q[1] - m; if (q[2] > b[2]) b[2] = q[2] + m; if (q[3] > b[3]) b[3] = q[3] + m; }
+  if (!S.tri && floorY() !== null) b[3] = Math.max(b[3], floorY() + S.ppi); // room for the floor
   return b[0] < b[2] ? b : null;
 }
 function pictureBox() { // what a copied picture shows: all of the drawing, its labels and the zero point
@@ -1586,7 +1599,7 @@ function scaleHint() {
 function panels() {
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   for (const b of $("tools").children) b.setAttribute("aria-pressed", b.dataset.tool === tool);
-  $("welcome").hidden = started; $("banner").hidden = !started || !needScale().length || tool === "scale";
+  $("welcome").hidden = started || opening; $("banner").hidden = !started || !needScale().length || tool === "scale";
   $("banner").firstElementChild.textContent = S.tri && needScale().length ? `Set the scale of the ${needScale().map((v) => VIEW_NAME[v].toLowerCase()).join(" and ")} picture so it matches the parts.` : "Parts are not true size yet. Set the scale from something you know the size of.";
   triPanel();
   for (const id of ["copyPic", "copyText", "download", "save"]) $(id).disabled = !S.items.length && !S.img && !(S.tri && Object.keys(S.tri.pics).length);
@@ -2039,29 +2052,29 @@ function roomFor(tight) {
   n.pics = Object.fromEntries(Object.entries(t.pics).map(([v, q]) => [v, { ...q, x: q.x + move[v][0], y: q.y + move[v][1] }]));
   S.tri = n; sheetSize(S); view.x -= move.front[0] * view.z; view.y -= move.front[1] * view.z;
 }
-function toThree() {
+function toThree() { // the drawing becomes the front view, or the side view when its picture is a side view
   if (S.tri) return; mark();
-  const Z = Math.round(Math.min(S.W, S.H) * .8), gap = Math.round(Math.max(S.W, S.H) * .03), o = origin();
-  S.tri = { X: S.W, Y: S.H, Z, gap, left: false, zero: !!S.origin, o: { x: o[0], y: o[1], z: 0 }, at: {}, pics: S.img ? { front: { src: S.img, x: 0, y: Z + gap, w: S.W, h: S.H, ok: S.scaled } } : {} };
-  for (const it of S.items) { toView(it, "front"); shift(it, 0, Z + gap); }
-  activeV = S.img ? "top" : "front"; S.img = S.origin = null; sheetSize(S); setTool("select"); changed(); partMenu(); fit();
-  toast("Your drawing is now the front view. Undo goes back to one view.");
+  const side = S.view === "side", v = side ? "side" : "front", deep = Math.round(Math.min(S.W, S.H) * .8), gap = Math.round(Math.max(S.W, S.H) * .03), o = origin(), X = side ? Math.round(S.W * .8) : S.W, Z = side ? S.W : deep, dx = side ? X + gap : 0;
+  S.tri = { X, Y: S.H, Z, gap, left: false, zero: !!S.origin, o: side ? { x: X / 2, y: o[1], z: o[0] } : { x: o[0], y: o[1], z: 0 }, at: {}, pics: S.img ? { [v]: { src: S.img, x: dx, y: Z + gap, w: S.W, h: S.H, ok: S.scaled, floor: S.floor } } : {} };
+  for (const it of S.items) { toView(it, v); shift(it, dx, Z + gap); }
+  activeV = side ? "front" : S.img ? "top" : "front"; S.img = S.origin = S.floor = S.view = null; sheetSize(S); setTool("select"); changed(); partMenu(); fit();
+  toast(`Your drawing is now the ${v} view. Undo goes back to one view.`);
 }
-function toOne() { // keeps the front view, at the front picture's own size when there is one
+function toOne() { // keeps the front view, or the side view when the front is empty, at the picture's own size when there is one
   if (!S.tri) return; mark();
-  const q = S.tri.pics.front, im = q && images.get(q.src), [x, y] = q ? [q.x, q.y] : pane("front"), f = im ? im.naturalWidth / q.w : 1, lost = S.items.some((i) => home(i) !== "front") || S.tri.pics.top || S.tri.pics.side;
-  const at = (p) => [(p[0] - x) * f, (p[1] - y) * f], o = place("front", S.tri.o);
-  S.items = S.items.filter((i) => home(i) === "front"); const ids = new Set(S.items.map((i) => i.id)); S.joints = S.joints.filter((j) => ids.has(j.a) && ids.has(j.b) && !j.v);
+  const v = !S.tri.pics.front && S.tri.pics.side && !S.items.some((i) => home(i) === "front") ? "side" : "front", q = S.tri.pics[v], im = q && images.get(q.src), [x, y] = q ? [q.x, q.y] : pane(v), f = im ? im.naturalWidth / q.w : 1, lost = S.items.some((i) => home(i) !== v) || VIEWS.some((o) => o !== v && S.tri.pics[o]);
+  const at = (p) => [(p[0] - x) * f, (p[1] - y) * f], o = place(v, S.tri.o);
+  S.items = S.items.filter((i) => home(i) === v); const ids = new Set(S.items.map((i) => i.id)); S.joints = S.joints.filter((j) => ids.has(j.a) && ids.has(j.b) && !j.v);
   for (const it of S.items) { if (it.pts) it.pts = it.pts.map(at); else [it.x, it.y] = at([it.x, it.y]); for (const k of ["pw", "ph", "pr", "off"]) if (it[k]) it[k] *= f; delete it.v; delete it.z; }
-  S.W = im ? im.naturalWidth : S.tri.X; S.H = im ? im.naturalHeight : S.tri.Y; S.ppi *= f; S.origin = S.tri.zero ? at(o) : null; S.img = q ? q.src : null; if (q) S.scaled = S.scaled && q.ok; S.tri = null;
-  sel.clear(); setTool("select"); changed(); partMenu(); fit(); toast(lost ? "Only the front view is kept. Undo brings the other views back." : "Back to one view.");
+  S.W = im ? im.naturalWidth : S.tri.X; S.H = im ? im.naturalHeight : S.tri.Y; S.ppi *= f; S.origin = S.tri.zero ? at(o) : null; S.img = q ? q.src : null; S.floor = q ? q.floor ?? null : null; S.view = v === "side" ? v : null; if (q) S.scaled = S.scaled && q.ok; S.tri = null;
+  sel.clear(); setTool("select"); changed(); partMenu(); fit(); toast(lost ? `Only the ${v} view is kept. Undo brings the other views back.` : "Back to one view.");
 }
 
 // Pictures in the three views
 const needScale = () => (S.tri ? VIEWS.filter((v) => S.tri.pics[v] && !S.tri.pics[v].ok) : S.scaled ? [] : ["front"]);
 function setPic(v, src, w, h) {
   mark(); const t = S.tri, old = t.pics[v], [x, y, X, Y] = pane(v);
-  if (old && Math.abs(old.w / old.h - w / h) < .002) t.pics[v] = { ...old, src };
+  if (old && Math.abs(old.w / old.h - w / h) < .002) t.pics[v] = { ...old, src, floor: null };
   else { const k = Math.min((X - x) / w, (Y - y) / h); t.pics[v] = { src, x: (x + X - w * k) / 2, y: (y + Y - h * k) / 2, w: w * k, h: h * k, ok: false }; }
   const ok = t.pics[v].ok; activeV = VIEWS.find((q) => !t.pics[q]) || v; setTool(ok ? "select" : "scale"); changed(); fit();
   toast(ok ? "Picture replaced. The scale was kept." : `${VIEW_NAME[v]} picture added. Drag along something you know the size of.`);
@@ -2151,40 +2164,48 @@ async function addPicture(blob, to) {
     const url = c.toDataURL("image/png"); await loadImg(url);
     if (S.tri) return setPic(to || activeV, url, c.width, c.height);
     mark(); const same = S.img && S.W === c.width && S.H === c.height, had = S.items.length;
-    S.img = url; if (!same) { S.W = c.width; S.H = c.height; S.ppi = c.width / 40; S.scaled = false; S.origin = null; }
+    S.img = url; S.floor = S.view = null; if (!same) { S.W = c.width; S.H = c.height; S.ppi = c.width / 40; S.scaled = false; S.origin = null; }
     started = true; setTool(S.scaled ? "select" : "scale"); fit(); changed();
     toast(same ? "Picture replaced. The scale was kept." : had ? "Picture added behind your marks. Set the scale next." : "Now drag along something you know the size of.");
   } catch (e) { toast("That file could not be opened as a picture."); } finally { URL.revokeObjectURL(src); }
 }
 // Pictures that come with the page, straight on and already to scale. To add one, put its file in stock/ and a line here:
 // its group in the menu, title, file, inches wide and high, which view it shows, and where its zero point is
-// (inches from the left and from the top of the picture).
+// (inches from the left and from the top of the picture), and how many inches down the floor is. The first one is there when the page opens.
 const STOCK = [
-  { group: "2026 game", title: "Drive base, side view (2026 robot, Miami)", file: "2026-miami-drive-base-side.png", w: 36, h: 14.5, view: "side", left: true, zero: [4, 14], where: "on the floor under the front of the frame" },
+  { group: "2026 game", title: "Drive base, side view (2026 robot, Miami)", file: "2026-miami-drive-base-side.png", w: 36, h: 14.5, view: "side", zero: [4, 14], floor: 14, where: "on the floor under the front of the frame" },
 ];
-async function addStock(q) {
+async function addStock(q, how) { // how: "open" when the page opens, "new" for a new drawing
   try {
     const raw = await loadImg("stock/" + q.file), c = el("canvas", { width: raw.naturalWidth, height: raw.naturalHeight }), g = c.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(raw, 0, 0);
-    const url = c.toDataURL("image/png"); await loadImg(url); // kept inside the drawing, so a saved file opens anywhere
-    mark(); const had = S.items.length > 0;
+    const url = c.toDataURL("image/png"); await loadImg(url); if (how === "open" && started) return true; // kept inside the drawing, so a saved file opens anywhere
+    if (!how) mark(); const had = S.items.length > 0;
     if (S.tri) {
       const t = S.tri, [x, y, X, Y] = pane(q.view), old = t.pics[q.view]; if (!S.scaled) { S.ppi = Math.min((X - x) / q.w, (Y - y) / q.h) * .9; S.scaled = true; }
-      const w = q.w * S.ppi, h = q.h * S.ppi; if (q.view === "side") t.left = !!q.left;
-      t.pics[q.view] = { src: url, x: old ? old.x + (old.w - w) / 2 : (x + X - w) / 2, y: old ? old.y + (old.h - h) / 2 : (y + Y - h) / 2, w, h, ok: true };
+      const w = q.w * S.ppi, h = q.h * S.ppi; if (q.view === "side") t.left = false; // the front of the robot is on the left, next to the front view
+      t.pics[q.view] = { src: url, x: old ? old.x + (old.w - w) / 2 : (x + X - w) / 2, y: old ? old.y + (old.h - h) / 2 : (y + Y - h) / 2, w, h, ok: true, floor: q.floor / q.h };
       activeV = q.view;
     } else {
       if (!S.scaled || !had) S.ppi = raw.naturalWidth / q.w; // keep the scale of parts that are already placed
-      S.img = url; S.W = q.w * S.ppi; S.H = q.h * S.ppi; S.scaled = true; S.origin = q.zero.map((v) => v * S.ppi);
+      S.img = url; S.W = q.w * S.ppi; S.H = q.h * S.ppi; S.scaled = true; S.origin = q.zero.map((v) => v * S.ppi); S.floor = q.floor / q.h; S.view = q.view;
     }
     started = true; if (had) settleAll(); sel.clear(); setTool("select"); partMenu(); changed(); fit();
-    toast(S.tri ? `${q.title} added at true size.` : `${q.title} added at true size. The zero point is ${q.where}.`);
-  } catch (e) { toast("That stock picture could not be loaded. Check your connection and try again."); }
+    if (!how) toast(S.tri ? `${q.title} added at true size.` : `${q.title} added at true size. The zero point is ${q.where}.`);
+    return true;
+  } catch (e) { if (how !== "open") toast("That stock picture could not be loaded. Check your connection and try again."); }
+}
+function noPicture() { // takes the pictures away and keeps the parts
+  mark(); started = true;
+  if (S.tri) S.tri.pics = {}; else if (S.items.length) S.img = S.floor = S.view = null; else S = blank();
+  if (!S.scaled) { S.ppi = 40; S.scaled = true; settleAll(); }
+  setTool("select"); changed(); fit(); toast("The picture is gone. Undo brings it back.");
 }
 for (const pick of document.querySelectorAll("select.stock")) {
   pick.append(el("option", { value: "", textContent: "Stock picture…" }));
   for (const name of new Set(STOCK.map((q) => q.group))) { const g = el("optgroup", { label: name }); STOCK.forEach((q, i) => { if (q.group === name) g.append(el("option", { value: i, textContent: q.title })); }); pick.append(g); }
-  pick.onchange = () => { const q = STOCK[pick.value]; pick.value = ""; if (q) addStock(q); };
+  pick.append(el("option", { value: "blank", textContent: "Blank canvas, no picture" }));
+  pick.onchange = () => { const q = STOCK[pick.value], blankNow = pick.value === "blank"; pick.value = ""; if (q) addStock(q); else if (blankNow) noPicture(); };
 }
 function onPaste(e) {
   const f = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
@@ -2212,7 +2233,7 @@ $("docFile").onchange = (e) => { if (e.target.files[0]) openDoc(e.target.files[0
 $("save").onclick = () => saveAs(new Blob([fileText()], { type: "application/json" }), "cad-markup.json");
 $("wThree").onclick = () => { begin(); toThree(); };
 $("wBlank").onclick = () => { begin(); changed(); };
-$("clear").onclick = () => { if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); toast("New drawing. Undo brings the old drawing back."); };
+$("clear").onclick = async () => { if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); await addStock(STOCK[0], "new"); toast("New drawing. Undo brings the old drawing back."); };
 $("undo").onclick = () => travel(undoStack, redoStack); $("redo").onclick = () => travel(redoStack, undoStack);
 $("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zHome").onclick = fit;
 function hideText(on) { noText = on; $("textBtn").textContent = on ? "Show text" : "Hide text"; $("textBtn").setAttribute("aria-pressed", on); redraw(); }
@@ -2281,7 +2302,15 @@ partMenu();
 let sized = false;
 new ResizeObserver(() => { if (!sized && cv.clientWidth) { sized = true; fit(); } redraw(); }).observe(cv);
 panels(); fit();
-db.then((d) => { const r = d.transaction("kv").objectStore("kv").get("doc"); r.onsuccess = () => { if (r.result && !started) restore(JSON.parse(r.result)).then(changed).catch(() => {}); }; }).catch(() => {});
+// Opens the drawing this browser had last, or the first stock picture.
+(async () => {
+  try {
+    const d = await db, text = await new Promise((res, rej) => { const r = d.transaction("kv").objectStore("kv").get("doc"); r.onsuccess = () => res(r.result); r.onerror = rej; }), old = text && JSON.parse(text);
+    if (old && !started && (old.items?.length || old.img || Object.keys(old.tri?.pics || {}).length)) { await restore(old); changed(); }
+  } catch (e) {}
+  if (!started) await addStock(STOCK[0], "open");
+  opening = false; panels();
+})();
 </script>
 </body>
 </html>
