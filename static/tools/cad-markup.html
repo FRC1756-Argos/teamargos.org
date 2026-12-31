@@ -58,9 +58,23 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 #parts > div { padding: 6px 10px 0; }
 #parts h2, .sub { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 4px; }
 #side { grid-area: side; overflow-y: auto; border-left: 1px solid var(--line); padding: 12px; }
-#side section { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-#side section:last-child { border: 0; }
-.hint { color: var(--muted); margin: 0 0 8px; font-size: 13px; }
+#side details { border-top: 1px solid var(--line); padding: 4px 0; }
+#side details[open] { padding-bottom: 12px; }
+#side summary { display: flex; padding: 7px 0; font-weight: 600; font-size: 13px; cursor: pointer; }
+#side summary > span { display: inline-flex; }
+#side summary::-webkit-details-marker { display: none; }
+#side summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+#side details[open] > summary::after { transform: rotate(45deg); }
+#side h2 { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+#side h2 i { width: 12px; height: 12px; flex: none; border-radius: 3px; background: var(--c); }
+#side h2 small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 12px; }
+#props label:not(.tall) { display: grid; grid-template-columns: minmax(0, 1fr) 122px; align-items: center; gap: 8px; margin-bottom: 6px; }
+#props label:not(.tall) > * { margin: 0; }
+#props .stops { margin-bottom: 8px; }
+#props .stops button { flex: 1 1 auto; font-size: 13px; }
+#props .wide { width: 100%; margin-bottom: 8px; }
+.tip { display: flex; gap: 10px; align-items: center; margin: 0 0 9px; color: var(--muted); font-size: 13px; }
+.tip svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }.hint { color: var(--muted); margin: 0 0 8px; font-size: 13px; }
 /* Picture buttons: a drawing with a word or two under it */
 .pics { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
 .pic { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 1px; font-size: 11.5px; line-height: 1.15; font-weight: 600; }
@@ -75,8 +89,6 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .slim .pic[aria-pressed="true"] { background: #ffc80030; color: var(--ink); }
 .ico { display: inline-flex; align-items: center; gap: 6px; }
 .ico svg { width: 18px; height: 18px; }
-#scaleRow { gap: 4px; }
-#scaleRow .ico { font-size: 12.5px; padding-inline: 5px; gap: 4px; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
 .seg button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .seg button:last-child { border-radius: 0 var(--radius) var(--radius) 0; border-left: 0; }
@@ -182,23 +194,20 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 </main>
 
 <aside id="side" aria-label="Settings">
-  <section id="scaleBox">
-    <h2>Scale</h2>
+  <section id="props"></section>
+  <details id="setup">
+    <summary class="ico"><span data-i="ruler"></span>Scale and views</summary>
     <p class="hint" id="scaleInfo"></p>
-    <div class="row" id="scaleRow"><button id="scaleBtn" class="ico" data-i="ruler"></button><button id="zeroBtn" class="ico" data-i="origin" data-tool="origin">Zero point</button></div>
     <form id="scaleForm" hidden>
       <label>That line is really this long (inches)<input id="scaleLen" autocomplete="off" placeholder="2, 1 1/2 or 60mm"></label>
       <p id="err" role="alert"></p>
       <button class="go">Set scale</button>
     </form>
-  </section>
-  <section id="viewBox">
-    <h2>Views</h2>
-    <div class="seg" id="triPick" role="group" aria-label="Number of views"></div>
+    <div class="pics" id="scaleRow" style="--n:2"><button id="scaleBtn" class="pic" data-i="ruler"></button><button id="zeroBtn" class="pic" data-i="origin" data-tool="origin">Zero point</button></div>
+    <div class="pics" id="triPick" style="--n:2" role="group" aria-label="Number of views"></div>
     <div id="triOpts"></div>
-  </section>
-  <section id="props"></section>
-  <section><h2>On this drawing</h2><ul id="list"></ul></section>
+  </details>
+  <details id="listBox"><summary class="ico"><span data-i="list"></span><span id="listName"></span></summary><ul id="list"></ul></details>
 </aside>
 
 <dialog id="shot" aria-labelledby="shotTitle">
@@ -642,7 +651,7 @@ const TYPES = {
   cyl:      { kind: "cyl", fields: [["sort", "Kind", names(CYLS), "air"], ["body", "Body length (in)", "len", 4, .1, 200]] },
   ball:     { kind: "ball", fields: [["d", "Diameter (in)", "len", 6, .1, 60]] },
   mech:     { kind: "mech", fields: [["mech", "Mechanism", mechNames(), "Four_Bar_Intake_Argos_2026"], ["w", "Picture width (in), estimated", "len", 50, 1, 400]] },
-  pivot:    { kind: "pivot", fields: [["ang", "Swing angle (degrees, + is counterclockwise)", "deg", 0, -360, 360]] },
+  pivot:    { kind: "pivot", fields: [["ang", "Swing angle (degrees)", "deg", 0, -360, 360]] },
   rect:     { kind: "shape", fields: [] },
   circle:   { kind: "shape", fields: [] },
   path:     { kind: "shape", fields: [] },
@@ -1675,6 +1684,16 @@ const ICONS = {
   list: '<path d="M8 5h13M8 12h13M8 19h13M3.500 5h.01M3.500 12h.01M3.500 19h.01"/>',
   down: '<path d="M12 3v12M7 10.500l5 5 5-5M3 20.500h18"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="1"/><path d="M16 8V3H3v13h5"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.500v2.500"/>',
+  unlock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.700-1.500M12 14.500v2.500"/>',
+  bin: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',
+  link: '<path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1.500 1.500M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1.500-1.500"/>',
+  click: '<path d="M8 3v3M3 8h3M4.500 4.500l2 2M10 10l4 11 2-5 5-2z"/>',
+  mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 2v8M6 10h12"/><path d="M12 3a5 5 0 0 1 5 6h-5z" fill="currentColor"/>',
+  several: '<rect x="2" y="2" width="20" height="20" stroke-dasharray="3 3"/><rect x="6" y="7" width="5" height="5"/><circle cx="16" cy="15" r="3"/>',
+  zoom: '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/>',
+  view1: '<rect x="4" y="5" width="16" height="14"/>',
+  view3: '<rect x="2" y="2" width="9" height="8"/><rect x="2" y="13" width="9" height="9"/><rect x="14" y="13" width="8" height="9"/>',
   blank: '<rect x="3" y="4" width="18" height="16" stroke-dasharray="2 2.500"/>',
 };
 const icon = (n) => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`; return t.content.firstChild; };
@@ -1699,6 +1718,12 @@ function optionField([k, label, type, , lo, hi], val, put, back) {
 function scaleHint() {
   $("scaleInfo").textContent = tool === "scale" && !scaleLine ? TOOL_HELP.scale : S.tri ? (needScale().length ? "Draw along something you know the size of, in each picture." : "All three views share one scale. Parts are true size.") : S.scaled ? (S.img ? `The picture is ${f2(S.W / S.ppi)} in wide. Parts are true size.` : `Each grid square is ${{ 1: "1 inch", 12: "1 foot", 120: "10 feet" }[gridStep] || "100 feet"}.`) : "Not set. Use a straight-on view, because sizes in an angled view don't measure true.";
 }
+let noteFor = null, nearOpen = false, needSetup = false; // part whose empty note box is open; whether its connections are unfolded
+const nameOf = (it) => ({ gear: "Gear", belt: "Belt", pulley: "Pulley", chain: "Chain", sprocket: "Sprocket", wheel: "Wheel", roller: "Roller", bevel: "Bevel gearbox", ball: "Game piece", cyl: CYLS[it.sort]?.name, pivot: it.slide ? "Slide" : "Pivot", rect: "Box", circle: "Circle", path: it.closed ? "Outline" : "Line" }[it.t.replace(/Side$/, "")] || kindOf(it).name);
+function foldSetup() { // unfolds Scale and views while it is needed, and folds it again after; in between it is up to the user
+  const need = !!scaleLine || ["scale", "lineup", "movepic"].includes(tool) || (!!S.tri && !sel.size);
+  if (need !== needSetup) { needSetup = need; $("setup").open = need; }
+}
 function panels() {
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
   for (const b of document.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === tool && (tool !== "select" || !!+b.dataset.solo === solo));
@@ -1708,11 +1733,12 @@ function panels() {
   for (const id of ["copyPic", "copyText", "download", "save"]) $(id).disabled = !S.items.length && !S.img && !(S.tri && Object.keys(S.tri.pics).length);
   scaleHint();
   $("scaleForm").hidden = !scaleLine;
-  const sb = $("scaleBtn"); $("scaleRow").style.marginBottom = "8px";
-  sb.hidden = !(S.img || (S.tri && Object.keys(S.tri.pics).length)) || !!scaleLine; setText(sb, !needScale().length ? "Set scale again" : "Set scale"); sb.className = needScale().length ? "ico go" : "ico";
+  const sb = $("scaleBtn"); 
+  sb.hidden = !(S.img || (S.tri && Object.keys(S.tri.pics).length)) || !!scaleLine; setText(sb, !needScale().length ? "Set scale again" : "Set scale"); sb.className = needScale().length ? "pic go" : "pic"; $("scaleRow").style.setProperty("--n", sb.hidden ? 1 : 2); foldSetup();
 
   const P = $("props"), its = selected(); P.replaceChildren();
-  if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || ({ lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale") }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size. Right-click it to switch its view or mark it as already there or to be removed. Drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
+  if (!its.length && tool !== "select") P.append(el("h2", { textContent: TOOLS.find((t) => t[0] === tool)?.[1] || { lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale" }), el("p", { className: "hint", textContent: TOOL_HELP[tool] }));
+  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it. Ends, centers and gear teeth snap together."], ["mouse", "Right-click it to change its view, lock it, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["zoom", "Scroll to zoom. Hold Space and drag to look around."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
@@ -1723,9 +1749,8 @@ function panels() {
       if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); }
       changed();
     };
-    P.append(el("h2", { textContent: one ? `${one.tag} ${one.name || kindOf(one).name}` : `${its.length} items` }));
+    const head = el("h2", {}, el("i"), one ? one.name || nameOf(one) : `${its.length} parts picked`, ...(one ? [el("small", { textContent: one.tag })] : [])); head.style.setProperty("--c", one ? kindOf(one).color : "var(--brand)"); P.append(head);
     const can = its.filter((i) => i.t !== "dim");
-    if (can.length) { const on = can.every((i) => i.lock), b = el("button", { textContent: on ? "Unlock" : "Lock in place", onclick: () => setLock(can, !on) }); b.setAttribute("aria-pressed", on); b.style.cssText = "display:block;margin-bottom:8px"; P.append(b); }
     if (one && one.t === "dim" && movable(one)) {
       const ends = [0, 1].map((i) => dimEnd(one, i));
       if (S.scaled) {
@@ -1733,32 +1758,39 @@ function panels() {
         if (ends[0] && ends[1] && ends[0].b !== ends[1].b) P.append(optionField(["mv", "Part that moves", Object.fromEntries([1, 0].map((i) => { const o = byId(ends[i].b); return [i, `${o.tag} ${kindOf(o).name}`]; }))], one.mv ?? 1, (v) => set("mv", +v), panels));
         P.append(el("p", { className: "hint", textContent: "Type a distance to move the part. Drag the line sideways to get it out of the way." }));
       } else P.append(el("p", { className: "hint", textContent: "Set the scale first, then you can type a distance." }));
-    } else if (one) for (const [k, label, type, , lo, hi] of fieldsOf(one)) {
-      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : S.tri && k === "view" && one.t !== "bevel" ? { face: "Face on", side: "Edge on" } : type, , lo, hi], one[k], (v) => set(k, v), panels));
+    } else if (one) for (const [k, label, type, , lo, hi] of fieldsOf(one)) if (k !== "view") { // the view is in the right-click menu
+      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : type, , lo, hi], one[k], (v) => set(k, v), panels));
     }
     if (one && S.tri && TH[one.t] && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
     for (const pv of ((g) => S.items.filter((i) => g.has(i.id) && i.stops && i.stops.length))(assembly(sel)).slice(0, 8)) { // every way this mechanism moves
-      if (pv !== one) { const b = el("div", { className: "hint", textContent: pv.name || pv.tag }); b.style.marginBottom = "4px"; P.append(b); }
-      const d = el("div", { className: "row" }, ...pv.stops.map(([n, a]) => { const b = el("button", { textContent: n, onclick: () => moveTo(pv, a) }); b.setAttribute("aria-pressed", Math.abs(pv.ang - a) < (pv.slide ? .05 : .5)); return b; })); d.style.marginBottom = "8px"; P.append(d);
+      if (pv !== one) { const b = el("div", { className: "hint", textContent: pv.name || pv.tag }); b.style.marginBottom = "3px"; P.append(b); }
+      const d = el("div", { className: "row stops" }, ...pv.stops.map(([n, a]) => { const b = el("button", { textContent: n, onclick: () => moveTo(pv, a) }); b.setAttribute("aria-pressed", Math.abs(pv.ang - a) < (pv.slide ? .05 : .5)); return b; })); P.append(d);
     }
     if (one && one.t === "cyl") P.append(el("p", { className: "hint", textContent: "Drag each end onto a part. It holds on there and gets longer or shorter as the parts move." }));
-    if (one && one.t === "mech") P.append(el("p", { className: "hint", textContent: "This is one picture taken at an angle, so its size is a guide. Drag a corner to resize it. To make parts move with it, select them together and press Connect together." }));
-    if (one && S.tri) P.append(el("p", { className: "hint", textContent: depthSpan(one) ? "Drag it in any view and the other views follow. Turn or stretch it in the " + VIEW_NAME[home(one)].toLowerCase() + " view." : "This shows in the " + VIEW_NAME[home(one)].toLowerCase() + " view only." }));
+    if (one && one.t === "mech") P.append(el("p", { className: "hint", textContent: "One picture taken at an angle, so its size is a guide. Drag a corner to resize it." }));
     if (one && S.scaled && one.t !== "pivot" && !(one.t === "dim" && movable(one))) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
-    if (one) { const ta = el("textarea", { id: "noteIn", rows: 3, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }); P.append(field(one.t === "note" ? "Text" : "Note", ta)); }
+    let fold = null; // what it is connected to goes under the buttons
     if (one) {
+      if (one.t === "pivot") P.append(el("p", { className: "hint", textContent: `Drag the round handle to ${one.slide ? "slide" : "swing"} it.` }));
+      if (one.t === "note" || one.note || noteFor === one.id) { const ta = el("textarea", { id: "noteIn", rows: one.t === "note" ? 3 : 2, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }), f = field(one.t === "note" ? "Text" : "Note", ta); f.className = "tall"; P.append(f); }
       const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
-      if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" && mounted(one) ? `Drag the round handle to ${one.slide ? "slide" : "swing"} it. Drag the pivot itself to move the whole mechanism.` : one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. To move one part or everything it is connected to, use the Move buttons at the top left. Belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" && !mounted(one) ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
-      if (near.length > 1) { const b = el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }); b.style.marginBottom = "8px"; P.append(b); }
+      if (near.length) {
+        const D = el("details", { id: "near", open: nearOpen, ontoggle: () => (nearOpen = D.open) }, el("summary", { className: "ico" }, icon("link"), `${one.t === "pivot" && !mounted(one) ? "Swings" : "Connected to"} ${near.length} part${near.length > 1 ? "s" : ""}`), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "✕", title: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || nameOf(o)}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px"; return d; }));
+        if (near.length > 1) D.append(el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }));
+        fold = D;
+      }
     } else {
       const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = pvt ? its.every((i) => i.t === "pivot" || on.has(i.id)) : !apart(its).loose.length;
-      const join = el("button", { textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else { const { first, loose } = apart(its); for (const i of loose) if (apart([first, i]).loose.length) S.joints.push({ k: "fix", a: first.id, ap: 0, b: i.id, bp: 0 }); } changed(); toast("Connected. These now move together."); } });
-      const part = el("button", { textContent: "Disconnect", disabled: !tied, onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || !(sel.has(j.a) && sel.has(j.b))); changed(); } });
-      const d = el("div", { className: "row" }, join, part); d.style.marginBottom = "8px"; P.append(d);
+      const join = el("button", { className: whole ? "wide" : "go wide", textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else { const { first, loose } = apart(its); for (const i of loose) if (apart([first, i]).loose.length) S.joints.push({ k: "fix", a: first.id, ap: 0, b: i.id, bp: 0 }); } changed(); toast("Connected. These now move together."); } });
+      P.append(join, ...(tied ? [el("button", { className: "wide", textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || !(sel.has(j.a) && sel.has(j.b))); changed(); } })] : []));
     }
-    if (its.some((i) => i.t !== "pivot")) { const b = el("button", { textContent: "Pivot around a point…", onclick: () => setTool("pivot") }); b.style.cssText = "display:block;margin-bottom:8px"; P.append(b); }
-    P.append(el("div", { className: "row" }, el("button", { textContent: "Duplicate", onclick: duplicate }), el("button", { textContent: "Delete", onclick: remove })));
+    const locked = can.length && can.every((i) => i.lock), acts = [];
+    if (can.length) { const b = picBtn(locked ? "unlock" : "lock", locked ? "Unlock" : "Lock", locked ? "Let it move again" : "Lock in place", () => setLock(can, !locked)); b.setAttribute("aria-pressed", !!locked); acts.push(b); }
+    if (one && one.t !== "note" && !one.note && noteFor !== one.id) acts.push(picBtn("note", "Add note", "Write something about this part", () => { noteFor = one.id; panels(); $("noteIn").focus(); }));
+    acts.push(picBtn("copy", "Duplicate", "", duplicate), picBtn("bin", "Delete", "Delete key", remove));
+    const row = el("div", { className: "pics", id: "acts" }, ...acts); row.style.setProperty("--n", acts.length); row.style.margin = "10px 0"; P.append(row); if (fold) P.append(fold);
   }
+  $("listName").textContent = `Parts list (${S.items.length})`;
   $("list").replaceChildren(...S.items.map((it) => { const b = el("button", { textContent: it.t === "note" ? `${it.tag} ${it.note.slice(0, 40)}` : shortLabel(it) + (it.lock ? " (locked)" : ""), onclick: () => { tool = "select"; sel = new Set([it.id]); panels(); redraw(); } }); b.style.setProperty("--c", kindOf(it).color); b.setAttribute("aria-pressed", sel.has(it.id)); return el("li", {}, b); }));
   if (!S.items.length) $("list").append(el("li", { className: "hint", textContent: "Nothing yet." }));
 }
@@ -2300,8 +2332,7 @@ function paintTri(z, blue) {
 function triPanel() {
   [...$("triPick").children].forEach((b, i) => b.setAttribute("aria-pressed", !!S.tri === !!i));
   const kids = [], n = S.tri ? Object.keys(S.tri.pics).length : 0;
-  if (!S.tri) kids.push(el("p", { className: "hint", textContent: "Three views shows the top, front and side together. Move a part in one and the others follow." }));
-  else {
+  if (S.tri) {
     for (const v of VIEWS) {
       const has = S.tri.pics[v], add = el("button", { textContent: has ? "Replace" : "Add picture", onclick: () => { activeV = v; picTo = v; $("picFile").click(); redraw(); } }); add.setAttribute("aria-label", `${add.textContent}: ${VIEW_NAME[v]}`);
       const row = el("div", { className: "row" }, el("span", { textContent: VIEW_NAME[v] + (v === activeV ? " (paste goes here)" : "") }), el("span", { className: "row" }, add)); row.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px";
@@ -2319,7 +2350,7 @@ function triPanel() {
   }
   $("triOpts").replaceChildren(...kids);
 }
-["One view", "Three views"].forEach((n, i) => $("triPick").append(el("button", { textContent: n, onclick: () => { begin(); i ? toThree() : toOne(); } })));
+["One view", "Three views"].forEach((n, i) => $("triPick").append(picBtn(["view1", "view3"][i], n, i ? "Top, front and side together. Move a part in one and the others follow." : "", () => { begin(); i ? toThree() : toOne(); })));
 
 // ---------- Pictures and files ----------
 function begin() { if (!started) { started = true; panels(); fit(); } }
