@@ -349,6 +349,7 @@ const MECHS = {
   Top_Pivot_Elevator_118_2025: ["Lift", "Top pivot elevator", "Team 118, 2025", 105, 216, 29, 291, 665],
   Differential_Elevator_2974_2026: ["Lift", "Differential elevator", "Team 2974, 2026", 76, 180, 61, 360, 636],
   Differential_Wrist_2974_2026: ["Lift", "Differential wrist", "Team 2974, 2026", 37, 122, 263, 343, 457],
+  Double_Jointed_Arm_971_2018: ["Lift", "Double jointed arm", "Team 971, 2018", 75, 62, 262, 568, 438],
   Elevator_Virtual_Four_Bar_Argos_2026: ["Lift", "Elevator with a virtual four-bar arm", "Argos 1756, new idea 2026", 54, 71, 23, 578, 663],
   Placer_Elevator_1706_2024: ["Lift", "Placer on an elevator", "Team 1706, 2024", 69, 152, 191, 402, 506],
   Chandelier_Shooter_604_2026: ["Shooter", "Chandelier turret shooter", "Team 604, 2026", 54, 220, 292, 335, 398],
@@ -368,6 +369,7 @@ const MECHS = {
   Windmill_Climber_118_2022: ["Climber", "Windmill climber", "Team 118, 2022", 119, 83, 21, 544, 680],
   Barbed_Climber_Everybot_2025: ["Climber", "Barbed climber", "Team 118, 2025", 79, 23, 139, 675, 442],
   Rope_Climber_1114_2017: ["Climber", "Rope climber", "Team 1114, 2017", 87, 55, 23, 610, 674],
+  Foot_Climber_1114_2019: ["Climber", "Foot climber", "Team 1114, 2019", 62, 0, 226, 720, 351],
   Telescope_Climber_3005_2024: ["Climber", "Telescoping winch climber", "Team 3005, 2024", 74, 43, 22, 634, 675],
 };
 try { for (const m of parent.argosMechanisms || []) if (!Object.hasOwn(MECHS, m.file) && /^\w+$/.test(m.file)) MECHS[m.file] = [String(m.type), String(m.title), String(m.credit), 60, 0, 0, 720, 720]; } catch (e) {}
@@ -387,6 +389,9 @@ const MO = (n, x, y, model, note, o) => [n, "motor", x, y, { model, note, ...o }
 const BE = (n, a, b, na, nb, note, o) => [n, "belt", 0, 0, { ends: [a, b], na, nb, note, ...o }], CH = (n, a, b, na, nb, note, o) => [n, "chain", 0, 0, { ends: [a, b], na, nb, note, ...o }];
 const CY = (n, sort, a, b, note) => [n, "cyl", 0, 0, { hold: [a, b], sort, note }]; // a and b are [part, x, y]; it stays on the corner nearest to that spot
 const FR = (len, y) => TU("Frame tube", [0, y], [len, y], { act: "keep" }), BU = (y, h, w = 3.2) => BX("Bumper", -w / 2, y, w, h, { act: "keep" }), PC = (n, x, y, d) => [n, "ball", x, y, { d, act: "keep" }];
+const pairs = (x, y, d, at) => d.reduce((L, v, i) => (i % 2 ? L : [...L, at(x + v, y + d[i + 1])]), [at(x, y)]); // corners counted from the first one, as the CAD recipes give them
+const RP = (n, x, y, d, o) => PL(n, pairs(x, y, d, (a, b) => [a, b]), o), TP = (n, x, y, d, o) => PL(n, pairs(x, y, d, (a, b) => [b, -a]), o); // TP: seen from above, with the front to the left
+const FC = (len) => TU("Frame tube", [-len / 2, 1], [len / 2, 1], { act: "keep" }), PT = 3.509, TT = 1.685; // how far the leaning tubes of the 1706 and 3005 lifts go sideways
 const G = { t: "The tooth counts are a guess", m: "The motor model is a guess", d: "The drive is not recorded, so this is a guess", r: "The ratio is not recorded" };
 
 // Library mechanisms that also come as separate parts that move. x runs toward the back of the robot (or across it, seen from
@@ -394,7 +399,8 @@ const G = { t: "The tooth counts are a guess", m: "The motor model is a guess", 
 // that does not say is marked as a guess in the part's note. Positions and sizes are read off the library's pictures.
 // The first base part holds the other base parts. Each arm turns around at, or slides along slide (an angle), between its
 // stops; on is [arm number, part] when it rides on another arm. Parts can move by r times as much, only between two
-// amounts (f), around another center (c, from the pivot), or without turning, on the end of a link (lv, from the pivot).
+// amounts (f), around another center (c, from the pivot), or without turning, on the end of a link (lv, from the pivot),
+// or in a straight line (s, inches for each degree).
 const RIGS = {
   // Measured with the 27.5 in frame, the 2 in tubes and the 5.91 in ball as rulers, so good to about 1/2 in.
   Slape_Down_Intake_1678_2026: {
@@ -653,6 +659,143 @@ const RIGS = {
     arms: [{ n: "Spin", at: [17, 47], aim: 100, stops: [["First rung", 0], ["Between two rungs", 117], ["Next rung", 180]], parts: [PL("Spinning arm", [[15.78, 45.61], [15.26, 48.74], [14.39, 53.96], [13.87, 59.18], [15.78, 59.53], [17.35, 53.96], [18.39, 48.74], [19.26, 45.26], [20.13, 40.04], [20.65, 34.82], [18.74, 34.47], [17, 40.04]]), SH("Arm shaft", 17, 47, "tt"), PL("First hook", [[13.87, 59.18], [13, 61.44], [14.91, 62.66], [17, 61.79], [17.17, 60.4], [16.13, 60.4], [15.09, 61.44], [14.39, 60.92], [15.61, 59.35]]), PL("Second hook", [[20.65, 34.82], [21.52, 32.56], [19.61, 31.34], [17.52, 32.21], [17.35, 33.6], [18.39, 33.6], [19.44, 32.56], [20.13, 33.08], [18.91, 34.65]])] }],
     loose: [CI("Mid rung", 15.8, 60.25, 1.66, { act: "keep" }), CI("High rung", 39.8, 75.6, 1.66, { act: "keep" })],
   },
+  // The ones from here on are made from the recipes and shapes of the library's own CAD, so they are good to about 0.1 in.
+  // There x is measured from the middle of the frame and y from the bottom of the frame tubes. A motor that the CAD does not
+  // have says so in its note.
+  Loading_Funnel_1114_2025: {
+    base: [FC(31), TU("Brace", [-13.45, 2.34], [1.9, 17.69], { size: "t11" }), BA("Pivot gusset", [-3.34, 14.22], [-2.3, 13.2], 1.4), BA("Link gusset", [-12.92, 5.35], [-11.7, 4.09], 1), BA("Slide plate", [-4.6, 17.04], [-1.28, 12.43], .3)],
+    arms: [{ n: "Funnel", at: [-3.34, 14.22], aim: 110, stops: [["Loading", 0], ["Tipped", 10]], parts: [
+      RP("Side plate", -3.1, 14.85, [-.2, -1.3, -4.4, -1.7, -4.6, -1.6, -9.8, 4.4, -9.7, 5.1, -5.1, 7.5, -3.9, 8.2, -2.2, 7.2, -2, 6.8, -1.9, 2.7]), PL("Funnel wing", [[-8.8, 14.05], [-17.75, 31.15], [-14.6, 34.75], [-14.6, 35.4], [-9.6, 35.4], [-8, 23.25], [-8, 21.15], [-5.3, 20.25], [-4.2, 17.85]]), BA("Front panel", [-8.86, 14.02], [-17.81, 31.12], .3), BA("Back wall", [-7.6, 24.15], [-10.5, 39.25], .3),
+      WH("Kicker wheel 1", -5.61, 21.61, 2), WH("Kicker wheel 2", -7.39, 22.34, 2), MO("Wheel motor", -8.7, 17.4, "x44", "The motor is not in the CAD, so its model, place and belts are a guess"), BE("Wheel belt 1", "Wheel motor", "Kicker wheel 1", 18, 18, G.d), BE("Wheel belt 2", "Kicker wheel 1", "Kicker wheel 2", 12, 12, G.d),
+      TU("Lower link", [-12.92, 5.35], [-12.43, 12.44], { size: "t11", r: -2.23, c: [-9.58, -8.87] })] }],
+    last: [CY("Upper link", "rope", ["Lower link", -12.43, 12.44], ["Side plate", -12.57, 19.55], "A stiff bar on the robot. It is drawn as a line, since both of its ends move"), CY("Tilt cylinder", "air", ["Brace", -5.8, 10], ["Lower link", -12.7, 8.9], "Pushes on the lower link to tip the funnel. Its size and where it holds are a guess")],
+    loose: [PC("Coral, seen from its end", -12.6, 27, 4.5)],
+  },
+  Pneumatic_Claw_95_2023: {
+    seen: "top",
+    base: [TP("Frame plate", -7.86, -3.3, [0, -1.2, .2, -1.4, 15.52, -1.4, 15.72, -1.2, 15.72, 0, 16.5, 0, 16.5, -3.5, 16, -4, -.28, -4, -.78, -3.5, -.78, 0]), TU("Mount tube", [-6.8, 0], [2.2, 0]), CI("Right pivot pin", -5.8, -3.25, .5), CI("Left pivot pin", -5.8, 3.25, .5)],
+    arms: [{ n: "Jaws", at: [-5.8, -3.25], stops: [["Open", 0], ["Closed", -20]], parts: [
+      TP("Right jaw", 4.74, -10.5, [-1.3, 1.6, -1.7, 3.9, -2.24, 4.7, -1.7, 5.5, -1.2, 6.1, -.6, 8.2, -.05, 8.6, .5, 8.1, 1.4, 4, 1.5, 3.9, 3.5, 3.1, 3.5, 2.7, 2, 2.3, 1.9, 2.1, 3.7, -4.7, 3.4, -5.1, 2.4, -4.5]), TP("Right pad", 7.14, -15, [-2.4, 4.5, -3.7, 6.1, -4.05, 6.2, -2.7, 4.4, -.28, -.1]), CI("Right cylinder pin", -2.51, -4.66, .4),
+      TP("Left jaw", -4.74, -10.5, [1.3, 1.6, 1.7, 3.9, 2.24, 4.7, 1.7, 5.5, 1.2, 6.1, .6, 8.2, .05, 8.6, -.5, 8.1, -1.4, 4, -1.5, 3.9, -3.5, 3.1, -3.5, 2.7, -2, 2.3, -1.9, 2.1, -3.7, -4.7, -3.4, -5.1, -2.4, -4.5], { r: -1, c: [0, 6.5] }), TP("Left pad", -7.14, -15, [2.4, 4.5, 3.7, 6.1, 4.05, 6.2, 2.7, 4.4, .28, -.1], { r: -1, c: [0, 6.5] }), CI("Left cylinder pin", -2.51, 4.66, .4, { r: -1, c: [0, 6.5] })] }],
+    last: [CY("Jaw cylinder", "air", ["Right cylinder pin", -2.51, -4.66], ["Left cylinder pin", -2.51, 4.66], "1 1/16 in bore, 2.5 in stroke. It uses about 2.1 in of it. Out closes the claw")],
+    loose: [BX("Cube", -14.6, 0, 9.5, 9.5, { act: "keep", th: 9.5 })],
+  },
+  Suction_Gripper_971_2019: {
+    base: [FC(25), BX("Front outer tube", -2.81, 23.73, 1.08, 41.75), BX("Rear outer tube", 2.81, 23.73, 1.08, 41.75), MO("Lift motor", 5.6, 5, "x60", "The lift motor is not in the CAD, so its model and place are a guess"), BX("Vacuum pump", 9, 3.05, 3.5, 2.1)],
+    arms: [{ n: "Lift", at: [0, 6], slide: 90, stops: [["Low", 0], ["High", 40]], parts: [
+        BX("Front stage tube", -1.63, 22.77, 1.08, 37, { r: .6 }), BX("Rear stage tube", 1.63, 22.77, 1.08, 37, { r: .6 }), BX("Stage top", 0, 40.77, 2.18, 1, { r: .6 }), BX("Stage bottom", 0, 4.77, 2.18, 1, { r: .6 }),
+        BX("Carriage", 0, 14.19, 2, 9), CI("60T gear", 0, 12.86, 4.36), CI("100T gear", 0, 14.73, 3.4), MO("Wrist motor", 0, 10.8, "bag", "Through a 100T, a 60T and an 84T gear. The small gears are not in the CAD, so the ratio is not known")] },
+      { n: "Wrist", at: [0, 17.44], on: [0, "Carriage"], stops: [["Level", 0], ["Tilted", 25.5]], parts: [CI("Wrist disc", 0, 17.44, 5.5), TU("Slide tube", [0, 19], [-15.8, 19], { size: "t11" }), TU("Slide tube 2", [0, 15.9], [-15.8, 15.9], { size: "t11" })] },
+      { n: "Cushion", at: [-12, 17.44], slide: 0, on: [1, "Wrist disc"], note: "Nothing drives this one. It slides back when the robot pushes the cup onto the ball", stops: [["Out", 0], ["Pressed in", 3]], parts: [BA("Front plate", [-16, 11.72], [-16, 23.42], .5), BX("Suction cup", -16.85, 17.44, 1.2, 3), PC("Cargo", -23.4, 17.44, 13)] }],
+    loose: [],
+  },
+  Virtual_Four_Bar_Intake_Argos_2026: {
+    base: [FC(27), BX("Bumper", -15.12, 2.2, 3.25, 5, { act: "keep" }), BX("Upright", -9, 6.5, 2, 9), BA("Upright brace", [-8, 9], [-3.5, 3], 1), MO("Arm motor", -3.5, 4.8, "x60", "16T to 60T chain. " + G.m), CH("Arm chain", "Arm motor", "Arm shaft", 16, 60, "16T to 60T")],
+    arms: [{ n: "Arm", at: [-9, 10], stops: [["Down", 0], ["Over the bumper", -40], ["Up", -122]], parts: [
+      TU("Arm tube", [-9, 10], [-18.9, 6.5], { size: "t11" }), SH("Arm shaft", -9, 10), CH("Leveling chain", "Arm shaft", "Head axle", 28, 28, "Runs around a sprocket that never turns, so the head stays level"), ...[
+        RP("Head plate", -17.5, -.95, [0, 9.75, -4.1, 10.15, -7.1, 6.55, -7.1, 4.95, -5.9, 4.45, -1.9, 0]), SH("Head axle", -18.9, 6.5), WH("Top roller", -23.85, 4.76, 2), WH("Bottom roller", -18.4, -.25, 2), MO("Top roller motor", -20.8, 8.2, "x44", G.m), MO("Bottom roller motor", -18.8, 8.2, "x44", "On the other side of the head, a little lower down in the CAD. " + G.m), BE("Top roller belt", "Top roller motor", "Top roller", 18, 18, "18T to 18T"), BE("Bottom roller belt", "Bottom roller motor", "Bottom roller", 18, 18, "18T to 18T")].map(([n, t, x, y, o]) => [n, t, x, y, { ...o, lv: [-9.9, -3.5] }])] }],
+    loose: [PC("Ball", -27.6, 1.2, 5.91)],
+  },
+  Belt_Floor_7769_2026: {
+    base: [FC(25), RP("Front bracket", -9.25, 2, [.24, .17, .15, .45, -2.6, 2.45, -2.92, 2.43, -2.96, 2.11, -1.79, .39, -1.68, .07, -1.5, 0]), RP("Rear bracket", .03, 2.13, [.22, -.13, 1.72, -.13, 1.94, 0, 1.93, .25, 1.18, 1.5, .97, 1.62, .76, 1.5, .01, .25]),
+      RP("Side plate", -12.13, 4.46, [-.09, -.26, .13, -.46, .73, -.43, 1.53, .04, 3.53, .04, 3.73, -.21, 3.78, -1.26, 4.23, -1.65, 5.73, -1.65, 6.18, -1.28, 6.23, -.11, 6.48, .04, 7.53, .04, 13.08, -1.2, 13.36, -.87, 12.95, .13, 12.57, .46, 12.03, .31, 4.73, 1.89, 4.23, 2.33, 3.79, 2.27]),
+      SH("Front shaft", -8.05, 6.25), SH("Back shaft", .3, 4.38), MO("Floor motor", -7.15, 3.75, "x44"), ["Floor gearbox", "gearbox", -7.15, 3.75, { view: "face", model: "maxp", ratio: 3 }], BE("Motor belt", "Floor motor", "Front shaft", 18, 18, "18T to 18T, 45 teeth long"), BE("Floor belts", "Front shaft", "Back shaft", 18, 18, "Ten of these side by side, 105 teeth long")],
+    arms: [], loose: [PC("Ball 1", -5.8, 9.42, 5.91), PC("Ball 2", .2, 8.2, 5.91)],
+  },
+  Expanding_Hopper_1678_2026: {
+    base: [FC(27), RP("Pivot bracket", -12.32, 5.91, [-.73, -.9, -1, -3.45, -.75, -3.73, 4.25, -3.73, 4.48, -3.38, 3.02, .24, 2.1, .67]), RP("Floor plate", -5.99, 6.12, [8.62, -2.86, 9.94, -3.46, 9.66, -4.1, 8.92, -3.86, 5.41, -2.92, 4.13, -2.95, -1.54, -1.16, -2.21, -1.96, -3.5, -1.45, -4.34, -.21, -6.8, .33, -6.7, .89, -.16, .04]), BX("Hopper side", 6.14, 10.13, 15.09, 16.25),
+      WH("Floor roller 1", 2.97, 2.77, 1), WH("Floor roller 2", .58, 3.2, 1), WH("Floor roller 3", -8.41, 6.2, 1), WH("Floor roller 4", -10.33, 6.43, 1), WH("Floor roller 5", -12.73, 6.73, 1), MO("Floor motor", 5.8, 3.9, "x44", "The motor and belts of the floor are not in the CAD, so they are a guess"),
+      ...[["Floor motor", "Floor roller 1"], ["Floor roller 1", "Floor roller 2"], ["Floor roller 2", "Floor roller 3"], ["Floor roller 3", "Floor roller 4"], ["Floor roller 4", "Floor roller 5"]].map(([a, b], i) => BE("Floor belt " + (i + 1), a, b, 12, 12, G.d)),
+      MO("Swing motor", -6.4, 3.4, "x60", "How the intake and the drawer are driven is not in the CAD, so this motor and its chain are a guess"), CH("Swing chain", "Swing motor", "Pivot tube", 12, 36, G.d)],
+    arms: [{ n: "Intake", at: [-11.99, 4.9], aim: 55, note: "The drawer slides out 11.5 in as the intake swings down", stops: [["Closed", 0], ["Open", 130]], parts: [
+      BX("Drawer front wall", -13.28, 13.16, .25, 10.37, { s: [-11.5 / 130, 0] }), RP("Drawer side", 10.73, 8.21, [0, -2.1, -21.81, -2.16, -22.02, -2.13, -23.97, .09, -24, 10.01, -23.87, 10.13, -2.37, 10.13, 1.5, 7.13, 2, 7.01, 2, .37, .25, .25], { s: [-11.5 / 130, 0] }),
+      RP("Intake arm", -9.58, 4.55, [-1.63, -.97, -2.7, -.65, -3.21, 1.02, -2.6, 1.74, -1.77, 2.03, .84, 2.83, 1.23, 2.38, .12, .14]), RP("Intake side", -2.49, 10.91, [-7.05, -6.32, -7.59, -6.11, -8.55, -4.99, -9.01, -4.44, -8.35, -3.62, -8.5, -1.86, -10.29, -.36, -10.47, .01, -9.34, .55, -8.43, -.21, -4.66, .56, -4.27, 1.35, -3.47, 2.68, -2.47, 3.39, -.51, 3.84]), SH("Pivot tube", -11.99, 4.9, "tt"),
+      WH("Front roller", -12.27, 10.94, 1.76), WH("Main roller", -5.63, 12.72, 2.82), WH("Small roller 1", -9.94, 7.97, .88), WH("Small roller 2", -5, 10.75, .88), MO("Roller motor", -2.8, 11.85, "x60"), BE("Roller belt 1", "Roller motor", "Main roller", 18, 24, G.t), BE("Roller belt 2", "Main roller", "Front roller", 18, 18, G.t), BE("Roller belt 3", "Front roller", "Small roller 1", 18, 12, G.t), BE("Roller belt 4", "Main roller", "Small roller 2", 18, 12, G.t)] }],
+    loose: [],
+  },
+  Vectoring_Roller_7769_2026: {
+    base: [FC(25), RP("Throat plate", .75, .25, [10.7, 0, 10.7, 1.85, 11.25, 1.85, 11.25, 11.8, 7.75, 13, 0, 13]), WH("Lower roller", 3.43, 3.55, 2, { note: "What drives this one is not in the CAD, so it does not turn here" }), WH("Vector roller", 4.18, 10.75, 2.25, { note: "Plain wheels in the middle. The mecanum wheels on its outer ends push the pieces to the middle, which shows from above" }),
+      MO("Roller motor", 9.42, 8.97, "x60"), GE("Motor gear", 9.42, 8.97, 19, { note: "This gear is not in the CAD. 19 teeth is what fits the distance" }), GE("Roller gear", 9.42, 10.5, 42), CH("Roller chain", "Roller gear", "Vector roller", 18, 18, "18T to 18T")],
+    arms: [], loose: [PC("Ball", -3.2, 7.2, 5.91)],
+  },
+  Differential_Elevator_2974_2026: {
+    seen: "front",
+    base: [TU("Frame tube", [-14, 1], [14, 1], { act: "keep" }), RP("Base plate", -13, 0, [0, 1.9, 5.52, 4.75, 6.12, 4.75, 6.12, 2, 19.88, 2, 19.88, 4.75, 20.48, 4.75, 26, 1.9, 26, 0]), BX("Outer top plate", 0, 26.88, 15, .25),
+      ...[["Left", -1], ["Right", 1]].flatMap(([s, f]) => [BX(s + " outer tube", 7 * f, 14.38, 1, 24.75), MO(s + " motor", 2.3 * f, 1.19, "x60", (f < 0 ? "Drawn as the one that lifts" : "Drawn as the one that turns the arm") + ". On the robot both motors pull on one belt: together they lift, against each other they turn the arm. " + G.m), GE(s + " pinion", 2.3 * f, 1.19, 10), GE(s + " gear", 1.16 * f, 1, 36), ["" + s + " belt pulley", "pulley", 1.16 * f, 1, { n: 24 }], ...[[4.16, 1.25], [6.82, 1], [6.82, 25.8]].map(([x, y], i) => CI(`${s} base idler ${i + 1}`, x * f, y, .73))])],
+    arms: [{ n: "Lift", at: [0, 5], slide: 90, stops: [["Down", 0], ["Up", 50]], parts: [
+        BX("Carriage", 0, 9.38, 7.5, 10), ...[["Left", -1], ["Right", 1]].flatMap(([s, f]) => [BX(s + " stage 1 tube", 5.75 * f, 15.13, 1, 26.25, { r: .36 }), CI(s + " stage 1 lower idler", 5.93 * f, 3.95, .73, { r: .36 }), CI(s + " stage 1 upper idler", 5.57 * f, 27.3, .73, { r: .36 }), BX(s + " stage 2 tube", 4.5 * f, 16.38, 1, 26.75, { r: .72 }), CI(s + " stage 2 lower idler", 4.68 * f, 4.95, .73, { r: .72 }), CI(s + " stage 2 upper idler", 4.32 * f, 28.8, .73, { r: .72 }), CI(s + " side idler", 3.43 * f, 7.38, .73), CI(s + " inner idler", 1.64 * f, 6.62, .73)]),
+        BX("Stage 1 top", 0, 28.38, 12.5, .25, { r: .36 }), BX("Stage 2 top", 0, 29.88, 10, .25, { r: .72 }), ["Carriage pulley", "pulley", 0, 7.88, { n: 36 }], GE("Pulley gear", 0, 7.88, 18), GE("Middle gear", 0, 9.53, 48), CH("Arm chain", "Middle gear", "Arm shaft", 12, 32, "12T to 32T")] },
+      { n: "Arm", at: [0, 12.24], aim: 90, on: [0, "Carriage"], stops: [["Left", 90], ["Up", 0], ["Right", -90]], parts: [SH("Arm shaft", 0, 12.24, "tt"), BX("Arm tube", 0, 16.74, 2, 11)] }],
+    last: [["Left", -1], ["Right", 1]].flatMap(([s, f]) => { const way = [["belt pulley", 1.16, 1], ["base idler 1", 4.16, 1.25], ["base idler 2", 6.82, 1], ["base idler 3", 6.82, 25.8], ["stage 1 lower idler", 5.93, 3.95], ["stage 1 upper idler", 5.57, 27.3], ["stage 2 lower idler", 4.68, 4.95], ["stage 2 upper idler", 4.32, 28.8], ["side idler", 3.43, 7.38], ["inner idler", 1.64, 6.62]].map(([n, x, y]) => [s + " " + n, x * f, y]); return way.map((a, i) => CY(`${s} belt ${i + 1}`, "rope", a, way[i + 1] || ["Carriage pulley", 0, 7.88], "Part of the one long belt")); }),
+    loose: [],
+  },
+  Differential_Wrist_2974_2026: {
+    base: [RP("Carriage plate", -.73, 30.51, [1.46, 0, 1.65, -.15, 2.11, -3.46, 2.47, -10.12, 1.67, -10.49, 1.66, -12.67, 1.46, -12.87, -.13, -12.8, -.21, -10.47, -1.01, -10.09, -.68, -3.82, -.2, -.25]), RP("Motor plate", .18, 23.19, [-.66, .15, -1.89, 1.88, -3.31, 1.93, -3.37, 2.6, -.95, 4.05, 1.14, 3.96, 1.35, 1.54, .42, .28]),
+      MO("Wrist motor", -.85, 22.565, "x44", "One on each side, 42.25:1 to its own side bevel gear. Both the same way tilts the claw. Opposite ways twists it, which does not show from the side"), GE("Wrist gear 12T", -.85, 22.565, 12), GE("Wrist gear 52T", 0, 23.92, 52), GE("Wrist gear 16T", 0, 23.92, 16), GE("Wrist gear 52T, second", 0, 25.62, 52), CH("Wrist chain", "Wrist gear 52T, second", "Wrist shaft", 12, 36, "12T to 36T"),
+      MO("Roller motor", .88, 20.59, "x44", "One on each side, 7.68:1. The last belt, 15T to 36T, goes to the wrist shaft and is not drawn"), GE("Roller gear 12T", .88, 20.59, 12), GE("Roller gear 24T", 0, 20.76, 24), SH("Upper roller shaft", 0, 27.69), BE("Roller belt", "Roller gear 24T", "Upper roller shaft", 15, 24, "15T to 24T, 90 teeth long")],
+    arms: [{ n: "Wrist", at: [0, 30], aim: 90, stops: [["Straight", 0], ["Tilted to the front", 80]], parts: [
+      BX("Yoke", 0, 30.44, 2, 2.88), BX("Yoke top", 0, 32.08, 3.12, .4), SH("Wrist shaft", 0, 30), CI("Side bevel gear, 36T", 0, 30, 2.9), BX("Claw bevel gear, 36T", 0, 31.57, 2.9, .6), BX("Front claw plate", -1.53, 38.33, .24, 11.44), BX("Rear claw plate", 1.53, 38.33, .24, 11.44), PL("Claw side", [[1.54, 36.38], [1.05, 36.53], [-1.05, 36.53], [-1.75, 36.21], [-1.93, 35.48], [-1.4, 34.71], [-1.35, 32.61], [1.3, 32.61], [1.38, 34.71], [1.91, 35.48], [1.86, 35.99]]),
+      BX("Coral, 11.88 in long", 0, 38.92, 11.88, 4.5, { act: "keep", th: 4.5 }), WH("Front low roller", -1.06, 35.65, 2), WH("Rear low roller", 1.06, 35.65, 2), RO("Middle rollers", 0, 40.23, 1.44, 2.26), RO("Tip rollers", 0, 43.18, 2, 2.26)] }],
+    loose: [],
+  },
+  Elevator_Virtual_Four_Bar_Argos_2026: {
+    base: [FC(27), BX("Elevator post", 3, 22, 2, 40), BA("Rear brace", [3.2, 22], [12.9, 2.7], 1), BX("Lift belt", 4.2, 22, .3, 38), MO("Lift motor", 5.5, 4.3, "x60", G.m + ". The gearbox is not chosen yet")],
+    arms: [{ n: "Lift", at: [3, 12], slide: 90, stops: [["Down", 0], ["Middle", 10], ["Up", 20]], parts: [BX("Carriage", 3, 15.2, 4, 6), BX("Arm lug", -1, 12.7, 4.2, 6.6), MO("Arm motor", -2.3, 10.7, "x60", "16T to 60T chain. " + G.m + ". The gearbox is not chosen yet"), CH("Arm chain", "Arm motor", "Arm shaft", 16, 60, "16T to 60T")] },
+      { n: "Arm", at: [-2.3, 15.2], on: [0, "Carriage"], stops: [["Pick up", 0], ["Straight out", -30], ["Up", -75]], parts: [TU("Arm tube", [-2.3, 15.2], [-16.16, 7.2], { size: "t11" }), SH("Arm shaft", -2.3, 15.2), CH("Leveling chain", "Arm shaft", "Gripper axle", 28, 28, "Runs around a sprocket that never turns, so the gripper stays level"),
+        ...[SH("Gripper axle", -16.16, 7.2), BX("Gripper lug", -16.91, 7.2, 2.5, 1.2), BX("Gripper drop bar", -18.66, 4.9, 1, 5.8), BX("Gripper palm", -18.66, 2.5, 1, 1), BX("Gripper finger", -22.16, 2.5, 8, 1), BX("Box to carry", -23.2, 7, 8, 8, { act: "keep", th: 8 })].map(([n, t, x, y, o]) => [n, t, x, y, { ...o, lv: [-13.86, -8] }])] }],
+    loose: [],
+  },
+  Placer_Elevator_1706_2024: {
+    base: [FC(26), TU("Outer tube", [5.18, 4.46], [5.18 + PT + 2.36, 4.46 + (PT / .2807 + 8.4) * .9598]), RP("Elevator gusset", -4.4, .05, [0, .95, 11.6, 15.35, 13.5, 14.95, 9.4, 0]), SH("Lift shaft", 6.25, 8.11), GE("Lift gear", 6.25, 8.11, 60, { note: "One on each side, with a 36T belt pulley next to it" }), MO("Lift motor", 7.85, 7.28, "neo", "Two of these. Where they sit is a guess"), GE("Motor gear", 7.85, 7.28, 12, { note: G.t })],
+    arms: [{ n: "Lift", at: [7.65, 13], slide: 73.7, stops: [["Down", 0], ["Up", 24]], parts: [
+      TU("Stage 1 tube", [7.57, 12.75], [7.57 + PT, 12.75 + PT * 3.419], { r: .375 }), TU("Stage 2 tube", [7.65, 13], [7.65 + PT, 13 + PT * 3.419], { r: .75 }),
+      RP("Carriage plate", 6.22, 13.59, [1, 3.48, 1.23, 3.67, 4.42, 3.41, 4.59, 3.1, 3.14, -1.94, 2.48, -2.01, 2.27, -.91]), RP("Roller plate", 6.66, 13.33, [.98, 3.4, 1.74, 4.48, 2.74, 5.19, 5.62, 5.35, 5.82, 3.87, 5.3, 3.74, 3.86, 2.36, 2.95, -.84, 2.79, -.93]),
+      WH("Drive roller", 9.67, 17.28, .9), WH("Lower roller", 10.54, 16.34, .9), WH("Upper roller", 9.61, 18.21, .9), WH("Exit roller", 12.3, 17.93, 1.4), MO("Roller motor", 8.95, 16.66, "neo550", "Turns the drive roller through a 36T gear, which is not drawn"), BE("Roller belt", "Drive roller", "Exit roller", 25, 20, "25T to 20T")] }],
+    loose: [],
+  },
+  Catapult_971_2022: {
+    base: [FC(31.6), BX("Base", 3.25, 7.88, 10.5, 2), BX("Riser", 3.25, 4.44, 6, 4.88, { note: "Stands in for the turret it sits on" }), BA("Upright", [7.42, 9.1], [11.76, 30.57], 2), RP("Upright gusset", 3, 6.88, [0, 1.54, 4.83, 7.73, 6.44, 7.42, 5.5, 2, 5.5, 0]), RP("Gearbox plate", 6.81, 20.15, [.52, -2.02, .68, -2.17, 3.18, -2.66, 3.58, -1.63, 4.1, .8, 4.25, 1.79, 4.09, 2.03, 1.6, 2.52, .15, .77]),
+      MO("Upper motor", 7.7, 21.6, "falcon"), MO("Lower motor", 7.24, 19.24, "falcon"), GE("Upper motor gear", 7.7, 21.6, 14, { note: "14 teeth is a guess that fits the distance" }), GE("Lower motor gear", 7.24, 19.24, 14, { note: "14 teeth is a guess that fits the distance" }), GE("Drive gear", 9.22, 20.07, 72), CH("Arm chain", "Drive gear", "Arm shaft", 12, 40, "#35 chain, 12T to about 40T", { pitch: "c35" })],
+    arms: [{ n: "Arm", at: [11.5, 29.37], aim: 230, note: "The CAD also swings to 75 degrees, but the ball leaves long before that", stops: [["Loaded", 0], ["Released", -45]], parts: [TU("Arm tube", [12.53, 30.89], [4.03, 20.93], { size: "t11" }), BA("Bucket neck", [4.4, 21.3], [4, 18.2], 1), RP("Ball bucket", -.3, 12.7, [1.4, .1, 2.7, .7, 3.7, 1.8, 4.1, 3.2, 4, 4.7, 3.7, 5.6, 3.6, 6.9, 4.9, 5.8, 5, 5, 5.3, 3.6, 5.1, 2.3, 4.6, 1, 3.7, 0, 2.5, -.7, 1.2, -1.1]), SH("Arm shaft", 11.5, 29.37), PC("Cargo", -1.05, 17.3, 9.5)] }],
+    loose: [],
+  },
+  Barbed_Climber_Everybot_2025: {
+    base: [FC(32.3), BX("Climber post", 15.5, 7.7, 1, 9), BX("Reaction bar", 14.5, 5.7, 1, 1), BX("Cage pin", 16.35, 5.7, .7, .38), BX("Cage guide wall", 16.54, 11.77, .75, 23.4), BX("Winch tube", 3, 3.82, 2, 1), BX("Winch bearing block", 3, 5.59, 2.74, 2.54), MO("Winch motor", 3, 5.75, "neo", "On a VersaPlanetary. " + G.r), WH("Winch drum", 3, 5.75, 2.3, { note: "The strap winds on a 0.75 in hub between two 2.3 in flanges" })],
+    arms: [{ n: "Arm", at: [13.91, 6.27], aim: 90, stops: [["Up", 0], ["Pulled in", 47]], parts: [TU("Arm tube", [13.35, 6.35], [13.35, 18.35], { size: "t11" }), BX("Barb", 14.98, 18.6, 7.8, .5), BX("Barb fingers", 16.8, 18.6, 3.9, 1.6)] }],
+    last: [CY("Strap", "rope", ["Winch drum", 3, 5.75], ["Arm tube", 13.35, 18.35], "Ratchet strap from the winch drum to the arm")],
+    loose: [],
+  },
+  Rope_Climber_1114_2017: {
+    base: [BX("Rope", 11.1, 30, .75, 65, { act: "keep", th: .75, note: "Hangs still. The robot goes up it" })],
+    arms: [{ n: "Climb", at: [8.5, 18], slide: 90, note: "The roller winds the rope up, so the robot climbs", stops: [["On the floor", 0], ["Up the rope", 20]], parts: [
+      FC(31.6), BX("Climber post", 8.5, 17.2, 1, 30.4), RP("Side plate", 10.9, 32.5, [-1.2, -1.8, -1.4, -1.9, -3.3, -1.9, -3.5, -1.6, -3.5, .6, -3.3, 1.5, -2.8, 2, -2, 2.2, -1.8, 2.2, -1.4, 1.9, -1.1, 2, .4, 1.7, .1, .3]), CI("Rope catch", 10.2, 32.98, 2.3), WH("Rope roller", 10.2, 32.98, 1.25), GE("Roller gear", 10.2, 32.98, 42), MO("Climber motor", 8.27, 33.82, "pro775", "One on each side, each on a one stage gearbox. " + G.r), GE("Motor gear", 8.27, 33.82, 42, { note: "1 to 1 with the roller" }), CI("Rope guide", 10.56, 34.32, 1.25)] }],
+    loose: [],
+  },
+  Telescope_Climber_3005_2024: {
+    seen: "front",
+    base: [TU("Frame tube", [-13, 1], [13, 1], { act: "keep" }), RP("Side plate", -13, 2, [0, 1, .33, 9.22, 5.87, 9.76, 6.73, 1.8, 5.6, 1.55, 4.96, 0]), RP("Tube block", -9.25, 3.51, [-.81, 7.99, 2.05, 8.3, 2.98, .32]), TU("Outer tube", [-7.75, 3.62], [-7.75 - TT, 3.62 + TT * 9.205]),
+      MO("Winch motor", -11.02, 8.23, "neo"), GE("Motor gear", -11.02, 8.23, 10, { note: "Not in the CAD, 10T from the team's notes" }), GE("First gear", -11.21, 6.44, 60), GE("Second gear", -11.21, 6.44, 18, { note: "Not in the CAD, 18T from the team's notes" }), GE("Drum gear", -11, 4.5, 60), WH("Winch drum", -11, 4.5, 2.5), CI("Rope idler", -8.13, 3.06, .75)],
+    arms: [{ n: "Extend", at: [-7.9, 6], slide: 96.2, note: "Springs push it up, and the winch pulls it back in", stops: [["In", 0], ["Out", 22]], parts: [
+      TU("Stage 1 tube", [-7.9, 4.91], [-7.9 - TT, 4.91 + TT * 9.205], { size: "t11", r: .5 }), BA("Stage 2 tube", [-8.07, 6.53], [-8.07 - TT - .19, 6.53 + TT * 9.205 + 1.74], 1), RP("Hook", -9.72, 23.88, [-2.8, 0, -3.07, -.28, -3.07, -2.16, -2.97, -2.21, -2.22, -1.46, -1.82, -.81, -1.82, -1.41, -.5, -2.36, .24, -2.29, .47, -2.04, .3, -.27])] }],
+    last: [CY("Winch rope", "rope", ["Winch drum", -11, 3.25], ["Rope idler", -8.13, 2.7], "Pulls the hook down"), CY("Climb rope", "rope", ["Rope idler", -7.8, 3.06], ["Stage 2 tube", -8.07, 6.03], "Goes up inside the tubes to the bottom of the last one")],
+    loose: [],
+  },
+  Double_Jointed_Arm_971_2018: {
+    base: [FC(27.5), BX("Arm mount", 7.7, 3.3, 12.1, 2.6), PL("Gearbox plate", [[1.7, 4.6], [13.65, 4.6], [13.65, 10.5], [11.8, 13.9], [9.6, 14.6], [-.6, 14.6], [-2.2, 13.4], [-2.2, 9], [.4, 5.8]]),
+      MO("Shoulder motor", .03, 10.32, "cim", "A MiniCIM on the robot, 140:1"), GE("Shoulder gear 14T", .03, 10.32, 14), GE("Shoulder gear 84T", 1.8, 12.01, 84), GE("Shoulder gear 18T", 1.8, 12.01, 18), GE("Shoulder gear 84T, second", 2.9, 9.75, 84), CH("Shoulder chain", "Shoulder gear 84T, second", "Shoulder hub", 12, 60, "#35 chain, 12T to 60T", { pitch: "c35" }),
+      MO("Elbow motor 1", 8.98, 7.03, "cim", "A MiniCIM on the robot, 90:1 with the other one"), MO("Elbow motor 2", 6.14, 6.23, "cim", "A MiniCIM on the robot, 90:1 with the other one"), GE("Elbow gear 14T", 8.98, 7.03, 14), GE("Elbow gear 14T, second", 6.14, 6.23, 14), GE("Elbow gear 84T", 7.02, 8.51, 84), GE("Elbow gear 28T", 7.02, 8.51, 28), GE("Elbow gear 84T, second", 4.26, 8.02, 84), SH("Rope wheel hub", 9.68, 12.1), CH("Elbow chain", "Elbow gear 84T, second", "Rope wheel hub", 12, 60, "#35 chain, 12T to 60T", { pitch: "c35" })],
+    arms: [{ n: "Lower arm", at: [9.58, 12.1], aim: 90, note: "The elbow motors stay on the robot, so the upper arm keeps its angle while this one swings", stops: [["Straight up", 0], ["Leaning forward", 43]], parts: [BX("Lower tube", 9.58, 35.2, 3.12, 46.2), SH("Shoulder hub", 9.58, 12.1, "tt"), SH("Rope wheel, lower", 9.68, 12.1), SH("Elbow shaft", 9.58, 58.35, "tt", { lv: [0, 46.25] }), BE("Elbow rope", "Rope wheel, lower", "Elbow shaft", 105, 105, "A rope around two 6.6 in wheels on the robot, drawn as a belt")] },
+      { n: "Upper arm", at: [9.58, 58.35], aim: 270, on: [0, "Elbow shaft"], stops: [["Back high", 140], ["Straight down", 0], ["Pick up", -5], ["Front low", -65], ["Front high", -150]], parts: [CI("Elbow hub", 9.58, 58.35, 3.87), TU("Upper tube", [9.58, 58.55], [9.58, 25.55], { size: "t22" }), BX("Claw body", 9.58, 23.97, 2.28, 3.64), PL("Claw jaws", [[8.99, 23.81], [8.99, 23.07], [5.06, 23.07], [5.06, 20.37], [5.98, 20.37], [5.98, 22.1], [13.18, 22.1], [13.18, 20.37], [14.1, 20.37], [14.1, 23.07], [10.16, 23.07], [10.16, 23.81]]), BX("Power Cube", 9.58, 16.27, 13, 11, { act: "keep", th: 13 })] }],
+    loose: [],
+  },
+  Foot_Climber_1114_2019: {
+    base: [TU("Foot tube", [-9.37, .5], [6.63, .5], { face: "thin" }), BX("Foot upright", 0, 4.34, 3, 6.68), PL("Foot gusset", [[-6.12, 1], [3.63, 1], [1.5, 9], [-1.5, 9]]), BX("Foot cheek", 0, 10.38, 3, 5.4), SH("Foot sprocket shaft", 0, 11.38, "h12"), BX("19 in platform", -33.4, 9.5, 24, 19, { act: "keep" })],
+    arms: [{ n: "Climb", at: [0, 11.38], aim: 327, note: "Drawn with the foot on the floor. It swings down there first, out of the frame", stops: [["On the floor", 0], ["Highest", 124], ["On the platform", 166.5]], parts: [
+      BA("Arm", [0, 11.38], [12.27, 3.2], 3), SH("Arm sprocket shaft", 12.27, 3.2), SH("Level sprocket", 12.34, 3.15), CH("Leveling chain", "Foot sprocket shaft", "Level sprocket", 32, 32, "Its sprockets never turn, so the foot and the robot stay level"), ...[
+        TU("Rail", [-11.49, 3.2], [15.52, 3.2]), TU("Robot frame", [-18.23, 3.2], [15.52, 3.2], { act: "keep" }), PL("Gearbox plate", [[4.71, 2.2], [4.71, 7.4], [6.2, 8.1], [11.5, 8.17], [14.7, 7.6], [14.71, 2], [12.3, 1.7]]), WH("Front wheel", -13.6, 2, 4, { act: "keep" }), WH("Rear wheel", 9.6, 2, 4, { act: "keep" }),
+        MO("Upper motor", 6.88, 6.99, "pro775", "775pro size, one on each side"), MO("Lower motor", 6.61, 5.14, "pro775", "775pro size, one on each side"), GE("Upper motor gear", 6.88, 6.99, 12, { dp: "32" }), GE("Lower motor gear", 6.61, 5.14, 12, { dp: "32" }), GE("Gear 1, 100T", 8.21, 5.85, 100, { dp: "32" }), GE("Gear 1, 18T", 8.21, 5.85, 18), GE("Gear 2, 80T", 10.64, 5.51, 80), GE("Gear 2, 18T", 10.64, 5.51, 18), GE("Gear 3, 80T", 12.27, 7.34, 80), CH("Drive chain", "Gear 3, 80T", "Arm sprocket shaft", 12, 32, "12T to 32T")].map(([n, t, x, y, o]) => [n, t, x, y, { ...o, lv: [12.27, -8.18] }])] }],
+    loose: [],
+  },
 };
 
 // What a library motor moves through something the drawing cannot show, such as a rack, a rope or a chain seen from its
@@ -683,6 +826,19 @@ const DRIVES = {
   Climber_Hook_Bar_1756_2020: { Motor: [["Hook bar", 1], ["Drive shaft", 1], ["Left sprocket", 1], ["Right sprocket", 1]] },
   Flipper_Climber_1756_2026: { "Rotator motor": [["Robot", 1]] },
   Selfie_Stick_Climber_1756_2019: { "Front stick motor": [["Front sticks", 1]], "Rear stick motor": [["Rear sticks", 1]] },
+  Suction_Gripper_971_2019: { "Lift motor": [["Lift", 1]], "Wrist motor": [["Wrist", 1]] },
+  Virtual_Four_Bar_Intake_Argos_2026: { "Arm motor": { arm: true } },
+  Expanding_Hopper_1678_2026: { "Swing motor": { arm: true } },
+  Differential_Elevator_2974_2026: { "Left motor": [["Lift", 1]], "Right motor": { arm: true, moves: [["Carriage pulley", -.4]] } },
+  Differential_Wrist_2974_2026: { "Wrist motor": { arm: true }, "Roller motor": [["Front low roller", -.13], ["Rear low roller", .13], ["Middle rollers", .13], ["Tip rollers", .13]] },
+  Elevator_Virtual_Four_Bar_Argos_2026: { "Lift motor": [["Lift", 1]], "Arm motor": { arm: true } },
+  Placer_Elevator_1706_2024: { "Lift motor": [["Lift", 1]], "Roller motor": [["Drive roller", -.33], ["Lower roller", .33], ["Upper roller", .33]] },
+  Catapult_971_2022: { "Upper motor": { arm: true }, "Lower motor": { arm: true } },
+  Barbed_Climber_Everybot_2025: { "Winch motor": [["Arm", 1]] },
+  Rope_Climber_1114_2017: { "Climber motor": [["Climb", 1]] },
+  Telescope_Climber_3005_2024: { "Winch motor": [["Extend", 1]] },
+  Double_Jointed_Arm_971_2018: { "Shoulder motor": { arm: true }, "Elbow motor 1": { arm: true }, "Elbow motor 2": { arm: true } },
+  Foot_Climber_1114_2019: { "Upper motor": [["Climb", 1]], "Lower motor": [["Climb", 1]] },
   Two_Arm_Bar_Climber_1678_2022: { "Arm 1 motor": [["Arm 1 extend", 1], ["Arm 1 drum", 1]], "Arm 2 motor": [["Arm 2 extend", 1], ["Arm 2 drum", 1]] },
 };
 
@@ -851,7 +1007,7 @@ function parseLen(s) {
 
 const cleanSwing = (j) => { // how a part moves with its pivot, see swing()
   const ok = (v) => typeof v === "number" && isFinite(v) && Math.abs(v) <= 1000, two = (p) => Array.isArray(p) && p.length === 2 && p.every(ok), out = {};
-  if (ok(j.r)) out.r = j.r; for (const k of ["f", "c", "lv"]) if (two(j[k])) out[k] = [...j[k]];
+  if (ok(j.r)) out.r = j.r; for (const k of ["f", "c", "lv", "s"]) if (two(j[k])) out[k] = [...j[k]];
   return out;
 };
 // Opened files can come from anyone, so keep only known fields with sane values.
@@ -1214,18 +1370,19 @@ function swingMap(pv) { // id -> the swing connection that says how it moves
 const swingSet = (pv) => new Set(swingMap(pv).keys());
 // Moves everything on a pivot by d: counterclockwise degrees, or inches along rot for a slide. A swing connection can say
 // that its part moves r times as much, moves only between two amounts (f), turns around another center (c, inches from
-// the pivot, y up), or travels on the end of a link without turning (lv, the link from the pivot at the start).
+// the pivot, y up), travels on the end of a link without turning (lv, the link from the pivot at the start), or slides (s, inches for each degree).
 function swing(pv, d) {
   const how = swingMap(pv), k = S.ppi, amount = (j, a) => (j.f ? clamp(a, ...j.f) - j.f[0] : a) * (j.r ?? 1);
   for (const q of S.items) if (q.t === "pivot" && q !== pv && !how.has(q.id)) { const m = swingSet(q); if (m.size && m.size < how.size && [...m].every((i) => how.has(i))) how.set(q.id, how.get([...m][0])); }
   for (const it of S.items) if (how.has(it.id)) {
     const j = how.get(it.id), e = amount(j, pv.ang + d) - amount(j, pv.ang);
     if (pv.slide) { shift(it, e * k * Math.cos(pv.rot * D2R), e * k * Math.sin(pv.rot * D2R)); continue; }
+    if (j.s) { shift(it, j.s[0] * e * k, -j.s[1] * e * k); continue; }
     if (j.lv) { const end = (a) => { const t = a * D2R; return [j.lv[0] * Math.cos(t) - j.lv[1] * Math.sin(t), -j.lv[0] * Math.sin(t) - j.lv[1] * Math.cos(t)]; }, p = end(amount(j, pv.ang)), q = end(amount(j, pv.ang + d)); shift(it, (q[0] - p[0]) * k, (q[1] - p[1]) * k); continue; }
     const c = j.c || [0, 0], x0 = pv.x + c[0] * k, y0 = pv.y - c[1] * k, cos = Math.cos(e * D2R), sin = Math.sin(e * D2R), turn = ([x, y]) => [x0 + (x - x0) * cos + (y - y0) * sin, y0 - (x - x0) * sin + (y - y0) * cos];
     if (it.pts) it.pts = it.pts.map(turn);
     else { [it.x, it.y] = turn([it.x, it.y]); if (it.t !== "note") it.rot = (it.rot - e) % 360; }
-    if (it.t === "pivot") for (const q of S.joints) if (q.k === "swing" && q.a === it.id) for (const n of ["c", "lv"]) if (q[n]) { const [x, y] = q[n]; q[n] = [x * cos - y * sin, x * sin + y * cos]; }
+    if (it.t === "pivot") for (const q of S.joints) if (q.k === "swing" && q.a === it.id) for (const n of ["c", "lv", "s"]) if (q[n]) { const [x, y] = q[n]; q[n] = [x * cos - y * sin, x * sin + y * cos]; }
   }
   pv.ang += d; if (!pv.slide) { pv.rot = (pv.rot - d) % 360; if (!(pv.stops && pv.stops.length) && Math.abs(pv.ang) > 180) pv.ang -= 360 * Math.sign(pv.ang); }
 }
@@ -1293,7 +1450,7 @@ function addRig(k, p, flip) { // puts a whole moving mechanism on the sheet, cen
   const put = (it, dz = 0) => { if (v) { toView(it, v); it.z += dz * i; } S.items.push(it); ids.push(it.id); return it; };
   const all = [...R.base, ...R.arms.flatMap((a) => a.parts), ...(R.last || []), ...(R.loose || [])], spot = Object.fromEntries(all.map(([n, , x, y]) => [n, [x, y]]));
   for (const [name, t, x, y, o] of all) {
-    const { pts, ends, hold, dz, w, h, rot = 0, r, c, lv, f: from, ...rest } = { ...rigDepth(R, name, t), ...o };
+    const { pts, ends, hold, dz, w, h, rot = 0, r, c, lv, s: slides, f: from, ...rest } = { ...rigDepth(R, name, t), ...o };
     if (hold) { // on the nearest corner, edge or center of the part it holds
       const it = make("cyl", { ...rest, name, pts: hold.map(([, X, Y]) => at([X, Y])) }); put(it, dz); if (it.sort !== "rope") rods.push(it);
       hold.forEach(([n, X, Y], e) => { const q = at([X, Y]), A = anchors(made[n]), m = A.reduce((a, b, z) => (dist(b, q) < dist(A[a], q) ? z : a), 0); J("dim", it, made[n], e, m); });
@@ -1309,7 +1466,7 @@ function addRig(k, p, flip) { // puts a whole moving mechanism on the sheet, cen
   for (const a of R.arms) {
     const [x, y] = at(a.at), sl = a.slide !== undefined, pv = put(make("pivot", { x, y, rot: turned(sl ? a.slide : a.aim ?? 180), name: a.n || "Arm", note: a.note || "", stops: a.stops.map(([n, d]) => [n, sl ? d : d * f]), ...(sl ? { slide: true } : {}) }), -1.4 - (R.wide || 24) / 2);
     pivots.push(pv); tie(a.parts); seat(a.parts); J("fix", made[a.on ? a.on[1] : R.base[0][0]], pv);
-    const how = ({ r, c, lv, f: from }) => ({ ...(r !== undefined ? { r } : {}), ...(from ? { f: from } : {}), ...(c ? { c: [c[0] * f, c[1]] } : {}), ...(lv ? { lv: [lv[0] * f, lv[1]] } : {}) });
+    const how = ({ r, c, lv, s, f: from }) => ({ ...(r !== undefined ? { r } : {}), ...(from ? { f: from } : {}), ...(c ? { c: [c[0] * f, c[1]] } : {}), ...(lv ? { lv: [lv[0] * f, lv[1]] } : {}), ...(s ? { s: [s[0], s[1] * f] } : {}) });
     for (const [n, , , , o] of a.parts) {
       J("swing", pv, made[n], 0, 0, how(o));
       for (let up = a; up.on; up = R.arms[up.on[0]]) J("swing", pivots[up.on[0]], made[n], 0, 0, how(R.arms[up.on[0]].parts.find((q) => q[0] === up.on[1])[4])); // it also goes along with the part it rides on
@@ -1417,16 +1574,20 @@ function motionLines() { // for the list under a copied picture
   }));
 }
 function turnStep() { // moves the running motors on by the time since the last frame
-  for (const id of run.ids) { const m = byId(id); if (!m || (m.t !== "cyl" && !m.spin)) run.ids.delete(id); }
+  for (const id of run.ids) { const m = byId(id); if (!m || (m.t === "motor" && !m.spin)) run.ids.delete(id); }
   for (const id of run.from.keys()) if (!run.ids.has(id)) run.from.delete(id);
   $("stopBtn").disabled = !run.ids.size; run.map = new Map(); run.arms = new Map(); run.rods = new Map(); if (!run.ids.size) return;
   const now = performance.now(); run.at += Math.min(100, now - run.last) * .2; run.last = now; // 200 degrees a second: quick, but still easy to follow. A motor on a big reduction turns faster than that, so that what it moves can still be seen moving
-  for (const id of [...run.ids].sort((a, b) => (byId(a).sort === "gas") - (byId(b).sort === "gas"))) { // a gas spring goes last, so it follows whatever else moves its arm
+  for (const id of [...run.ids].sort((a, b) => late(byId(a)) - late(byId(b)))) { // a gas spring goes after the motors, so it follows whatever else moves its arm, and a pivot goes last
     const m = byId(id); if (m.t === "cyl") { // out and back in, starting from where it is
       const P = strokePlan(m); if (!P || (P.pv && run.arms.has(P.pv.id))) continue; if (!run.from.has(id)) run.from.set(id, run.at);
       const t = (run.at - run.from.get(id)) / 200, now = P.pv ? P.pv.ang : dist(...m.pts) / S.ppi, half = (P.hi - P.lo) / 2 || 1e-6, a = Math.acos(clamp((P.lo + half - now) / half, -1, 1)), far = m.sort === "gas" && ((P.way || 1) > 0 ? P.hi : P.lo) - now, slow = P.pv && !P.pv.slide ? 50 : 16, // a gas spring pushes out once and stays there: it can't pull
         v = m.sort === "gas" ? now + far * (1 - Math.cos(Math.PI * Math.min(1, t / Math.max(1, Math.abs(far) / slow)))) / 2 : P.lo + half - half * Math.cos((P.way || 1) * a + Math.PI * t / Math.max(1.4, 2 * half / slow));
       if (P.pv) run.arms.set(P.pv.id, v - now); else run.rods.set(id, { end: P.end, L: v }); continue;
+    }
+    if (m.t === "pivot") { // back and forth by itself, when nothing else moves it
+      if (run.arms.has(id)) continue; if (!run.from.has(id)) run.from.set(id, run.at);
+      const [lo, hi] = spanOf(m), half = (hi - lo) / 2 || 1e-6, a = Math.acos(clamp((lo + half - m.ang) / half, -1, 1)); run.arms.set(id, lo + half - half * Math.cos(a + Math.PI * (run.at - run.from.get(id)) / 200 / Math.max(1.4, 2 * half / (m.slide ? 16 : 50))) - m.ang); continue;
     }
     const { out, jam, geared } = driven(m); if (jam.size) continue;
     const R = reached(m); let turned = m.spin * run.at * (geared ? clamp(.12 / Math.min(...[...out.values()].map(Math.abs)), 1, 6) : 1), skip = () => false;
@@ -1486,6 +1647,24 @@ function roomToMove(ids, poses) { // zooms out when something would go off the s
   const b = [0, 1].map((k) => Math.min(...bs.map((q) => q[k]))).concat([2, 3].map((k) => Math.max(...bs.map((q) => q[k])))), w = cv.clientWidth, h = cv.clientHeight;
   if (b[0] * view.z + view.x >= 0 && b[1] * view.z + view.y >= 0 && b[2] * view.z + view.x <= w && b[3] * view.z + view.y <= h) return;
   const z = Math.min(view.z, (w - 60) / (b[2] - b[0]), (h - 120) / (b[3] - b[1])); view = { z, x: (w - (b[0] + b[2]) * z) / 2, y: (h - 40 - (b[1] + b[3]) * z) / 2 };
+}
+const late = (it) => (it.t === "pivot" ? 2 : it.sort === "gas" ? 1 : 0);
+const spanOf = (pv) => { const q = stopsOf(pv) || [pv.ang, pv.stops?.[0]?.[1] ?? pv.ang, ...(pv.stops?.length && Math.abs(pv.stops[0][1] - pv.ang) > .05 ? [] : [pv.ang + (pv.slide ? 12 : 90)])]; return [Math.min(...q, pv.ang), Math.max(...q, pv.ang)]; }; // the farthest two places it goes to
+function runPivot(pv) { // swings or slides it back and forth, without a motor
+  if (run.ids.has(pv.id)) { run.ids.delete(pv.id); return changed(); }
+  run.from.delete(pv.id); run.ids.add(pv.id); run.last = performance.now(); roomToMove([pv.id], spanOf(pv).map((q) => () => { run.arms = new Map([[pv.id, q - pv.ang]]); })); changed();
+}
+function movers(ids) { // everything in a mechanism that can run: its motors, cylinders, and the pivots none of those move (a gas spring only pushes, so its pivot goes back and forth by itself)
+  const its = [...assembly(ids)].map(byId), ms = its.filter((i) => i.t === "motor" && !driven(i).jam.size), out = new Map(ms.map((m) => { const R = reached(m); return [m.id, R && R.swings ? R.pv : null]; }));
+  run.plan.clear(); for (const c of its) if (c.t === "cyl" && (c.sort === "air" || c.sort === "act")) { const P = strokePlan(c); if (P) out.set(c.id, P.pv || null); }
+  for (const pv of its) if (pv.t === "pivot" && ![...out.values()].includes(pv) && swingSet(pv).size) out.set(pv.id, pv);
+  return out;
+}
+function runAll(ids) { // one button for the whole mechanism
+  const L = movers(ids), pvs = [...new Set([...L.values()].filter(Boolean))]; run.last = performance.now();
+  for (const id of L.keys()) { const m = byId(id); if (m.t === "motor") m.spin ||= 1; if (!run.ids.has(id)) { run.from.delete(id); run.ids.add(id); } }
+  const ends = pvs.map((p) => spanOf(p).map((q) => [p.id, q - p.ang])), poses = [...ends.flat().map((e) => [e]), ends.map((e) => e[0]), ends.map((e) => e[1])];
+  roomToMove(ids, poses.map((p) => () => { run.arms = new Map(p); })); changed();
 }
 function runMotor(m) { if (run.ids.has(m.id)) run.ids.delete(m.id); else { const { out, jam } = driven(m); m.spin ||= 1; if (jam.size) toast(`${[...jam].map((i) => byId(i).tag).join(", ")} is being turned at two different speeds at once, so nothing can move. Check the gear and pulley teeth.`); else { run.ids.add(m.id); run.last = performance.now(); const R = reached(m); if (R && R.swings) roomToMove([m.id], (stopsOf(R.pv) || [R.pv.ang]).map((q) => () => { run.arms = new Map([[R.pv.id, q - R.pv.ang]]); })); if (out.size === 1 && !reached(m)?.swings) toast(edgeOn(m) ? "Only the motor turns. Put a roller, wheel or shaft in line with its shaft, or select both and click Connect together." : "Only the motor turns. Put a wheel, gear or the end of a belt on its center, or select both and click Connect together."); } } changed(); }
 function connectionLines() {
@@ -2175,6 +2354,13 @@ function panels() {
       const join = el("button", { className: whole ? "wide" : "go wide", textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else { const { first, loose } = apart(its); for (const i of loose) if (apart([first, i]).loose.length) S.joints.push({ k: "fix", a: first.id, ap: 0, b: i.id, bp: 0 }); } changed(); toast("Connected. These now move together."); } });
       P.append(join, ...(tied ? [el("button", { className: "wide", textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || !(sel.has(j.a) && sel.has(j.b))); changed(); } })] : []));
     }
+    if (one && one.t === "pivot" && swingSet(one).size) {
+      const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : "Moves it back and forth, without a motor", () => runPivot(one)), row = el("div", { className: "pics", id: "motion" }, b); b.setAttribute("aria-pressed", on); row.style.setProperty("--n", 2); P.append(row);
+    }
+    const parts = can.map((i) => i.id), all = parts.length ? [...movers(parts).keys()] : [];
+    if (all.length > 1 || (all.length && its.length > 1) || (all.length && !all.includes(one.id))) {
+      const on = all.some((i) => run.ids.has(i)); P.append(el("button", { className: on ? "wide" : "go wide", id: "runAll", textContent: on ? "Stop the whole mechanism" : "Run the whole mechanism", title: on ? "" : "Runs every motor, cylinder and pivot in it", onclick: () => { if (on) { all.forEach((i) => run.ids.delete(i)); changed(); } else runAll(parts); } }));
+    }
     if (one && one.t === "motor" && !(one.moves || []).length) { // for a drive the drawing doesn't show, such as a rack or a rope
       const pvs = S.items.filter((i) => i.t === "pivot" && home(i) === home(one)), R = reached(one);
       if (pvs.length && (one.to || !R)) P.append(optionField(["to", "Moves", { "": "What it touches", ...Object.fromEntries(pvs.map((i) => ["p" + i.id, `${i.tag} ${i.name || nameOf(i)}`])) }], one.to ? "p" + one.to : "", (v) => { mark(); if (v) one.to = +v.slice(1); else delete one.to; run.from.delete(one.id); changed(); }, panels));
@@ -2528,7 +2714,7 @@ function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
   };
   const hold = (p) => { const ids = fresh(p); sel = new Set(ids); const its = selected(); drag = { mode: "place", start: p, orig: structuredClone(its), load: carried(sel), v: home(its[0]), plan: S.tri && plan(sel), free: !!rigOf(t, opts) }; if (drag.free) drag.load = { ids: new Set(ids), ends: [], v: drag.v }; return ids; };
   const drop = (ids) => { S.items = S.items.filter((i) => !ids.includes(i.id)); S.joints = S.joints.filter((j) => !ids.includes(j.a) && !ids.includes(j.b)); };
-  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(many > 1 ? `It moves in ${many} ways. Click a round pivot, then drag its handle or press its buttons.` : `Drag the round handle to ${pv.slide ? "slide" : "swing"} it, or drag any part to move it all. To move just one part, double-click it.`); } else if (opts.mate) sel = new Set([ids[0]]); changed(); showAll(ids.map(byId)); };
+  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(`Press Run the whole mechanism on the right to see it move. ${many > 1 ? `It moves in ${many} ways: click a round pivot and drag its handle` : `Or drag the round handle to ${pv.slide ? "slide" : "swing"} it`}. To move just one part, double-click it.`); } else if (opts.mate) sel = new Set([ids[0]]); changed(); showAll(ids.map(byId)); };
   const center = () => { begin(); mark(); const ids = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); setTool("select"); sel = new Set(ids); placed(ids); };
   b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
   b.addEventListener("pointerdown", (e) => {
