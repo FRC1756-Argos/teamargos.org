@@ -1582,7 +1582,7 @@ function strokePlan(it) { // what happens when it runs: { pv, lo, hi, way } swin
     try {
       const now = len(0), slope = len(step / 4) - len(-step / 4);
       for (const s of [-1, 1]) { // each way from here, until its stroke, a saved position, or the point where it would pull back on itself
-        const max = stops ? Math.max(0, s * ((s < 0 ? Math.min : Math.max)(...stops) - pv.ang)) : most, ok = (a, L, from) => (S.scaled ? L > shut - .06 || L > from : true) && (S.scaled ? L < open + .06 || L < from : true) && ((stops && it.sort !== "gas") || (L - from) * s * slope >= -1e-6);
+        const max = stops ? Math.max(0, s * ((s < 0 ? Math.min : Math.max)(...stops) - pv.ang)) : most, ok = (a, L, from) => (!S.scaled || ((L > shut - .01 || L > from) && (L < open + .01 || L < from))) && ((stops && it.sort !== "gas") || (L - from) * s * slope >= -1e-6);
         let a = 0, from = now; while (a < max) { let n = Math.min(max, a + step), L = len(s * n); if (!ok(n, L, from)) { let u = a, v = n; for (let i = 0; i < 7; i++) { const m = (u + v) / 2; if (ok(m, len(s * m), from)) u = m; else v = m; } a = u; break; } a = n; from = L; }
         ends.push(s * a);
       }
