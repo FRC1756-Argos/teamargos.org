@@ -894,6 +894,11 @@ function carried(sel) {
   }
   return { ids, ends: [...ends.values()].filter(([o]) => !ids.has(o)), v: sel.size || sel.length ? home(byId([...sel][0])) : "front" };
 }
+// Parts to join so the whole selection moves as one. A belt or cylinder between two parts stretches, so it does not hold them together.
+function apart(its) {
+  const first = its.find((i) => !stretchy(i)) || its[0], held = carried([first.id]).ids, on = (i) => held.has(i.id) || (stretchy(i) && jointsOf(i.id).some((j) => held.has(far(j, i.id).id)));
+  return { first, loose: its.filter((i) => i !== first && !on(i)).sort((a, b) => stretchy(a) - stretchy(b)) };
+}
 function carry({ ids, ends, v }, dx, dy) {
   for (const it of S.items) if (ids.has(it.id)) { if (S.tri && home(it) !== v) moveIn3(it, vec(v, dx, dy)); else shift(it, dx, dy); }
   for (const [id, p] of ends) { const it = byId(id); it.pts[p] = [it.pts[p][0] + dx, it.pts[p][1] + dy]; }
@@ -1650,8 +1655,8 @@ function panels() {
       if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" && mounted(one) ? `Drag the round handle to ${one.slide ? "slide" : "swing"} it. Drag the pivot itself to move the whole mechanism.` : one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. To move one part or everything it is connected to, use the buttons on the left. Belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" && !mounted(one) ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
       if (near.length > 1) { const b = el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }); b.style.marginBottom = "8px"; P.append(b); }
     } else {
-      const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = its.every((i) => (pvt ? i.t === "pivot" || on.has(i.id) : assembly([its[0].id]).has(i.id)));
-      const join = el("button", { textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else for (const i of its.slice(1)) if (!assembly([its[0].id]).has(i.id)) S.joints.push({ k: "fix", a: its[0].id, ap: 0, b: i.id, bp: 0 }); changed(); toast("Connected. These now move together."); } });
+      const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = pvt ? its.every((i) => i.t === "pivot" || on.has(i.id)) : !apart(its).loose.length;
+      const join = el("button", { textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else { const { first, loose } = apart(its); for (const i of loose) if (apart([first, i]).loose.length) S.joints.push({ k: "fix", a: first.id, ap: 0, b: i.id, bp: 0 }); } changed(); toast("Connected. These now move together."); } });
       const part = el("button", { textContent: "Disconnect", disabled: !tied, onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || !(sel.has(j.a) && sel.has(j.b))); changed(); } });
       const d = el("div", { className: "row" }, join, part); d.style.marginBottom = "8px"; P.append(d);
     }
