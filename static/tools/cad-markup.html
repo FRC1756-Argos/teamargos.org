@@ -50,6 +50,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 #bar .pic:not(.go) { border-color: transparent; background: none; }
 #bar .pic:not(.go):hover:enabled { background: var(--panel); }
 #bar .pic[aria-pressed="true"] { background: var(--brand); }
+#bar #stopBtn:enabled, #bar #stopBtn:enabled:hover { background: #d32f2f; border-color: #d32f2f; color: #fff; } /* red while anything is moving */
 #bar .bit { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
 #bar { grid-area: bar; display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 4px 10px; border-bottom: 1px solid var(--line); }
 #bar .gap { flex: 1; }
@@ -172,6 +173,8 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   <button class="pic" data-i="redo" id="redo" title="Redo (Ctrl+Y)">Redo</button>
   <span class="bit"></span>
   <button class="pic" data-i="play" id="tutorial" title="Build a simple slap down intake, step by step">Tutorial</button>
+  <span class="bit"></span>
+  <button class="pic" data-i="stop" id="stopBtn" disabled title="Stop everything that is moving">Stop</button>
   <span class="gap"></span>
   <button class="pic go" data-i="copy" id="copyPic" title="Copy the picture with every name, size and position, ready to paste. A screenshot of the page leaves those out.">Copy picture</button>
 </header>
@@ -199,7 +202,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
     </ol>
     <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><select class="stock" aria-label="Stock picture"></select><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button><button id="wTutorial">Build a slap down intake</button></div>
   </div>
-  <div id="zoom"><button class="ico" data-i="stop" id="stopBtn" hidden title="Stop everything that is moving">Stop</button><button class="ico" data-i="text" id="textBtn" aria-pressed="false" title="Show every name on the screen (H key). Copied pictures always have them.">Names</button><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key). Scroll to zoom. Hold Space and drag to look around.">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
+  <div id="zoom"><button class="ico" data-i="text" id="textBtn" aria-pressed="false" title="Show every name on the screen (H key). Copied pictures always have them.">Names</button><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key). Scroll to zoom. Hold Space and drag to look around.">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
   <div id="guide" hidden><div><small id="guideNo"></small><button id="guideX" title="Close" aria-label="Close">✕</button></div><b id="guideText"></b><p id="guideHint" role="status"></p></div>
   <div id="toast" role="status"></div>
 </main>
@@ -1379,7 +1382,7 @@ function motionLines() { // for the list under a copied picture
 function turnStep() { // moves the running motors on by the time since the last frame
   for (const id of run.ids) { const m = byId(id); if (!m || (m.t !== "cyl" && !m.spin)) run.ids.delete(id); }
   for (const id of run.from.keys()) if (!run.ids.has(id)) run.from.delete(id);
-  $("stopBtn").hidden = !run.ids.size; run.map = new Map(); run.arms = new Map(); run.rods = new Map(); if (!run.ids.size) return;
+  $("stopBtn").disabled = !run.ids.size; run.map = new Map(); run.arms = new Map(); run.rods = new Map(); if (!run.ids.size) return;
   const now = performance.now(); run.at += Math.min(100, now - run.last) * .2; run.last = now; // 200 degrees a second: quick, but still easy to follow
   for (const id of [...run.ids].sort((a, b) => (byId(a).sort === "gas") - (byId(b).sort === "gas"))) { // a gas spring goes last, so it follows whatever else moves its arm
     const m = byId(id); if (m.t === "cyl") { // out and back in, starting from where it is
