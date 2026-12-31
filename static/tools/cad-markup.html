@@ -1369,7 +1369,7 @@ function reached(m, out = driven(m).out) { // the pivot or slide this motor move
 const turners = () => S.items.filter((i) => i.t === "motor" && i.spin);
 const pushed = (it) => pushes(it).sort((a, b) => swingSet(a).size - swingSet(b).size)[0]; // the one it moves when it runs
 function motionLines() { // for the list under a copied picture
-  return S.items.filter((i) => i.t === "cyl" && i.sort !== "rope").flatMap((i) => { const pv = pushed(i); return pv ? [`${i.tag} ${pv.slide ? "slides" : "swings"} everything on ${pv.tag} as it gets longer and shorter`] : []; }).concat(turners().flatMap((m) => {
+  return S.items.filter((i) => i.t === "cyl" && i.sort !== "rope").flatMap((i) => { const pv = pushed(i); return pv ? [i.sort === "gas" ? `${i.tag} only pushes: it ${pv.slide ? "slides" : "swings"} everything on ${pv.tag} as it gets longer, and something else has to bring it back` : `${i.tag} ${pv.slide ? "slides" : "swings"} everything on ${pv.tag} as it gets longer and shorter`] : []; }).concat(turners().flatMap((m) => {
     const { out, jam } = driven(m), by = new Map(), R = reached(m, out), arm = R && R.swings && !jam.size ? [`${m.tag} ${R.pv.slide ? "slides" : "swings"} everything on ${R.pv.tag}`] : [];
     if (edgeOn(m)) { const t = [...out.keys()].filter((k) => !k.includes(":") && +k !== m.id).map((k) => byId(+k).tag); return [...(t.length ? [`${m.tag} turns ${t.join(", ")}`] : []), ...arm]; }
     for (const [k, v] of out) if (!k.includes(":") && +k !== m.id) { const n = f2(Math.abs(v)), key = `the ${v > 0 ? "same way as" : "opposite way from"} ${m.tag}, at ${+n === 1 ? "the same speed" : n + " times its speed"}`; by.set(key, [...(by.get(key) || []), byId(+k).tag]); }
@@ -1381,10 +1381,11 @@ function turnStep() { // moves the running motors on by the time since the last 
   for (const id of run.from.keys()) if (!run.ids.has(id)) run.from.delete(id);
   $("stopBtn").hidden = !run.ids.size; run.map = new Map(); run.arms = new Map(); run.rods = new Map(); if (!run.ids.size) return;
   const now = performance.now(); run.at += Math.min(100, now - run.last) * .2; run.last = now; // 200 degrees a second: quick, but still easy to follow
-  for (const id of run.ids) {
+  for (const id of [...run.ids].sort((a, b) => (byId(a).sort === "gas") - (byId(b).sort === "gas"))) { // a gas spring goes last, so it follows whatever else moves its arm
     const m = byId(id); if (m.t === "cyl") { // out and back in, starting from where it is
       const P = strokePlan(m); if (!P || (P.pv && run.arms.has(P.pv.id))) continue; if (!run.from.has(id)) run.from.set(id, run.at);
-      const t = (run.at - run.from.get(id)) / 200, now = P.pv ? P.pv.ang : dist(...m.pts) / S.ppi, half = (P.hi - P.lo) / 2 || 1e-6, a = Math.acos(clamp((P.lo + half - now) / half, -1, 1)), v = P.lo + half - half * Math.cos((P.way || 1) * a + Math.PI * t / Math.max(1.4, 2 * half / (P.pv && !P.pv.slide ? 50 : 16)));
+      const t = (run.at - run.from.get(id)) / 200, now = P.pv ? P.pv.ang : dist(...m.pts) / S.ppi, half = (P.hi - P.lo) / 2 || 1e-6, a = Math.acos(clamp((P.lo + half - now) / half, -1, 1)), far = m.sort === "gas" && ((P.way || 1) > 0 ? P.hi : P.lo) - now, slow = P.pv && !P.pv.slide ? 50 : 16, // a gas spring pushes out once and stays there: it can't pull
+        v = m.sort === "gas" ? now + far * (1 - Math.cos(Math.PI * Math.min(1, t / Math.max(1, Math.abs(far) / slow)))) / 2 : P.lo + half - half * Math.cos((P.way || 1) * a + Math.PI * t / Math.max(1.4, 2 * half / slow));
       if (P.pv) run.arms.set(P.pv.id, v - now); else run.rods.set(id, { end: P.end, L: v }); continue;
     }
     const { out, jam } = driven(m); if (jam.size) continue;
@@ -1581,7 +1582,7 @@ function strokePlan(it) { // what happens when it runs: { pv, lo, hi, way } swin
     try {
       const now = len(0), slope = len(step / 4) - len(-step / 4);
       for (const s of [-1, 1]) { // each way from here, until its stroke, a saved position, or the point where it would pull back on itself
-        const max = stops ? Math.max(0, s * ((s < 0 ? Math.min : Math.max)(...stops) - pv.ang)) : most, ok = (a, L, from) => (S.scaled ? L > shut - .06 || L > from : true) && (S.scaled ? L < open + .06 || L < from : true) && (stops || (L - from) * s * slope >= -1e-6);
+        const max = stops ? Math.max(0, s * ((s < 0 ? Math.min : Math.max)(...stops) - pv.ang)) : most, ok = (a, L, from) => (S.scaled ? L > shut - .06 || L > from : true) && (S.scaled ? L < open + .06 || L < from : true) && ((stops && it.sort !== "gas") || (L - from) * s * slope >= -1e-6);
         let a = 0, from = now; while (a < max) { let n = Math.min(max, a + step), L = len(s * n); if (!ok(n, L, from)) { let u = a, v = n; for (let i = 0; i < 7; i++) { const m = (u + v) / 2; if (ok(m, len(s * m), from)) u = m; else v = m; } a = u; break; } a = n; from = L; }
         ends.push(s * a);
       }
@@ -1594,7 +1595,8 @@ function runCyl(it) {
   if (run.ids.has(it.id)) { run.ids.delete(it.id); return changed(); }
   run.plan.clear(); const P = strokePlan(it);
   if (!P) return toast(pushes(it).length ? "It has no room to move. Try a longer stroke, or check the saved positions." : "Nothing it holds can move yet. Use the Pivot tool on the part it should push, then run it again.");
-  run.ids.add(it.id); run.last = performance.now();
+  if (it.sort === "gas" && Math.abs(((P.way || 1) > 0 ? P.hi : P.lo) - (P.pv ? P.pv.ang : dist(...it.pts) / S.ppi)) < (P.pv && !P.pv.slide ? .5 : .05)) return toast("It is already pushed out as far as it goes. Move it to where it is pushed in, then run it.");
+  run.from.delete(it.id); run.ids.add(it.id); run.last = performance.now();
   roomToMove([it.id], [P.lo, P.hi].map((v) => () => { if (P.pv) run.arms = new Map([[P.pv.id, v - P.pv.ang]]); else run.rods = new Map([[it.id, { end: P.end, L: v }]]); })); changed();
 }
 function reachOf(it) { // the shortest and longest it has to be, as whatever it holds moves between its positions
@@ -1628,10 +1630,11 @@ function fitCyl(it, out) { // after a new stroke or kind: an end that is not hel
   const e = [1, 0].find((i) => !dimEnd(it, i)); if (it.sort === "rope" || e === undefined) return;
   const { shut } = cylInfo(it), [a, b] = [it.pts[1 - e], it.pts[e]], L = dist(a, b) || 1, n = (shut + out * it.stroke) * S.ppi; it.pts[e] = [a[0] + (b[0] - a[0]) * n / L, a[1] + (b[1] - a[1]) * n / L];
 }
+const housing = (Q, L) => Math.min(Q.body, Math.max(L / 2, L - .2)); // the body as drawn: it only gives way when the ends are closer than it can go
 function drawCyl(c, it, u, k, col) { // a body, then a rod that shows as much as the distance leaves
   const [a, b] = it.pts, L = dist(a, b), w = CYLS[it.sort].d * k, lw = Math.min(2 * u, w / 4);
   if (it.sort === "rope") { c.beginPath(); c.moveTo(...a); c.lineTo(...b); halo(c, col, Math.max(2.5 * u, w)); return; }
-  c.translate(...a); c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); const Q = cylInfo(it); if (Q.off) col = "#e3141c"; const B = Math.min(Q.body * k, L * .92); c.fillStyle = col + "66";
+  c.translate(...a); c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); const Q = cylInfo(it); if (Q.off) col = "#e3141c"; const B = housing(Q, L / k) * k; c.fillStyle = col + "66";
   c.beginPath(); c.rect(B, -w * .16, Math.max(0, L - B), w * .32); c.fill(); halo(c, col, lw);
   c.beginPath(); c.rect(0, -w / 2, B, w); c.fill(); halo(c, col, lw);
   c.setLineDash([]); for (const x of [0, L]) { circ(c, x, 0, Math.min(w * .3, 5 * u)); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); }
@@ -2118,8 +2121,8 @@ function panels() {
       if (pvs.length && (one.to || !R)) P.append(optionField(["to", "Moves", { "": "What it touches", ...Object.fromEntries(pvs.map((i) => ["p" + i.id, `${i.tag} ${i.name || nameOf(i)}`])) }], one.to ? "p" + one.to : "", (v) => { mark(); if (v) one.to = +v.slice(1); else delete one.to; run.from.delete(one.id); changed(); }, panels));
     }
     if (one && one.t === "cyl" && one.sort !== "rope") {
-      const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : "Moves it in and out, with everything it pushes", () => runCyl(one)); b.setAttribute("aria-pressed", on);
-      const row = el("div", { className: "pics", id: "motion" }, b); row.style.setProperty("--n", 2); P.append(row);
+      const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : one.sort === "gas" ? "Pushes it out, with everything it moves" : "Moves it in and out, with everything it pushes", () => runCyl(one)); b.setAttribute("aria-pressed", on);
+      const row = el("div", { className: "pics", id: "motion" }, b); row.style.setProperty("--n", 2); P.append(row); if (one.sort === "gas") P.append(el("p", { className: "hint", id: "gasSays", textContent: "A gas spring only pushes. A motor, an air cylinder or a rope has to bring it back." }));
     }
     if (one && one.t === "motor") {
       const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : "Shows everything this motor moves", () => runMotor(one)), row = el("div", { className: "pics", id: "motion" }, b, picBtn("flip", "Reverse", "Turn the other way", () => { one.spin = -(one.spin || 1); run.from.delete(one.id); if (!run.ids.has(one.id)) runMotor(one); else changed(); }));
