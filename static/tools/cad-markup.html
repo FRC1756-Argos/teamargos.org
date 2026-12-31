@@ -25,11 +25,11 @@
 <style>
 :root {
   --bg: #ffffff; --panel: #f5f6f7; --field: #ffffff; --ink: #1c1e21; --muted: #606770; --line: #dadde1;
-  --brand: #ffc800; --on-brand: #000; --accent: #404040; --warn-bg: #fff3c4; --warn-ink: #4a3800; --radius: 0.4rem;
+  --brand: #ffc800; --next: #ff7a00; --on-brand: #000; --accent: #404040; --warn-bg: #fff3c4; --warn-ink: #4a3800; --radius: 0.4rem;
 }
 :root[data-theme="dark"] {
   --bg: #1b1b1d; --panel: #242526; --field: #1b1b1d; --ink: #e3e3e3; --muted: #a8adb4; --line: #444950;
-  --accent: #ffc800; --warn-bg: #453800; --warn-ink: #ffe58a; color-scheme: dark;
+  --accent: #ffc800; --next: #ff8c1a; --warn-bg: #453800; --warn-ink: #ffe58a; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -120,9 +120,9 @@ select.stock { width: 10.2em; font-weight: 600; cursor: pointer; }
 #guide div { display: flex; justify-content: space-between; align-items: center; color: #b8bcc4; }
 #guide button { border: 0; background: none; color: inherit; padding: 2px 4px; }
 #guide p { margin: 4px 0 0; font-size: 13px; color: #d0d3d9; }
-.show { animation: show 1.2s ease-in-out infinite alternate; }
-@keyframes show { from { box-shadow: 0 0 0 2px var(--brand); } to { box-shadow: 0 0 0 5px #ffc80066; } }
-@media (prefers-reduced-motion: reduce) { .show { animation: none; box-shadow: 0 0 0 3px var(--brand); } }
+.show, #bar .pic.show, .slim .pic.show { position: relative; z-index: 3; border-color: var(--next); animation: show .55s ease-in-out infinite alternate; } /* what to press next in the guide */
+@keyframes show { from { box-shadow: 0 0 0 2px var(--next), 0 0 6px 3px var(--next); } to { box-shadow: 0 0 0 5px var(--next), 0 0 20px 11px var(--next); } }
+@media (prefers-reduced-motion: reduce) { .show { animation: none; box-shadow: 0 0 0 5px var(--next); } }
 label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 13px; }
 label > input, label > select, label > textarea { margin-top: 3px; font-weight: 400; font-size: 14px; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1523,7 +1523,10 @@ function paint() {
   }
   if (guide.dots.length) { // where the next part goes
     cx.save(); if (guide.line) { cx.beginPath(); cx.moveTo(...guide.dots[0]); cx.lineTo(...guide.dots[1]); cx.setLineDash([9 * z, 7 * z]); halo(cx, "#e0a800", 3 * z); cx.setLineDash([]); }
-    for (const q of guide.dots) { circ(cx, ...q, 9 * z); cx.fillStyle = "#ffc800"; cx.fill(); cx.lineWidth = 2.5 * z; cx.strokeStyle = "#111"; cx.stroke(); }
+    const beat = matchMedia("(prefers-reduced-motion: reduce)").matches ? .5 : performance.now() % 1100 / 1100; // a ring that spreads out from each dot
+    for (const q of guide.dots) { circ(cx, ...q, (10 + 22 * beat) * z); cx.lineWidth = 5 * z; cx.globalAlpha = 1 - beat; cx.strokeStyle = "#ff7a00"; cx.stroke(); cx.globalAlpha = 1; }
+    if (beat !== .5) { clearTimeout(guide.beat); guide.beat = setTimeout(redraw, 40); }
+    for (const q of guide.dots) { circ(cx, ...q, 11 * z); cx.fillStyle = "#ffd400"; cx.fill(); cx.lineWidth = 2.5 * z; cx.strokeStyle = "#111"; cx.stroke(); }
     cx.restore();
   }
   const lit = tool === "pivot" ? pivotFor.filter(byId) : [...sel];
