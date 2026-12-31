@@ -35,7 +35,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
-  display: grid; grid-template: auto minmax(0, 1fr) / 212px minmax(0, 1fr) 272px; grid-template-areas: "bar bar bar" "parts stage side"; }
+  display: grid; grid-template: auto minmax(0, 1fr) / 264px minmax(0, 1fr) 264px; grid-template-areas: "bar bar bar" "parts stage side"; }
 button, input, select, textarea { font: inherit; color: var(--ink); }
 button { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px 10px; font-weight: 600; cursor: pointer; }
 button:hover { border-color: var(--muted); }
@@ -45,22 +45,48 @@ button[aria-pressed="true"], button.go { background: var(--brand); color: var(--
 input, select, textarea { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px 8px; }
 h1 { font-size: 17px; margin: 0 6px 0 0; }
 h2 { font-size: 14px; margin: 0 0 6px; }
-#bar { grid-area: bar; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+#bar .pic { min-width: 54px; padding: 4px 6px 3px; }
+#bar .pic svg { width: 20px; height: 20px; }
+#bar .pic:not(.go) { border-color: transparent; background: none; }
+#bar .pic:not(.go):hover:enabled { background: var(--panel); }
+#bar .pic[aria-pressed="true"] { background: var(--brand); }
+#bar .bit { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
+#bar { grid-area: bar; display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 4px 10px; border-bottom: 1px solid var(--line); }
 #bar .gap { flex: 1; }
 .group { display: flex; gap: 4px; }
-#parts { grid-area: parts; overflow-y: auto; border-right: 1px solid var(--line); padding: 10px; }
+#parts { grid-area: parts; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; border-right: 1px solid var(--line); }
+#parts > div { padding: 6px 10px 0; }
+#parts h2, .sub { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 4px; }
 #side { grid-area: side; overflow-y: auto; border-left: 1px solid var(--line); padding: 12px; }
 #side section { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 #side section:last-child { border: 0; }
 .hint { color: var(--muted); margin: 0 0 8px; font-size: 13px; }
-.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 10px; }
-.tools button { padding: 5px 4px; font-size: 13px; }
-.tools button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Picture buttons: a drawing with a word or two under it */
+.pics { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+.pic { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 1px; font-size: 11.5px; line-height: 1.15; font-weight: 600; }
+.pic svg, .ico svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#marks { grid-template-columns: 1fr 1.3fr 1fr 1fr; }
+#act .pic { font-size: 11px; white-space: nowrap; }
+#act .pic svg { height: 20px; }
+.ico { display: inline-flex; align-items: center; gap: 6px; }
+.ico svg { width: 18px; height: 18px; }
+#scaleRow { gap: 4px; }
+#scaleRow .ico { font-size: 12.5px; padding-inline: 5px; gap: 4px; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
 .seg button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .seg button:last-child { border-radius: 0 var(--radius) var(--radius) 0; border-left: 0; }
-.part { display: block; width: 100%; margin-bottom: 8px; padding: 6px; font-size: 13px; touch-action: none; cursor: grab; user-select: none; }
-.part canvas { display: block; width: 100%; max-width: 220px; margin: 0 auto 5px; background: #fff; border-radius: 4px; pointer-events: none; }
+#libTabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0 !important; margin-top: 2px; }
+#libTabs button { border: 0; border-radius: 0; padding-block: 5px; }
+#lib { flex: 1 0 220px; overflow-y: auto; padding-bottom: 10px !important; }
+.part { display: flex; flex-direction: column; align-items: stretch; padding: 3px 3px 5px; font-size: 11.5px; line-height: 1.2; touch-action: pan-y; cursor: grab; user-select: none; }
+.part canvas, .part img, .part .shot { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; margin-bottom: 4px; background: #fff; border-radius: 4px; pointer-events: none; }
+.part .shot { background: #f4f5f2; }
+.part img { aspect-ratio: auto; }
+.part small { color: var(--muted); font-weight: 400; font-size: 11px; }
+.part:hover { border-color: var(--brand); }
+.part.act { cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 8px; }
+.chips button { padding: 3px 5px; font-size: 11px; border-radius: 99px; }
 #stage { grid-area: stage; position: relative; background: #fff; overflow: hidden; min-height: 0; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
 #banner { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
@@ -88,8 +114,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 @media (max-width: 860px) {
   body { height: auto; grid-template: auto auto 65vh auto / minmax(0, 1fr); grid-template-areas: "bar" "parts" "stage" "side"; }
   #parts, #side { border: 0; }
-  .tools { display: flex; overflow-x: auto; }
-  .tools button { flex: none; padding-inline: 10px; }
+  #lib { flex: none; max-height: 320px; }
 }
 .ctx { position: fixed; z-index: 20; display: grid; min-width: 170px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 24px #0008; }
 .ctx button { text-align: left; border-color: transparent; background: none; }
@@ -99,36 +124,37 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 <body>
 <header id="bar">
   <h1>CAD Markup Sketch</h1>
-  <button id="addPic">Add screenshot…</button>
-  <select class="stock" aria-label="Stock picture"></select>
+  <button class="pic" data-i="shot" id="addPic" title="Add a CAD screenshot. You can also paste one with Ctrl+V.">Screenshot</button>
   <input type="file" id="picFile" accept="image/*" hidden>
-  <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
-  <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
-  <button id="clear">New drawing</button>
-  <button id="save" title="Save an editable copy to your computer">Save file</button>
-  <button id="open">Open file…</button>
+  <span class="bit"></span>
+  <button class="pic" data-i="undo" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button class="pic" data-i="redo" id="redo" title="Redo (Ctrl+Y)">Redo</button>
+  <span class="bit"></span>
+  <button class="pic" data-i="fresh" id="clear" title="New drawing">New</button>
+  <button class="pic" data-i="save" id="save" title="Save an editable copy to your computer">Save</button>
+  <button class="pic" data-i="open" id="open" title="Open a drawing you saved">Open</button>
   <input type="file" id="docFile" accept=".json,application/json" hidden>
-  <button id="tutorial" title="Watch how to build a simple slap down intake (under 3 minutes)">▶ Tutorial</button>
+  <span class="bit"></span>
+  <button class="pic" data-i="play" id="tutorial" title="Watch how to build a simple slap down intake (under 3 minutes)">Tutorial</button>
   <span class="gap"></span>
-  <button id="textBtn" title="Hide or show all the text on the drawing (H key)">Hide text</button>
-  <button id="copyText" title="Every item with its size and position in inches">Copy details as text</button>
-  <button id="download">Download picture</button>
-  <button id="copyPic" class="go">Copy picture</button>
+  <button class="pic" data-i="text" id="textBtn" title="Hide or show all the text on the drawing (H key)">Hide text</button>
+  <button class="pic" data-i="list" id="copyText" title="Copy a list of every item with its size and position in inches">Copy list</button>
+  <button class="pic" data-i="down" id="download" title="Download the picture">Download</button>
+  <button class="pic go" data-i="copy" id="copyPic" title="Copy the picture, ready to paste">Copy picture</button>
 </header>
 
 <aside id="parts" aria-label="Drawing tools and parts">
-  <h2>Draw</h2>
-  <div class="tools" id="tools"></div>
-  <span id="soloLbl" style="display:block;margin-bottom:3px;font-weight:600;font-size:13px">Dragging a part moves</span>
-  <div class="seg" id="soloPick" role="group" aria-labelledby="soloLbl"></div>
-  <label>What I draw means
-    <select id="act"><option value="add">Add this</option><option value="keep">Already there</option><option value="remove">Remove this</option></select>
-  </label>
-  <h2>Parts</h2>
-  <div class="seg" id="viewPick" role="group" aria-label="View"></div>
-  <label>Part<select id="partPick"></select></label>
-  <button class="part" id="partTile"></button>
-  <div id="partOpts"></div>
+  <div>
+    <h2 id="soloLbl">Move</h2>
+    <div class="pics" id="soloPick" style="--n:2" role="group" aria-labelledby="soloLbl"></div>
+    <h2 id="toolLbl">Draw</h2>
+    <div class="pics" id="tools" style="--n:5" role="group" aria-labelledby="toolLbl"></div>
+    <div class="pics" id="marks" role="group" aria-label="Mark up"></div>
+    <h2 id="actLbl">What you add is</h2>
+    <div class="pics" id="act" role="group" aria-labelledby="actLbl"></div>
+  </div>
+  <div id="libTabs" role="group" aria-label="What to add"></div>
+  <div id="lib"></div>
 </aside>
 
 <main id="stage">
@@ -152,6 +178,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   <section id="scaleBox">
     <h2>Scale</h2>
     <p class="hint" id="scaleInfo"></p>
+    <div class="row" id="scaleRow"><button id="scaleBtn" class="ico" data-i="ruler"></button><button id="zeroBtn" class="ico" data-i="origin" data-tool="origin">Zero point</button></div>
     <form id="scaleForm" hidden>
       <label>That line is really this long (inches)<input id="scaleLen" autocomplete="off" placeholder="2, 1 1/2 or 60mm"></label>
       <p id="err" role="alert"></p>
@@ -625,10 +652,8 @@ const MENU = {
   tube: ["Tube", ["Tube", ["tubeEnd", {}], ["tube", {}]]],
   cyl: ["Cylinder, spring and rope", ...Object.entries(CYLS).map(([k, q]) => [q.name, ["cyl", { sort: k }], ["cyl", { sort: k }]])],
   ball: ["Game piece", ["Game piece", ["ball", {}], ["ball", {}]]],
-  mech: ["Mechanism library", ...[...new Set(Object.values(MECHS).map((m) => m[0]))].map((type) => { const all = Object.keys(mechNames(type)), k = all[0], v = ["mech", { mech: k, w: mechWide(k) }]; return [type, v, v]; })],
 };
 // The side view of a belt or chain is just the strip, so its choice is named without the pulleys.
-const choiceName = (c, side) => (side ? c[0].replace(/ with 2 .*/, "") : c[0]);
 const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", "Outline"], ["rect", "Box"], ["circle", "Circle"],
   ["arrow", "Move arrow"], ["dim", "Dimension"], ["pivot", "Pivot"], ["note", "Note"], ["origin", "Zero point"]];
 const TOOL_HELP = {
@@ -1335,9 +1360,9 @@ function mechPic(k) {
           for (let n = 0; n < p.length; n += 4) p[n + 3] = clamp((Math.max(Math.abs(p[n] - r), Math.abs(p[n + 1] - G), Math.abs(p[n + 2] - b)) - 3) * 40, 0, 255);
           g.putImageData(d, 0, 0); q.pic = c;
         } catch (e) { q.failed = true; }
-        res(); if (menuPart === "mech") partMenu(); redraw();
+        res(); redraw();
       };
-      i.onerror = () => { q.failed = true; res(); if (menuPart === "mech") partMenu(); toast("Mechanism pictures only load on the website."); };
+      i.onerror = () => { q.failed = true; res(); toast("Mechanism pictures only load on the website."); };
       i.src = `../mechanisms/${k}.png`;
     });
   }
@@ -1597,6 +1622,48 @@ function saveAs(blob, name) { const a = document.createElement("a"); a.href = UR
 // ---------- Panels ----------
 let toastT;
 function toast(t) { $("toast").textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { $("toast").textContent = ""; }, 5000); }
+// The drawings on the buttons, as lines on a 24 x 24 square
+const ICONS = {
+  all: '<rect x="2" y="13" width="8" height="8" rx="1"/><circle cx="18" cy="17" r="4"/><path d="M10 17h4M12 10V2m-3 3 3-3 3 3M6 6H3m15 0h3"/>',
+  one: '<rect x="8" y="8" width="8" height="8" rx="1"/><path d="M12 5V1.5M10.5 3 12 1.5 13.500 3M12 19v3.500M10.500 21l1.500 1.500 1.500-1.500M5 12H1.500M3 10.500 1.500 12 3 13.500M19 12h3.500M21 10.500l1.500 1.500-1.500 1.500"/>',
+  pen: '<path d="M3 21l1.500-5L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8 19.500z"/><path d="M14.500 6l3.500 3.500"/>',
+  line: '<path d="M5 19 19 5"/><circle cx="4" cy="20" r="1.800"/><circle cx="20" cy="4" r="1.800"/>',
+  poly: '<path d="M4 20V9l7-6 9 5-3 12z"/>',
+  rect: '<rect x="3" y="5" width="18" height="14"/>',
+  circle: '<circle cx="12" cy="12" r="9"/>',
+  arrow: '<path d="M3 19C5 11 11 7 20 7M15 2.500 20.500 7 15 11.500"/>',
+  dim: '<path d="M3 4v16M21 4v16M5 12h14M8 9l-3 3 3 3M16 9l3 3-3 3"/>',
+  pivot: '<circle cx="6" cy="18" r="2.500"/><path d="M8 16 18 6M20.500 13A11 11 0 0 0 11 3.500M20.500 13l-3-1.500M20.500 13l1.500-3"/>',
+  note: '<path d="M3 4h18v12h-9l-5 5v-5H3zM7 8.500h10M7 12h6"/>',
+  origin: '<path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="5"/>',
+  ruler: '<path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4"/>',
+  add: '<rect x="3" y="5" width="18" height="14" fill="currentColor" fill-opacity=".25"/><path d="M12 9v6M9 12h6"/>',
+  keep: '<rect x="3" y="5" width="18" height="14" stroke-dasharray="3.500 3"/>',
+  remove: '<g style="stroke:#e3141c"><rect x="3" y="5" width="18" height="14"/><path d="M3 19 21 5M3 5l18 14"/></g>',
+  parts: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 6V2.500M12 21.500V18M6 12H2.500M21.500 12H18M7.800 7.800 5.300 5.300M18.700 18.700l-2.500-2.500M7.800 16.200l-2.500 2.500M18.700 5.300l-2.500 2.500"/>',
+  mech: '<path d="M2 21h20M6 21v-5M6 16 13 6l6 4"/><circle cx="6" cy="16" r="1.800"/><circle cx="13" cy="6" r="1.800"/><circle cx="19.500" cy="11" r="2.500"/>',
+  shots: '<rect x="2" y="4" width="20" height="16" rx="1"/><circle cx="8" cy="9.500" r="2"/><path d="M2 17l6-4 4 3 5-5 5 5"/>',
+  face: '<circle cx="12" cy="12" r="9"/><path d="M12 9l2.600 1.500v3L12 15l-2.600-1.500v-3z"/>',
+  side: '<rect x="8" y="3" width="8" height="18" rx="1"/><path d="M1.500 10.500H8M1.500 13.500H8M16 10.500h6.500M16 13.500h6.500"/>',
+  left: '<path d="M22 21H9M13 21v-5M13 16 5 9"/><circle cx="13" cy="15" r="1.800"/><circle cx="5" cy="9" r="2.500"/><path d="M10 3H2M5 .8 2 3l3 2.200"/>',
+  right: '<path d="M2 21h13M11 21v-5M11 16l8-7"/><circle cx="11" cy="15" r="1.800"/><circle cx="19" cy="9" r="2.500"/><path d="M14 3h8M19 .8 22 3l-3 2.200"/>',
+  shot: '<path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/>',
+  undo: '<path d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12H9"/>',
+  redo: '<path d="M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 12h5"/>',
+  fresh: '<path d="M5 2h9l5 5v15H5zM14 2v5h5M12 11v7M8.500 14.500h7"/>',
+  save: '<path d="M3 3h14l4 4v14H3zM7 3v6h9V3M7 21v-7h10v7"/>',
+  open: '<path d="M2 20V4h7l2 3h9v3M2 20l4-10h17l-4 10z"/>',
+  play: '<circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z" fill="currentColor"/>',
+  text: '<path d="M4 6V3.500h16V6M12 3.500v17M8.500 20.500h7"/>',
+  list: '<path d="M8 5h13M8 12h13M8 19h13M3.500 5h.01M3.500 12h.01M3.500 19h.01"/>',
+  down: '<path d="M12 3v12M7 10.500l5 5 5-5M3 20.500h18"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="1"/><path d="M16 8V3H3v13h5"/>',
+  blank: '<rect x="3" y="4" width="18" height="16" stroke-dasharray="2 2.500"/>',
+};
+const icon = (n) => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`; return t.content.firstChild; };
+for (const b of document.querySelectorAll("[data-i]")) b.prepend(icon(b.dataset.i));
+const picBtn = (i, text, title, onclick) => { const b = el("button", { className: "pic", title: title || "", onclick }); b.append(icon(i), text); return b; };
+const setText = (b, text) => { b.lastChild.nodeName === "#text" ? (b.lastChild.data = text) : b.append(text); };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 function field(label, input) { return el("label", {}, label, input); }
 function options(obj, val) { return Object.entries(obj).map(([k, n]) => el("option", { value: k, textContent: n, selected: String(val) === k })); }
@@ -1617,15 +1684,16 @@ function scaleHint() {
 }
 function panels() {
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
-  for (const b of $("tools").children) b.setAttribute("aria-pressed", b.dataset.tool === tool);
+  for (const b of document.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === tool && (tool !== "select" || !!+b.dataset.solo === solo));
+  for (const b of $("act").children) b.setAttribute("aria-pressed", b.dataset.act === actNow);
   $("welcome").hidden = started || opening; $("banner").hidden = !started || !needScale().length || tool === "scale";
   $("banner").firstElementChild.textContent = S.tri && needScale().length ? `Set the scale of the ${needScale().map((v) => VIEW_NAME[v].toLowerCase()).join(" and ")} picture so it matches the parts.` : "Parts are not true size yet. Set the scale from something you know the size of.";
   triPanel();
   for (const id of ["copyPic", "copyText", "download", "save"]) $(id).disabled = !S.items.length && !S.img && !(S.tri && Object.keys(S.tri.pics).length);
   scaleHint();
   $("scaleForm").hidden = !scaleLine;
-  let sb = $("scaleBtn"); if (!sb) { sb = el("button", { id: "scaleBtn", onclick: () => setTool("scale") }); $("scaleInfo").after(sb); sb.style.marginBottom = "8px"; }
-  sb.hidden = !(S.img || (S.tri && Object.keys(S.tri.pics).length)) || !!scaleLine; sb.textContent = !needScale().length ? "Set scale again" : "Set scale"; sb.className = needScale().length ? "go" : "";
+  const sb = $("scaleBtn"); $("scaleRow").style.marginBottom = "8px";
+  sb.hidden = !(S.img || (S.tri && Object.keys(S.tri.pics).length)) || !!scaleLine; setText(sb, !needScale().length ? "Set scale again" : "Set scale"); sb.className = needScale().length ? "ico go" : "ico";
 
   const P = $("props"), its = selected(); P.replaceChildren();
   if (!its.length) P.append(el("h2", { textContent: tool === "select" ? "Nothing selected" : TOOLS.find((t) => t[0] === tool)?.[1] || ({ lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale") }), el("p", { className: "hint", textContent: TOOL_HELP[tool] || "Click an item to change its size, or drag a box around several. Parts connect when their ends, centers or gear teeth line up. Scroll to zoom and hold Space to pan." }));
@@ -1633,6 +1701,7 @@ function panels() {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
       mark(); its.forEach((i) => { i[k] = v; if (k === "mech") i.w = mechWide(v); });
+      if (one) keepSize(one, k, v);
       if (one && one.t !== "pivot" && one.t !== "dim" && k !== "act" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
       if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); }
       changed();
@@ -1659,11 +1728,11 @@ function panels() {
     if (one && one.t === "mech") P.append(el("p", { className: "hint", textContent: "This is one picture taken at an angle, so its size is a guide. Drag a corner to resize it. To make parts move with it, select them together and press Connect together." }));
     if (one && S.tri) P.append(el("p", { className: "hint", textContent: depthSpan(one) ? "Drag it in any view and the other views follow. Turn or stretch it in the " + VIEW_NAME[home(one)].toLowerCase() + " view." : "This shows in the " + VIEW_NAME[home(one)].toLowerCase() + " view only." }));
     if (one && S.scaled && one.t !== "pivot" && !(one.t === "dim" && movable(one))) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
-    if (its.some((i) => !["arrow", "dim", "note", "pivot"].includes(i.t))) P.append(field("What to do with it", el("select", { onchange: (e) => set("act", e.target.value) }, ...options(ACT, its[0].act))));
+    if (its.some((i) => !["arrow", "dim", "note", "pivot"].includes(i.t))) { const d = el("div", { className: "pics" }, ...Object.entries(ACT).map(([k, n]) => { const b = picBtn(k, n, "", () => set("act", k)); b.setAttribute("aria-pressed", its.every((i) => i.act === k)); return b; })); d.setAttribute("role", "group"); d.setAttribute("aria-label", "What to do with it"); P.append(d); }
     if (one) { const ta = el("textarea", { id: "noteIn", rows: 3, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }); P.append(field(one.t === "note" ? "Text" : "Note", ta)); }
     if (one) {
       const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
-      if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" && mounted(one) ? `Drag the round handle to ${one.slide ? "slide" : "swing"} it. Drag the pivot itself to move the whole mechanism.` : one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. To move one part or everything it is connected to, use the buttons on the left. Belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" && !mounted(one) ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
+      if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" && mounted(one) ? `Drag the round handle to ${one.slide ? "slide" : "swing"} it. Drag the pivot itself to move the whole mechanism.` : one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. To move one part or everything it is connected to, use the Move buttons at the top left. Belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" && !mounted(one) ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
       if (near.length > 1) { const b = el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }); b.style.marginBottom = "8px"; P.append(b); }
     } else {
       const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = pvt ? its.every((i) => i.t === "pivot" || on.has(i.id)) : !apart(its).loose.length;
@@ -1705,9 +1774,8 @@ function alone(work) { // with only the snapped ends connected, so belts still s
 }
 const oneOnly = () => solo && !selected().some((i) => i.t === "cyl"); // a cylinder is held by its parts, so it cannot go anywhere alone
 const unmesh = (ids) => { S.joints = S.joints.filter((j) => j.k !== "mesh" || ids.has(j.a) === ids.has(j.b)); }; // a gear that is moved off its mate
-function setSolo(on) { solo = on; [...$("soloPick").children].forEach((b, i) => b.setAttribute("aria-pressed", !!i === on)); }
-["Everything", "One part"].forEach((n, i) => $("soloPick").append(el("button", { textContent: n, title: i ? "Moves the part by itself. It stays in its mechanism, and its belts stretch to follow." : "Moves everything the part is connected to", onclick: () => { setSolo(!!i); toast(i ? "Now each part moves by itself. It still swings with its mechanism." : "Now everything connected moves together."); } })));
-setSolo(false);
+function setSolo(on) { solo = on; panels(); }
+["Everything", "One part"].forEach((n, i) => { const b = picBtn(["all", "one"][i], n, i ? "Moves the part by itself. It stays in its mechanism, and its belts stretch to follow." : "Moves everything the part is connected to", () => { begin(); setTool("select"); if (solo === !!i) return; setSolo(!!i); toast(i ? "Now each part moves by itself. It still swings with its mechanism." : "Now everything connected moves together."); }); b.dataset.tool = "select"; b.dataset.solo = i; $("soloPick").append(b); });
 function grab(e) { // first movement of a drag: work out what comes along. Alt pulls the item off its connections.
   if (drag.moved) return;
   drag.moved = true;
@@ -1777,7 +1845,7 @@ cv.addEventListener("pointerdown", (e) => {
   if (e.button === 1 || (e.button === 0 && space)) { e.preventDefault(); drag = { mode: "pan", sx: e.clientX - view.x, sy: e.clientY - view.y }; cv.setPointerCapture(e.pointerId); return; }
   if (e.button !== 0 || !started) return;
   cv.setPointerCapture(e.pointerId);
-  const act = $("act").value, v = S.tri ? paneAt(p) : null; if (v && activeV !== v && tool === "select") { activeV = v; triPanel(); } // scaling one view should not steal the next paste
+  const act = actNow, v = S.tri ? paneAt(p) : null; if (v && activeV !== v && tool === "select") { activeV = v; triPanel(); } // scaling one view should not steal the next paste
   if (tool === "lineup") return lineUp(p, v);
   if (tool === "movepic") { if (S.tri.pics[v]) drag = { mode: "pics", v, start: p, before: snap(), from: S.tri }; else toast(`The ${v} view has no picture yet.`); return; }
   drag = { mode: "draw", start: p, at: p, v };
@@ -1888,50 +1956,68 @@ cv.addEventListener("contextmenu", (e) => {
 
 // ---------- Palette ----------
 function newPart(t, p, opts = {}) {
-  const it = make(t, { act: $("act").value, ...opts });
+  const it = make(t, { act: actNow, ...opts });
   if (TYPES[t].link || t === "cyl") { const h = (t === "cyl" ? 4 : 3) * S.ppi; it.pts = [[p[0] - h, p[1]], [p[0] + h, p[1]]]; } else Object.assign(it, { x: p[0], y: p[1], rot: 0 });
   if (S.tri) toView(it, paneAt(p));
   return it;
 }
-let menuPart = "motor", menuSide = 0; // menuSide: 0 front view, 1 side view
-const menuChoice = {}; // which choice is picked for each part
-const menuNow = () => MENU[menuPart][1 + (menuChoice[menuPart] || 0)][1 + menuSide]; // [type, options]; edits stay with that entry
+let libTab = "parts", menuSide = 0, mechType = null, mechHow = "l"; // menuSide: 0 front view, 1 side view; mechHow: l or r is which way it faces, no is a flat picture
+let actNow = "add"; // what new items are: a key of ACT
+const cameFrom = new Map(); // id of a part -> the starting options of the picture it was dragged from
+// Sizes changed on a part are also used for the next one dragged from the same picture.
+function keepSize(it, k, v) { const q = cameFrom.get(it.id); if (q && q.t === it.t && k !== "view" && k !== "sort" && TYPES[it.t].fields.some((f) => f[0] === k)) { q.opts[k] = v; partMenu(); } }
 const rigOf = (t, opts) => (t === "mech" && RIGS[opts.mech] && opts.rig !== "no" ? RIGS[opts.mech] : null);
 const spread = (L) => L.map(bounds).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 function thumb(t, opts) {
-  const c = el("canvas", { width: 380, height: 190 }), g = c.getContext("2d"), old = S, id = nextId;
+  const c = el("canvas", { width: 200, height: 150 }), g = c.getContext("2d"), old = S, id = nextId;
   S = { ...blank(), W: 1400, H: 1000, ppi: 40 }; const it = newPart(t, [0, 0], opts); it.act = "add";
   if (TYPES[t].bar) it.len = Math.min(it.len, 6);
   if (TYPES[t].link) { const q = linkRadii(it), h = (q[0] + q[1]) * .9; it.pts = [[-h, 0], [h, 0]]; }
   const rig = rigOf(t, opts); if (rig) addRig(opts.mech, [0, 0], opts.face === "r");
-  const b = rig ? spread(S.items) : bounds(it), z = Math.min(340 / (b[2] - b[0]), 155 / (b[3] - b[1]), 2.4); g.translate(190, 95); g.scale(z, z); g.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
+  const b = rig ? spread(S.items) : bounds(it), z = Math.min(176 / (b[2] - b[0]), 126 / (b[3] - b[1]), rig ? 2.4 : 3.6); g.translate(100, 75); g.scale(z, z); g.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
   (rig ? S.items : [it]).forEach((q) => drawItem(g, q)); S = old; nextId = id; return c;
 }
-function partMenu() {
-  ["Front view", "Side view"].forEach((n, i) => { $("viewPick").children[i].textContent = S.tri ? ["Face on", "Edge on"][i] : n; });
-  const [t, opts] = menuNow(), tile = $("partTile");
-  [...$("viewPick").children].forEach((b, i) => b.setAttribute("aria-pressed", i === menuSide));
-  $("partPick").value = menuPart; tile.dataset.part = menuPart;
-  $("viewPick").hidden = menuPart === "mech"; // a library picture has one view
-  // The view button already picks a motor's view, so it isn't repeated as an option.
-  const choices = Object.fromEntries(MENU[menuPart].slice(1).map((c, i) => [i, choiceName(c, menuSide)])), many = MENU[menuPart].length > 2;
-  $("partOpts").replaceChildren(...(many ? [optionField(["choice", menuPart === "mech" ? "Type" : "Which one", choices], menuChoice[menuPart] || 0, (v) => { menuChoice[menuPart] = +v; partMenu(); }, partMenu)] : []), ...fieldsOf({ model: TYPES[t].fields[0][3], ...opts, t }).filter((f) => f[0] !== "view" && f[0] !== "sort" && !(f[0] === "w" && rigOf(t, opts))).map((f) => optionField(f[0] === "mech" ? [f[0], f[1], mechNames(MECHS[opts.mech][0])] : f, opts[f[0]] ?? f[3], (v) => { opts[f[0]] = v; if (f[0] === "mech") opts.w = mechWide(v); partMenu(); }, partMenu)));
-  const R = t === "mech" && RIGS[opts.mech];
-  if (R) $("partOpts").append(optionField(["rig", "Add it as", { yes: "Parts that move", no: "One picture" }], opts.rig || "yes", (v) => { opts.rig = v; partMenu(); }, partMenu), ...(rigOf(t, opts) && R.seen !== "front" ? [optionField(["face", "Front of the robot", { l: "To the left", r: "To the right" }], opts.face || "l", (v) => { opts.face = v; partMenu(); }, partMenu)] : []));
-  if (rigOf(t, opts)) $("partOpts").append(el("p", { className: "hint", textContent: `Drawn from ${{ top: "above", front: "the front" }[R.seen] || "the side"}. ${R.note ? R.note + ". " : ""}Sizes are estimates.` }));
-  tile.replaceChildren(thumb(t, opts), "Drag onto the picture");
+const SHORT = { "Belt with 2 pulleys": "Belt", "Pulley only": "Pulley", "Chain with 2 sprockets": "Chain", "Sprocket only": "Sprocket" };
+function mechThumb([, , , , x, y, w, h], k) { // the part of the library picture that isn't empty, at 4 x 3
+  const W = Math.max(w, h * 4 / 3) * 1.08, H = W * 3 / 4, t = document.createElement("template");
+  t.innerHTML = `<svg class="shot" aria-hidden="true" viewBox="${x + w / 2 - W / 2} ${y + h / 2 - H / 2} ${W} ${H}"><image width="720" height="720"/></svg>`;
+  t.content.firstChild.firstChild.setAttribute("href", `../mechanisms/${k}.png`); return t.content.firstChild;
 }
-["Front view", "Side view"].forEach((n, i) => $("viewPick").append(el("button", { textContent: n, onclick: () => { menuSide = i; partMenu(); } })));
-$("partPick").append(...options(Object.fromEntries(Object.entries(MENU).map(([k, m]) => [k, m[0]])), menuPart));
-$("partPick").onchange = (e) => { menuPart = e.target.value; partMenu(); };
-{
-  const b = $("partTile"), fresh = (p) => { // puts what the menu shows on the sheet and returns the ids
-    const [t, opts] = menuNow(); if (rigOf(t, opts)) return addRig(opts.mech, p, opts.face === "r");
-    const { rig, face, ...own } = opts, it = newPart(t, p, t === "mech" ? own : opts); S.items.push(it); return [it.id];
+function partMenu() { // fills the lower left panel with pictures of what can be added
+  for (const b of $("libTabs").children) b.setAttribute("aria-pressed", b.dataset.lib === libTab);
+  const L = $("lib"), pics = (n, ...kids) => { const d = el("div", { className: "pics" }, ...kids); d.style.setProperty("--n", n); return d; };
+  const tile = (key, name, pic, small) => { const b = el("button", { className: "part" }, pic, el("span", { textContent: name }), ...(small ? [el("small", { textContent: small })] : [])); b.dataset.part = key; return b; };
+  const pick = (i, text, title, on, onclick) => { const b = picBtn(i, text, title, onclick); b.setAttribute("aria-pressed", on); return b; };
+  if (libTab === "parts") {
+    const views = pics(2, ...["Front view", "Side view"].map((n, i) => pick(["face", "side"][i], S.tri ? ["Face on", "Edge on"][i] : n, "", i === menuSide, () => { menuSide = i; partMenu(); }))); views.id = "viewPick";
+    L.replaceChildren(views, pics(3, ...Object.entries(MENU).flatMap(([k, m]) => m.slice(1).map((c, i) => {
+      const [t, opts] = c[1 + menuSide], b = tile(`${k}:${i}`, SHORT[c[0]] || c[0], thumb(t, opts)); b.title = "Drag it onto your drawing"; dragOut(b, t, opts); return b;
+    }))));
+  } else if (libTab === "mech") {
+    const types = [...new Set(Object.values(MECHS).map((m) => m[0]))]; if (!types.includes(mechType)) mechType = types[0];
+    const chips = el("div", { className: "chips", id: "mechTypes" }, ...types.map((n) => { const b = el("button", { textContent: n, onclick: () => { mechType = n; partMenu(); L.scrollTop = 0; } }); b.setAttribute("aria-pressed", n === mechType); return b; }));
+    const how = pics(3, ...[["left", "Faces left", "The front of the robot is on the left", "l"], ["right", "Faces right", "The front of the robot is on the right", "r"], ["shots", "Flat picture", "Adds the picture itself, with no moving parts", "no"]].map(([i, n, tip, v]) => pick(i, n, tip, v === mechHow, () => { mechHow = v; partMenu(); }))); how.id = "mechHow";
+    L.replaceChildren(chips, how, pics(2, ...Object.entries(MECHS).filter(([, m]) => m[0] === mechType).map(([k, m]) => {
+      const R = RIGS[k], opts = { mech: k, w: mechWide(k), ...(mechHow === "no" ? { rig: "no" } : R && R.seen !== "front" ? { face: mechHow } : {}) };
+      const im = mechThumb(m, k); im.firstChild.onerror = () => { if (R) im.replaceWith(thumb("mech", { ...opts, rig: "yes" })); };
+      const b = tile("mech:" + k, m[1], im, m[2] + (R || mechHow === "no" ? "" : ". Picture only")); b.title = rigOf("mech", opts) ? `Drag it onto your drawing. Drawn from ${{ top: "above", front: "the front" }[R.seen] || "the side"}. ${R.note ? R.note + ". " : ""}` : "Drag it onto your drawing. It comes in as a flat picture."; dragOut(b, "mech", opts); return b;
+    })), el("p", { className: "hint", textContent: "Sizes are estimates. Hold the mouse over one for its notes." }));
+  } else {
+    const go = (b, fn) => { b.classList.add("act"); b.onclick = fn; return b; };
+    const own = pics(2, picBtn("shot", "Your screenshot", "You can also paste one with Ctrl+V", () => $("picFile").click()), picBtn("blank", "No picture", "Blank canvas. Your parts stay.", noPicture)); own.lastChild.id = "noPic";
+    L.replaceChildren(own, ...[...new Set(STOCK.map((q) => q.group))].flatMap((n) => [el("div", { className: "sub", textContent: n }), pics(1, ...STOCK.filter((q) => q.group === n).map((q) => go(tile("stock:" + STOCK.indexOf(q), q.title, el("img", { alt: "", src: "stock/" + q.file })), () => addStock(q))))]), el("p", { className: "hint", textContent: "Click one to draw on top of it." }));
+  }
+}
+[["parts", "parts", "Parts"], ["mech", "mech", "Mechanisms"], ["shots", "pics", "Pictures"]].forEach(([i, k, n]) => { const b = picBtn(i, n, "", () => { libTab = k; partMenu(); $("lib").scrollTop = 0; }); b.dataset.lib = k; $("libTabs").append(b); });
+Object.entries(ACT).forEach(([k, n]) => { const b = picBtn(k, n, "", () => { actNow = k; panels(); }); b.dataset.act = k; $("act").append(b); });
+function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
+  const fresh = (p) => { // puts it on the sheet and returns the ids
+    if (rigOf(t, opts)) return addRig(opts.mech, p, opts.face === "r");
+    const { rig, face, ...own } = opts, it = newPart(t, p, own); S.items.push(it); cameFrom.set(it.id, { t, opts }); return [it.id];
   };
   const hold = (p) => { const ids = fresh(p); sel = new Set(ids); const its = selected(); drag = { mode: "place", start: p, orig: structuredClone(its), load: carried(sel), v: home(its[0]), plan: S.tri && plan(sel), free: ids.length > 1 }; if (drag.free) drag.load = { ids: new Set(ids), ends: [], v: drag.v }; return ids; };
   const drop = (ids) => { S.items = S.items.filter((i) => !ids.includes(i.id)); S.joints = S.joints.filter((j) => !ids.includes(j.a) && !ids.includes(j.b)); };
-  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(many > 1 ? `It moves in ${many} ways. Click a round pivot, then drag its handle or press its buttons.` : `Drag the round handle to ${pv.slide ? "slide" : "swing"} it, or drag any part to move it all. To move one part, press One part on the left.`); } changed(); showAll(ids.map(byId)); };
+  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(many > 1 ? `It moves in ${many} ways. Click a round pivot, then drag its handle or press its buttons.` : `Drag the round handle to ${pv.slide ? "slide" : "swing"} it, or drag any part to move it all. To move one part, press One part at the top left.`); } changed(); showAll(ids.map(byId)); };
   const center = () => { begin(); mark(); const ids = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); setTool("select"); sel = new Set(ids); placed(ids); };
   b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
   b.addEventListener("pointerdown", (e) => {
@@ -1955,7 +2041,7 @@ $("partPick").onchange = (e) => { menuPart = e.target.value; partMenu(); };
     b.setPointerCapture(e.pointerId); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
   });
 }
-for (const [t, name] of TOOLS) { const b = el("button", { textContent: name, title: TOOL_HELP[t] || "Pick, move and resize", onclick: () => { begin(); setTool(t); } }); b.dataset.tool = t; $("tools").append(b); }
+for (const [t, name] of TOOLS) if (t !== "select") { const pick = () => { begin(); setTool(t); }; let b = $("zeroBtn"); if (t === "origin") { b.title = TOOL_HELP[t]; b.onclick = pick; } else { b = picBtn(t, t === "arrow" ? "Arrow" : name, TOOL_HELP[t], pick); b.dataset.tool = t; $(["arrow", "dim", "pivot", "note"].includes(t) ? "marks" : "tools").append(b); } }
 
 // ---------- Top, front and side views ----------
 // S.tri holds three views on one sheet at one scale: top above front (same X), side right of front (same Y), Z is depth.
@@ -2266,7 +2352,8 @@ $("wBlank").onclick = () => { begin(); changed(); };
 $("clear").onclick = async () => { if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); await addStock(STOCK[0], "new"); toast("New drawing. Undo brings the old drawing back."); };
 $("undo").onclick = () => travel(undoStack, redoStack); $("redo").onclick = () => travel(redoStack, undoStack);
 $("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zHome").onclick = fit;
-function hideText(on) { noText = on; $("textBtn").textContent = on ? "Show text" : "Hide text"; $("textBtn").setAttribute("aria-pressed", on); redraw(); }
+function hideText(on) { noText = on; setText($("textBtn"), on ? "Show text" : "Hide text"); $("textBtn").setAttribute("aria-pressed", on); redraw(); }
+$("scaleBtn").onclick = () => setTool("scale");
 $("textBtn").onclick = () => hideText(!noText);
 $("bannerScale").onclick = () => setTool("scale");
 $("scaleForm").onsubmit = (e) => {
