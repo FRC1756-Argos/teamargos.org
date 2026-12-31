@@ -263,22 +263,17 @@ const KINDS = {
   note:    { name: "Note", color: "#475569", tag: "N" },
 };
 const RED = "#e3141c";
-// Bevel gearboxes: l along the input shaft, h across both shafts, w along the output shaft, from the makers' published sizes.
-// The MAX 90 is checked against REV's drawing (REV-21-2120). For the AndyMark ones the way round and the centered output are assumptions.
-const BEVELS = {
-  max90: { name: "REV MAX 90", l: 2.5, h: 2.5, w: 2, inp: "1/2 in hex socket", out: "1/2 in hex through bore" },
-  lj: { name: "AndyMark LJ (1:1)", l: 3, h: 2.5, w: 2.5, inp: "1/2 in hex", out: "1/2 in hex" },
-  nr: { name: "AndyMark NR", l: 2, h: 2, w: 1.5, inp: "motor on the 28 mm bolt circle", out: "6 mm D or 3/8 in hex" },
-  other: { name: "Other size" },
-};
+// There is one bevel gearbox, with any size and ratio. It starts at the size of a REV MAX 90 (REV-21-2120). Drawings saved when there
+// were four kinds still open at the same size: length along the input, height across both shafts and width along the output.
+const OLD_BEVELS = { max90: [2.5, 2.5, 2], lj: [3, 2.5, 2.5], nr: [2, 2, 1.5] };
 const BEVEL_VIEW = { face: "Output end on", side: "Both shafts from the side", input: "Input end on" };
-const bevelSize = (it) => (it.model === "other" ? { l: it.bl, h: it.bh, w: it.bw } : BEVELS[it.model]);
+const bevelSize = (it) => ({ l: it.bl, h: it.bh, w: it.bw });
 // Straight gearboxes, where the input and output share one center line. MAXPlanetary: REV's drawing (REV-21-2100), 2 x 2.44 in seen end on and
 // 1.5 in long to the motor plus .5 for each cartridge; the ratios are the ones REV sells, and those with a 2:1 cartridge turn the output the other way.
 // Cyclone 32: the maker's page, 3 in across and 1 in thick, 32:1 only.
 const BOXES = { spur: { name: "Traditional" }, maxp: { name: "MAXPlanetary" }, cyc: { name: "Cycloidal" } };
 const CARTS = Object.fromEntries([[2], [3], [4], [5], [2, 3], [2, 4], [9], [2, 5], [3, 4], [3, 5], [4, 4], [4, 5], [5, 5], [3, 3, 3], [3, 3, 4], [3, 3, 5], [3, 4, 4], [3, 4, 5], [4, 4, 4], [3, 5, 5], [4, 4, 5], [4, 5, 5], [5, 5, 5]].map((c) => [c.reduce((a, b) => a * b), c]));
-const ratioOf = (it) => (it.t === "bevel" ? (it.model === "lj" ? 1 : it.ratio) : it.model === "cyc" ? 32 : it.model === "maxp" ? +Object.keys(CARTS).reduce((a, b) => (Math.abs(b - it.ratio) < Math.abs(a - it.ratio) ? b : a)) : it.ratio); // turns of the input for one turn of the output
+const ratioOf = (it) => (it.t === "bevel" ? it.ratio : it.model === "cyc" ? 32 : it.model === "maxp" ? +Object.keys(CARTS).reduce((a, b) => (Math.abs(b - it.ratio) < Math.abs(a - it.ratio) ? b : a)) : it.ratio); // turns of the input for one turn of the output
 const boxSize = (it) => (it.model === "cyc" ? { l: 1, h: 3, w: 3, d: 3 } : it.model === "maxp" ? { l: 1.5 + .5 * CARTS[ratioOf(it)].length, h: 2, w: 2.44 } : { l: it.w, h: it.h, w: it.gw });
 const throughBox = (it) => (it.model === "maxp" && CARTS[ratioOf(it)].includes(2) ? -1 : 1) / ratioOf(it); // turns of the output for each turn of the input
 // Diameter x length without the output shaft. WCP docs (Kraken) and REV docs (NEO family).
@@ -508,7 +503,7 @@ const RIGS = {
   Dyerotor_1987_2026: {
     seen: "top", base: [TU("Front frame tube", [.5, 0], [.5, 30], { act: "keep", face: "thin" }), TU("Back frame tube", [24.5, 0], [24.5, 30], { act: "keep", face: "thin" }), TU("Left frame tube", [1, .5], [24, .5], { act: "keep", face: "thin" }), TU("Right frame tube", [1, 29.5], [24, 29.5], { act: "keep", face: "thin" }), CI("Round hopper", 12.5, 14.5, 22.5, { th: 4 }), SH("Center shaft", 12.5, 14.5), MO("Rotor motor", 20.6, 26.4, "x60", "20.7:1 through gears and a chain"), MO("Wheel motor", 23.2, 24.6, "x60", "1:1 to the center shaft, then a chain, a belt and bevel gears"), CH("Rotor chain", "Rotor motor", "Center shaft", 16, 64, G.t, { act: "add" }), CH("Wheel chain", "Wheel motor", "Center shaft", 16, 16, "1:1. " + G.t)],
     arms: [{ n: "Rotor", at: [12.5, 14.5], aim: 200, note: "The turning direction is a guess from the shape of the arm", stops: [["Start", 0], ["Quarter turn", -90], ["Half turn", -180]], parts: [
-      PL("Sweeping arm", [[8.6, 13.6], [4.4, 10.8], [3, 14], [3.4, 18.4], [6, 22.4], [10.4, 24.6], [10.6, 23.6], [6.8, 21.6], [4.6, 18], [4.6, 14.6], [8.8, 17]]), CI("Center tube", 12.5, 14.5, 7.4, { th: 14 }), WH("Pull-in wheel", 7.8, 18.2, 1.6, { note: "One of the upright wheels" }), WH("Lift wheel", 9.4, 11.4, 1.6), ["Bevel gearbox", "bevel", 10.6, 19.4, { model: "other", bl: 1.5, bh: 1.5, bw: 1.5, view: "side", note: "The size is a guess" }]] }],
+      PL("Sweeping arm", [[8.6, 13.6], [4.4, 10.8], [3, 14], [3.4, 18.4], [6, 22.4], [10.4, 24.6], [10.6, 23.6], [6.8, 21.6], [4.6, 18], [4.6, 14.6], [8.8, 17]]), CI("Center tube", 12.5, 14.5, 7.4, { th: 14 }), WH("Pull-in wheel", 7.8, 18.2, 1.6, { note: "One of the upright wheels" }), WH("Lift wheel", 9.4, 11.4, 1.6), ["Bevel gearbox", "bevel", 10.6, 19.4, { bl: 1.5, bh: 1.5, bw: 1.5, view: "side", note: "The size is a guess" }]] }],
     loose: [PC("Ball", 7.2, 21.2, 5.91)],
   },
   Hopper_Indexer_1756_2020: {
@@ -842,9 +837,9 @@ const DRIVES = {
   Two_Arm_Bar_Climber_1678_2022: { "Arm 1 motor": [["Arm 1 extend", 1], ["Arm 1 drum", 1]], "Arm 2 motor": [["Arm 2 extend", 1], ["Arm 2 drum", 1]] },
 };
 
-const BOX_TYPES = { ...names(BOXES), "b-max90": "Bevel MAX90", "b-lj": "Bevel LJ", "b-nr": "Bevel NR", "b-other": "Bevel, other" }; // one list for the straight and the right-angle ones
+const BOX_TYPES = { ...names(BOXES), bevel: "Bevel" }; // one list for the straight and the right-angle ones
 function boxType(it, v) { // changes what kind of gearbox it is, and keeps what still fits connected
-  const bevel = v.startsWith("b-"), t = bevel ? "bevel" : "gearbox", model = v.replace("b-", ""); if (it.t === t) { it.model = model; return; }
+  const bevel = v === "bevel", t = bevel ? "bevel" : "gearbox", model = v; if (it.t === t) { it.model = model; return; }
   const old = { ...it }; for (const [k] of TYPES[it.t].fields) delete it[k];
   it.t = t; for (const [k, , , d] of TYPES[t].fields) it[k] = d;
   it.model = model; it.view = old.view === "side" ? "side" : "face"; if (!bevel) it.ratio = old.ratio > 1 ? old.ratio : 5;
@@ -852,13 +847,13 @@ function boxType(it, v) { // changes what kind of gearbox it is, and keeps what 
 }
 // Sizes only show for a bevel gearbox that is not one of the listed ones.
 const SLIDE_FIELD = [["ang", "Slide distance (in)", "deg", 0, -500, 500]];
-const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : TYPES[it.t].fields.filter(([k]) => (it.t === "gearbox" ? it.model === "spur" || k === "model" || k === "view" || (k === "ratio" && it.model === "maxp") : it.t === "bevel" ? (it.model === "other" || !/^b[lhw]$/.test(k)) && (it.model !== "lj" || k !== "ratio") : it.t !== "cyl" || it.sort !== "rope" || k !== "stroke")));
+const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : TYPES[it.t].fields.filter(([k]) => (it.t === "gearbox" ? it.model === "spur" || k === "model" || k === "view" || (k === "ratio" && it.model === "maxp") : it.t !== "cyl" || it.sort !== "rope" || k !== "stroke")));
 // Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
 const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
 const TYPES = {
   motor:    { kind: "motor", fields: [["model", "Motor", names(MOTORS), "x60"], ["view", "View", names(VIEW), "face"]] },
   gearbox:  { kind: "gearbox", fields: [["model", "Type", names(BOXES), "spur"], ["ratio", "Ratio (to 1)", "ratio", 1, .05, 1000], ["view", "View", names(VIEW), "side"], ["w", "Length along the shaft (in)", "len", 3, .1, 60], ["h", "Height (in)", "len", 2, .1, 60], ["gw", "Width (in)", "len", 2, .1, 60]] },
-  bevel:    { kind: "gearbox", fields: [["model", "Type", names(BEVELS), "max90"], ["ratio", "Ratio (to 1)", "ratio", 1, .05, 1000], ["view", "View", BEVEL_VIEW, "face"], ["bl", "Length along the input (in)", "len", 3, .1, 60], ["bh", "Height across both shafts (in)", "len", 2, .1, 60], ["bw", "Width along the output (in)", "len", 2, .1, 60]] },
+  bevel:    { kind: "gearbox", fields: [["model", "Type", { bevel: "Bevel" }, "bevel"], ["ratio", "Ratio (to 1)", "ratio", 1, .05, 1000], ["view", "View", BEVEL_VIEW, "face"], ["bl", "Length along the input (in)", "len", 2.5, .1, 60], ["bh", "Height across both shafts (in)", "len", 2.5, .1, 60], ["bw", "Width along the output (in)", "len", 2, .1, 60]] },
   gear:     { kind: "gear", fields: [teeth("n", "Teeth", 40), ["dp", "Pitch", { 20: "20 DP", 32: "32 DP" }, "20"]] },
   belt:     { kind: "belt", link: 1, fields: [["pitch", "Belt", names(BELTS), "htd5"], teeth("na", "Pulley 1 teeth", 24), teeth("nb", "Pulley 2 teeth", 24)] },
   pulley:   { kind: "belt", fields: [["pitch", "Belt", names(BELTS), "htd5"], teeth("n", "Teeth", 24)] },
@@ -1028,7 +1023,7 @@ function cleanDoc(d) {
   const ids = new Map(), old = S; S = out; // make() numbers tags from S.items
   for (const r of d.items.slice(0, 2000)) {
     if (!r || !Object.hasOwn(TYPES, r.t)) continue;
-    const T = TYPES[r.t], it = make(r.t, {});
+    const T = TYPES[r.t], it = make(r.t, {}), was = r.t === "bevel" && Object.hasOwn(OLD_BEVELS, r.model) && OLD_BEVELS[r.model]; if (was) { [r.bl, r.bh, r.bw] = was; if (r.model === "lj") r.ratio = 1; }
     if (Object.hasOwn(ACT, r.act)) it.act = r.act;
     if (typeof r.note === "string") it.note = r.note.slice(0, 1000);
     if (typeof r.tag === "string" && r.tag[0] === it.tag[0] && /^[A-Z]\d{1,4}$/.test(r.tag) && !out.items.some((i) => i.tag === r.tag)) it.tag = r.tag;
@@ -1950,7 +1945,7 @@ function shortLabel(it) {
   const T = it.t, pre = it.tag + " " + (it.act === "remove" ? "REMOVE " : it.act === "keep" ? "EXISTING " : "");
   if (it.name) return pre + it.name.toUpperCase() + (T === "pivot" && Math.round(it.ang) ? ` ${measureText(it)}` : "");
   const s = {
-    motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => (it.model === "cyc" ? "CYCLONE" : it.model === "maxp" ? "MAXPLANETARY" : "GEARBOX") + (ratioOf(it) === 1 ? "" : ` ${f3(ratioOf(it))}:1`), bevel: () => it.model === "other" ? "BEVEL GEARBOX" + (it.ratio === 1 ? "" : ` ${f3(it.ratio)}:1`) : "BEVEL " + BEVELS[it.model].name.toUpperCase() + (it.ratio === 1 || it.model === "lj" ? "" : ` ${f3(it.ratio)}:1`), gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
+    motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => (it.model === "cyc" ? "CYCLONE" : it.model === "maxp" ? "MAXPLANETARY" : "GEARBOX") + (ratioOf(it) === 1 ? "" : ` ${f3(ratioOf(it))}:1`), bevel: () => "BEVEL GEARBOX" + (it.ratio === 1 ? "" : ` ${f3(it.ratio)}:1`), gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
     chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
     shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, ball: () => "GAME PIECE", mech: () => MECHS[it.mech][1],
     gearSide: () => `GEAR ${it.n}T`, beltSide: () => "BELT " + BELTS[it.pitch].name, pulleySide: () => `PULLEY ${it.n}T`, chainSide: () => "CHAIN " + CHAINS[it.pitch].name, sprocketSide: () => `SPROCKET ${it.n}T`, wheelSide: () => `WHEEL ${f3(it.d)} in`, bearingSide: () => "BEARING",
@@ -2109,7 +2104,7 @@ function describe(it, full) {
   let d;
   switch (it.t) {
     case "motor": d = `${MOTORS[it.model].name} motor, ${it.view === "face" ? `front view, ${f3(s.d)} in dia` : `side view, ${f3(s.w)} in long x ${f3(s.h)} in dia, shaft end pointing ${deg} deg`}, center at ${at(c)}`; break;
-    case "bevel": { const b = bevelSize(it), m = BEVELS[it.model]; d = `Right-angle bevel gearbox${it.model === "other" ? "" : ", " + m.name}, ${f3(b.l)} in along the input x ${f3(b.h)} in x ${f3(b.w)} in along the output${m.inp ? `, input ${m.inp}, output ${m.out}` : ""}${ratioOf(it) === 1 ? "" : `, ${f3(ratioOf(it))}:1`}, seen with ${{ face: "the output end on", side: "both shafts from the side", input: "the input end on" }[it.view]}, center at ${at(c)}${turn(360)}`; break; }
+    case "bevel": { const b = bevelSize(it); d = `Right-angle bevel gearbox, ${f3(b.l)} in along the input x ${f3(b.h)} in x ${f3(b.w)} in along the output${ratioOf(it) === 1 ? "" : `, ${f3(ratioOf(it))}:1`}, seen with ${{ face: "the output end on", side: "both shafts from the side", input: "the input end on" }[it.view]}, center at ${at(c)}${turn(360)}`; break; }
     case "gearbox": { const b = boxSize(it), n = ratioOf(it), k = it.model === "maxp" && CARTS[n];
       d = `${it.model === "spur" ? "Gearbox" : it.model === "maxp" ? "REV MAXPlanetary gearbox" : "Swerve Drive Specialties Cyclone 32 cycloidal gearbox"}, ${f3(n)}:1${k && k.length > 1 ? ` (${k.map((q) => q + ":1").join(" + ")} cartridges)` : ""}, ${b.d ? `${b.d} in dia x ${b.l} in long` : `${f3(b.l)} in long x ${f3(b.w)} x ${f3(b.h)} in`}, ${it.view === "face" ? "front view" : "side view"}, center at ${at(c)}${b.d && it.view === "face" ? "" : turn(180)}`; break; }
     case "mech": { const m = MECHS[it.mech]; d = `Reference picture of a mechanism: ${m[1]} (${m[2]}), seen at an angle, about ${f3(it.w)} in wide, center at ${at(c)}`; break; }
@@ -2310,7 +2305,7 @@ function panels() {
       const outs = its.map((i) => { if (i.t !== "cyl" || i.sort === "rope") return .5; const q = cylInfo(i); return clamp((q.lo - q.shut) / i.stroke, 0, 1); });
       mark(); its.forEach((i, n) => { if (k === "model" && kindOf(i) === KINDS.gearbox) boxType(i, v); else i[k] = v; if (k === "mech") i.w = mechWide(v); if (i.t === "cyl" && (k === "stroke" || k === "sort")) { if (k === "sort") delete i.dead; fitCyl(i, outs[n]); } });
       if (k === "dp") its.forEach((i) => meshed(i).forEach((g) => (g.dp = v))); // gears that run together have the same pitch
-      if (one) keepSize(one, k, one.t === "bevel" && k === "model" ? one.model : v);
+      if (one) keepSize(one, k, v);
       if (one && one.t !== "pivot" && one.t !== "dim" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
       if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); }
       changed();
@@ -2326,10 +2321,10 @@ function panels() {
         P.append(el("p", { className: "hint", textContent: "Type a distance to move the part. Drag the line sideways to get it out of the way." }));
       } else P.append(el("p", { className: "hint", textContent: "Set the scale first, then you can type a distance." }));
     } else if (one) for (const [k, label, type, , lo, hi] of fieldsOf(one)) if (k !== "view") { // the view is in the right-click menu
-      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : k === "ratio" && one.model === "maxp" ? Object.fromEntries(Object.entries(CARTS).map(([n, q]) => [n, `${n}:1${q.length > 1 ? ` (${q.join(" x ")})` : ""}`])) : k === "model" && kindOf(one) === KINDS.gearbox ? BOX_TYPES : type, , lo, hi], k === "ratio" ? ratioOf(one) : k === "model" && one.t === "bevel" ? "b-" + one.model : one[k], (v) => set(k, k === "ratio" ? +v : v), panels));
+      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : k === "ratio" && one.model === "maxp" ? Object.fromEntries(Object.entries(CARTS).map(([n, q]) => [n, `${n}:1${q.length > 1 ? ` (${q.join(" x ")})` : ""}`])) : k === "model" && kindOf(one) === KINDS.gearbox ? BOX_TYPES : type, , lo, hi], k === "ratio" ? ratioOf(one) : one[k], (v) => set(k, k === "ratio" ? +v : v), panels));
     }
     const carts = one && one.t === "gearbox" && one.model === "maxp" && CARTS[ratioOf(one)].length;
-    if (one && kindOf(one) === KINDS.gearbox) P.append(el("p", { className: "hint", id: "boxSays", textContent: { spur: "Put it between a motor and what it turns. ", max90: "Turns the corner. REV does not list a ratio, so check yours. ", lj: "Turns the corner at 1:1. ", nr: "Turns the corner. AndyMark does not list a ratio, so check yours. ", other: "Turns the corner. ", maxp: `${carts} cartridge${carts > 1 ? "s" : ""}, ${f3(boxSize(one).l)} in long. Check REV's load chart for your motor. `, cyc: "Cyclone 32 from Swerve Drive Specialties. It only comes in 32:1. 3 in across and 1 in thick. " }[one.model] + (ratioOf(one) === 1 ? "" : ratioOf(one) > 1 ? `The motor turns ${f3(ratioOf(one))} times for each turn that comes out.` : `One turn of the motor gives ${f2(1 / ratioOf(one))} turns out.`) }));
+    if (one && kindOf(one) === KINDS.gearbox) P.append(el("p", { className: "hint", id: "boxSays", textContent: { spur: "Put it between a motor and what it turns. ", bevel: "Turns the corner. Check the ratio and size of yours. ", maxp: `${carts} cartridge${carts > 1 ? "s" : ""}, ${f3(boxSize(one).l)} in long. Check REV's load chart for your motor. `, cyc: "Cyclone 32 from Swerve Drive Specialties. It only comes in 32:1. 3 in across and 1 in thick. " }[one.model] + (ratioOf(one) === 1 ? "" : ratioOf(one) > 1 ? `The motor turns ${f3(ratioOf(one))} times for each turn that comes out.` : `One turn of the motor gives ${f2(1 / ratioOf(one))} turns out.`) }));
     if (one && S.tri && TH[one.t] && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
     if (one && one.t === "pivot") {
       const unit = one.slide ? "in" : "degrees", L = one.stops || [], big = one.slide ? 500 : 360;
