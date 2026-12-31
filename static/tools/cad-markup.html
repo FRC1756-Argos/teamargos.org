@@ -621,6 +621,37 @@ const RIGS = {
   },
 };
 
+// What a library motor moves through something the drawing cannot show, such as a rack, a rope or a chain seen from its
+// edge: a pivot or slide, or a part with its turns for each turn of the motor. arm says that it swings the arm it reaches.
+const DRIVES = {
+  Cube_Claw_Intake_1756_2018: { "Left motor": [["Left front wheel", 1], ["Left rear wheel", 1]], "Right motor": [["Right front wheel", -1], ["Right rear wheel", -1]] },
+  Easy_Squeeze_Argos_2023: { "Roller motor": [["Upper roller", 1], ["Upper roller gear", 1], ["Lower roller", -1], ["Lower roller gear", -1]] },
+  El_Toro_Intake_148_2014: { "Roller motor": [["Roller", 1]] },
+  High_Pivot_Slap_Down_Argos_2026: { "Swing motor": { arm: true } },
+  Rack_Intake_1690_2026: { "Rack motor": [["Slide", 1]] },
+  Under_Bumper_Intake_1690_2024: { "Lower motor": [["Side wheel, tilted", .67]] },
+  Dyerotor_1987_2026: { "Rotor motor": { arm: "round", moves: [["Rotor", 1]] }, "Wheel motor": [["Pull-in wheel", 1], ["Lift wheel", 1]] },
+  Hot_Dog_Indexer_1690_2026: { "Roller motor": [["Upper roller 1", 1], ["Upper roller 2", 1]] },
+  Spindexer_4481_2026: { "Motor 1": { arm: "round" }, "Motor 2": { arm: "round" } },
+  Cascade_Elevator_Argos: { "Left motor": [["Lift", 1], ["Lift shaft", 1], ["Left gear", 1], ["Right gear", 1]], "Right motor": [["Lift", 1], ["Lift shaft", 1], ["Left gear", 1], ["Right gear", 1]] },
+  Continuous_Elevator_Argos_2026: { "Left motor": [["Lift", 1], ["Drum shaft", 1], ["Left drum", 1], ["Right drum", 1]], "Right motor": [["Lift", 1], ["Drum shaft", 1], ["Left drum", 1], ["Right drum", 1]] },
+  Pivot_Elevator_1678_2023: { "Extend motor": [["Extend", 1]] },
+  Telescoping_Arm_1756_2019: { "Slide motor": [["Slide", 1]] },
+  Telescoping_Arm_1756_2023: { "Extend motor": [["Extend", 1]] },
+  Top_Pivot_Elevator_118_2025: { "Lift motor": [["Lift", 1]], "Arm motor": [["Arm", 1]] },
+  Chandelier_Shooter_604_2026: { "Hood motor": [["Hood", 1]] },
+  Note_Shooter_1706_2024: { "Tilt motor": [["Tilt", 1]] },
+  Shooter_Ball_Tunnel_1678_2026: { "Hood motor": [["Hood", 1]] },
+  Shooter_Turret_Hood_1690_2026: { "Flywheel motor": [["Flywheel gear", -.67]], "Hood motor": [["Hood", 1]] },
+  Cage_Climber_1678_2025: { "Winch motor": [["Arm", 1]], "Wheel motor": [["Flex wheel", 1]] },
+  Cage_Climber_1756_2025: { "Winch motor": [["Arm", 1]] },
+  Chain_Climber_118_2024: { "Winch motor": [["Hook arms", 1]] },
+  Climber_Hook_Bar_1756_2020: { Motor: [["Hook bar", 1], ["Drive shaft", 1], ["Left sprocket", 1], ["Right sprocket", 1]] },
+  Flipper_Climber_1756_2026: { "Rotator motor": [["Robot", 1]] },
+  Selfie_Stick_Climber_1756_2019: { "Front stick motor": [["Front sticks", 1]], "Rear stick motor": [["Rear sticks", 1]] },
+  Two_Arm_Bar_Climber_1678_2022: { "Arm 1 motor": [["Arm 1 extend", 1], ["Arm 1 drum", 1]], "Arm 2 motor": [["Arm 2 extend", 1], ["Arm 2 drum", 1]] },
+};
+
 // Sizes only show for a bevel gearbox that is not one of the listed ones.
 const SLIDE_FIELD = [["ang", "Slide distance (in)", "deg", 0, -360, 360]];
 const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : TYPES[it.t].fields.filter(([k]) => (it.t === "bevel" ? it.model === "other" || !/^b[lhw]$/.test(k) : it.t !== "cyl" || it.sort !== "rope" || k !== "body")));
@@ -739,7 +770,7 @@ let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
 let undoStack = [], redoStack = [], started = false, opening = true;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
-const run = { ids: new Set(), at: 0, last: 0, map: new Map() }; // motors that are turning on the screen, and how far they have turned in degrees
+const run = { ids: new Set(), at: 0, last: 0, map: new Map(), from: new Map(), arms: new Map() }; // motors that are turning on the screen, how far each part has turned in degrees, where each arm started, and how far each arm is from its place
 const guide = { on: false, dots: [] }; // the "Build a slap down intake" steps
 let solo = 0; // id of the part that was double-clicked, which then moves without the rest of its mechanism
 let allNames = false; // the Names button: every name on the screen, not just the part that is pointed at or clicked
@@ -816,6 +847,8 @@ function cleanDoc(d) {
     } else { [it.x, it.y] = pt([r.x, r.y]); it.rot = num(r.rot, -3600, 3600, 0); }
     if (r.lock === true) it.lock = true;
     if (r.t === "motor" && (r.spin === 1 || r.spin === -1)) it.spin = r.spin;
+    if (r.t === "motor" && Array.isArray(r.moves)) it.moves = r.moves.slice(0, 12).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0].slice(0, 40), num(q[1], -100, 100, 1)]);
+    if (r.t === "motor" && (typeof r.arm === "boolean" || r.arm === "round")) it.arm = r.arm;
     if (typeof r.name === "string" && r.name) it.name = r.name.slice(0, 40);
     if (r.t === "pivot" && Array.isArray(r.stops)) it.stops = r.stops.slice(0, 4).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0].slice(0, 20), num(q[1], -360, 360, 0)]);
     if (r.t === "pivot" && r.slide === true) it.slide = true;
@@ -1207,6 +1240,7 @@ function addRig(k, p, flip) { // puts a whole moving mechanism on the sheet, cen
     const q = at([x, y]), pos = ends ? { pts: ends.map((n) => at(spot[n])) } : pts ? { pts: pts.map(at), closed: true } : { x: q[0], y: q[1], rot: turned(rot), ...(t === "rect" ? { pw: w * i, ph: h * i } : t === "circle" ? { pr: rest.d * i / 2 } : {}) };
     if (t === "circle") delete rest.d; if (t === "wheelSide") rest.w = w; if (t === "bevel") delete rest.d;
     made[name] = put(make(t, { ...rest, ...pos, name }), dz);
+    const q2 = t === "motor" && DRIVES[k]?.[name]; if (q2) Object.assign(made[name], structuredClone(Array.isArray(q2) ? { moves: q2 } : q2));
   }
   const tie = (list) => { const [first, ...more] = list; for (const q of more) if (!q[4].ends) J("fix", made[first[0]], made[q[0]]); }, seat = (L) => { for (const q of L) if (q[4].ends) q[4].ends.forEach((n, e) => J("pin", made[q[0]], made[n], e)); };
   tie(R.base); seat(R.base);
@@ -1241,16 +1275,32 @@ function pinSpots() { // one entry per connected spot, with every point that mee
 }
 function meshSpots() { return S.joints.filter((j) => j.k === "mesh").map((j) => { const a = byId(j.a), b = byId(j.b), t = a.n / (a.n + b.n); return { a, b, it: a, at: [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t] }; }); }
 // ---------- Turning ----------
-// A motor turns what is on its center, what is geared to that, and what its belts and chains reach. Seen from the front only.
+// A motor turns what is on its center, what is geared to that, what its belts and chains reach, and what is connected
+// straight to it. Seen from the side it turns what is in line with its shaft. It swings an arm when it turns the arm's shaft.
+const edgeOn = (it) => (it.t === "motor" ? it.view === "side" : ["roller", "shaft", "gearSide", "pulleySide", "sprocketSide", "wheelSide"].includes(it.t));
+const inLine = (a, b) => { // two parts seen from the side on one shaft, touching or nearly so
+  const q = a.rot * D2R, x = Math.cos(q), y = Math.sin(q), d = [b.x - a.x, b.y - a.y], reach = halfBox(a)[0] + halfBox(b)[0] + (a.t === "motor" || b.t === "motor" ? 1 : .3) * S.ppi;
+  return Math.abs(Math.sin((a.rot - b.rot) * D2R)) < .03 && Math.abs(d[1] * x - d[0] * y) < .25 * S.ppi && Math.abs(d[0] * x + d[1] * y) < reach;
+};
 const rotor = (it) => (it.t === "motor" ? it.view === "face" : ["gear", "pulley", "sprocket", "wheel", "shaftEnd"].includes(it.t));
 function driven(m) { // Map of "id" or "id:end" (a belt's or chain's pulley) to turns for each turn of the motor, minus for the other way; jam lists parts that are driven two ways at once
-  const out = new Map(), jam = new Set(), mine = assembly([m.id]), tol = .06 * S.ppi, spots = [];
+  const out = new Map(), jam = new Set(), mine = assembly([m.id]), tol = .06 * S.ppi, spots = [], edge = S.items.filter((i) => edgeOn(i) && home(i) === home(m));
   for (const it of S.items) if (mine.has(it.id) && home(it) === home(m)) { if (rotor(it)) spots.push({ key: String(it.id), it, at: [it.x, it.y] }); else if (it.t === "belt" || it.t === "chain") it.pts.forEach((at, e) => spots.push({ key: it.id + ":" + e, it, at, e })); }
   const todo = [], put = (q, v) => { const had = out.get(q.key); if (had === undefined) { out.set(q.key, v); todo.push(q); } else if (Math.abs(had - v) > .005 * Math.abs(v)) jam.add(q.it.id); };
-  const first = spots.find((q) => q.it === m); if (first) put(first, 1);
+  const spotOf = (it) => spots.find((q) => q.it === it) || (edgeOn(it) ? { key: String(it.id), it } : null);
+  put(spotOf(m), 1);
+  for (const [n, v] of m.moves || []) { const it = S.items.find((i) => i.name === n && mine.has(i.id)), q = it && it.t !== "pivot" && spotOf(it); if (q) put(q, v); }
   const other = (at) => spots.some((o) => o.it.t === "motor" && o.it !== m && dist(o.at, at) < tol); // what sits on another motor's center belongs to that motor
-  while (todo.length) {
-    const q = todo.pop(), alone = q.it !== m && other(q.at), v = out.get(q.key);
+  const joined = () => { // what is connected by hand to something that turns, when nothing else turns it
+    for (const [k, v] of [...out]) if (!k.includes(":")) for (const j of jointsOf(+k)) if (j.k === "fix") {
+      const it = byId(far(j, +k).id), q = it.t !== "motor" && home(it) === home(m) && spotOf(it); if (q && !out.has(q.key) && !(q.at && other(q.at))) put(q, v);
+    }
+    return todo.length;
+  };
+  while (todo.length || joined()) {
+    const q = todo.pop(), v = out.get(q.key);
+    if (!q.at) { for (const o of edge) if (o !== q.it && o.t !== "motor" && inLine(q.it, o)) put(spotOf(o), v); continue; }
+    const alone = q.it !== m && other(q.at);
     for (const o of spots) if (o !== q) {
       if (dist(o.at, q.at) < tol) { if (!alone && !(o.it.t === "motor") && !(o.e !== undefined && other(o.it.pts[1 - o.e]))) put(o, v); }
       else if (q.it.t === "gear" && o.it.t === "gear" && q.it.dp === o.it.dp && Math.abs(dist(o.at, q.at) / S.ppi - (q.it.n + o.it.n) / 2 / q.it.dp) < .06) put(o, -v * q.it.n / o.it.n);
@@ -1259,42 +1309,84 @@ function driven(m) { // Map of "id" or "id:end" (a belt's or chain's pulley) to 
   }
   return { out, jam };
 }
-const turners = () => S.items.filter((i) => i.t === "motor" && i.spin && rotor(i));
+function reached(m, out = driven(m).out) { // the pivot or slide this motor moves: { pv, v: how the arm turns for each turn of the motor }, and more: it also turns something out on the arm
+  const mine = assembly([m.id]), told = (m.moves || []).map(([n]) => S.items.find((i) => i.t === "pivot" && i.name === n && mine.has(i.id))).find(Boolean); if (told) return { pv: told, on: swingMap(told), swings: true };
+  if (!rotor(m)) return null;
+  const items = [...out.keys()].map((k) => [k, byId(+k.split(":")[0])]), tol = .06 * S.ppi; let best = null;
+  for (const pv of S.items) if (pv.t === "pivot" && !pv.slide && home(pv) === home(m)) {
+    const at = [pv.x, pv.y], on = swingMap(pv), here = items.filter(([k, it]) => dist(k.includes(":") ? it.pts[k.split(":")[1]] : [it.x, it.y], at) < tol); if (!on.size || !here.length) continue;
+    const still = here.find(([k, it]) => !k.includes(":") && it !== m && !on.has(it.id)), rides = on.has(m.id) && !here.some(([, it]) => it === m), free = !rides && here.some(([, it]) => it.t === "wheel" && !on.has(it.id)); // a wheel that turns freely on the pivot, such as a flywheel inside its hood
+    const more = free || items.some(([k, it]) => !k.includes(":") && on.has(it.id) && it !== m && dist([it.x, it.y], at) > tol && dist([it.x, it.y], [m.x, m.y]) > tol), v = out.get((still || here[0])[0]);
+    if (!best || on.size < best.on.size) best = { pv, on, more, rides, v: rides ? -v : v, swings: m.arm === undefined ? !more : !!m.arm };
+  }
+  return best;
+}
+const turners = () => S.items.filter((i) => i.t === "motor" && i.spin);
 function motionLines() { // for the list under a copied picture
   return turners().flatMap((m) => {
-    const { out, jam } = driven(m), by = new Map();
+    const { out, jam } = driven(m), by = new Map(), R = reached(m, out), arm = R && R.swings && !jam.size ? [`${m.tag} ${R.pv.slide ? "slides" : "swings"} everything on ${R.pv.tag}`] : [];
+    if (edgeOn(m)) { const t = [...out.keys()].filter((k) => !k.includes(":") && +k !== m.id).map((k) => byId(+k).tag); return [...(t.length ? [`${m.tag} turns ${t.join(", ")}`] : []), ...arm]; }
     for (const [k, v] of out) if (!k.includes(":") && +k !== m.id) { const n = f2(Math.abs(v)), key = `the ${v > 0 ? "same way as" : "opposite way from"} ${m.tag}, at ${+n === 1 ? "the same speed" : n + " times its speed"}`; by.set(key, [...(by.get(key) || []), byId(+k).tag]); }
-    return [`${m.tag} turns ${m.spin > 0 ? "clockwise" : "counterclockwise"} in this view`, ...[...by].map(([k, t]) => `${t.join(", ")} turn${t.length > 1 ? "" : "s"} ${k}`), ...(jam.size ? [`${[...jam].map((i) => byId(i).tag).join(", ")}: driven at two different speeds at once, so this cannot turn`] : [])];
+    return [`${m.tag} turns ${m.spin > 0 ? "clockwise" : "counterclockwise"} in this view`, ...[...by].map(([k, t]) => `${t.join(", ")} turn${t.length > 1 ? "" : "s"} ${k}`), ...(jam.size ? [`${[...jam].map((i) => byId(i).tag).join(", ")}: driven at two different speeds at once, so this cannot turn`] : []), ...arm];
   });
 }
 function turnStep() { // moves the running motors on by the time since the last frame
-  for (const id of run.ids) { const m = byId(id); if (!m || !m.spin || !rotor(m)) run.ids.delete(id); }
-  $("stopBtn").hidden = !run.ids.size; run.map = new Map(); if (!run.ids.size) return;
+  for (const id of run.ids) { const m = byId(id); if (!m || !m.spin) run.ids.delete(id); }
+  for (const id of run.from.keys()) if (!run.ids.has(id)) run.from.delete(id);
+  $("stopBtn").hidden = !run.ids.size; run.map = new Map(); run.arms = new Map(); if (!run.ids.size) return;
   const now = performance.now(); run.at += Math.min(100, now - run.last) * .1; run.last = now; // 100 degrees a second, slow enough to follow
-  for (const id of run.ids) { const m = byId(id), { out, jam } = driven(m); if (!jam.size) for (const [k, v] of out) if (!run.map.has(k)) run.map.set(k, v * m.spin * run.at); }
+  for (const id of run.ids) {
+    const m = byId(id), { out, jam } = driven(m); if (jam.size) continue;
+    const R = reached(m, out); let turned = m.spin * run.at, skip = () => false;
+    if (R && R.swings) { // the arm goes back and forth between its stops, and the motor turns as far as that takes
+      const { pv, on, v } = R; if (!run.from.has(id)) run.from.set(id, run.at); if (run.arms.has(pv.id)) continue; // two motors on one arm
+      const way = m.spin * (pv.slide ? 1 : v === undefined ? -1 : -Math.sign(v)), t = (run.at - run.from.get(id)) / 100, stops = pv.stops && pv.stops.length ? pv.stops.map((q) => q[1]) : [pv.ang, pv.ang + 90 * way];
+      const lo = Math.min(...stops, pv.ang), hi = Math.max(...stops, pv.ang), half = (hi - lo) / 2 || 1e-6, a = Math.acos(clamp((lo + half - pv.ang) / half, -1, 1)), d = m.arm === "round" ? 45 * t * way : lo + half - half * Math.cos(way * a + Math.PI * t / Math.max(1.4, 2 * half / (pv.slide ? 16 : 50))) - pv.ang;
+      run.arms.set(pv.id, d); turned = pv.slide ? 30 * d : v === undefined ? -3 * d : -d / v;
+      if (v !== undefined) skip = (it) => (R.rides ? !on.has(it.id) : on.has(it.id) && it !== m); // turned with the arm already
+    }
+    for (const [k, v] of out) if (!run.map.has(k) && !skip(byId(+k.split(":")[0]))) run.map.set(k, v * turned);
+  }
+}
+function posed(work) { // with the arms where their motors have moved them; the drawing itself stays as it is
+  if (!run.arms.size) return work();
+  const { items, joints } = S; S.items = structuredClone(items); S.joints = structuredClone(joints);
+  try { for (const [id, d] of run.arms) if (byId(id)) swing(byId(id), d); followDims(); return work(); } finally { S.items = items; S.joints = joints; }
 }
 function turnedNow(it) { // the part as it is drawn while its motor runs
   if (it.g || exporting) return it;
   if (it.t === "belt" || it.t === "chain") return run.map.has(it.id + ":0") ? { ...it, go: [run.map.get(it.id + ":0"), run.map.get(it.id + ":1")] } : it;
-  return run.map.has(String(it.id)) ? { ...it, rot: (it.rot || 0) + run.map.get(String(it.id)) } : it;
+  return rotor(it) && run.map.has(String(it.id)) ? { ...it, rot: (it.rot || 0) + run.map.get(String(it.id)) } : it;
 }
 function drawTurns(c) { // a curved arrow around everything a motor turns, once its direction has been set
   const u = U(), done = [];
-  for (const m of turners()) if (exporting || !run.ids.has(m.id)) for (const [k, v] of driven(m).out) {
+  for (const m of turners()) if (rotor(m) && (exporting || !run.ids.has(m.id))) for (const [k, v] of driven(m).out) {
     const [id, e] = k.split(":"), it = byId(+id), at = e === undefined ? [it.x, it.y] : it.pts[e], near = [...driven(m).out.keys()].map((q) => { const [i, z] = q.split(":"), o = byId(+i); return z === undefined ? [[o.x, o.y], radius(o)] : [o.pts[z], linkRadii(o)[z]]; }).filter((q) => dist(q[0], at) < .06 * S.ppi);
     if (done.some((q) => dist(q, at) < .06 * S.ppi)) continue; done.push(at);
     const R = Math.max(...near.map((q) => q[1])) + 8 * u, d = v * m.spin > 0 ? 1 : -1, a0 = -Math.PI / 2 - d * .9, a1 = -Math.PI / 2 + d * .9, end = (a) => [at[0] + R * Math.cos(a), at[1] + R * Math.sin(a)];
     c.save(); c.lineCap = "round"; c.beginPath(); c.arc(at[0], at[1], R, a0, a1, d < 0); halo(c, "#c2410c", 3 * u); c.fillStyle = "#c2410c"; arrowHead(c, end(a1 - d * .15), end(a1 + d * Math.min(.3, 9 * u / R)), 13 * u); c.restore();
   }
 }
+function drawRolling(c, it, a) { // seen from the side, lines along the part come over the top and go down behind it
+  const [w, h] = halfBox(it), u = U(); c.save(); c.translate(it.x, it.y); c.rotate((it.rot || 0) * D2R); c.setLineDash([]); c.lineCap = "butt";
+  for (let i = 0; i < 6; i++) { const t = (a + i * 60) * D2R; if (Math.cos(t) > .05) { c.beginPath(); c.moveTo(-w, h * Math.sin(t)); c.lineTo(w, h * Math.sin(t)); c.strokeStyle = "#c2410c"; c.lineWidth = (i ? 1.5 : 3.5) * u * Math.cos(t) + .5 * u; c.stroke(); } }
+  c.restore();
+}
 function drawMarks(c) { // while a motor runs, a spoke on top of every round part shows that it turns
   const u = U(), big = new Map();
-  for (const [k, a] of run.map) { const [id, e] = k.split(":"), it = byId(+id); if (!it) continue; const at = e === undefined ? [it.x, it.y] : it.pts[e], R = e === undefined ? radius(it) : linkRadii(it)[e], w = at.map((v) => Math.round(v / S.ppi / .05)).join(); if (!big.has(w) || big.get(w).R < R) big.set(w, { at, R, a: (a + (it.rot || 0)) * D2R }); }
+  for (const [k, a] of run.map) { const [id, e] = k.split(":"), it = byId(+id); if (!it) continue; if (edgeOn(it)) { drawRolling(c, it, a); continue; } const at = e === undefined ? [it.x, it.y] : it.pts[e], R = e === undefined ? radius(it) : linkRadii(it)[e], w = at.map((v) => Math.round(v / S.ppi / .05)).join(); if (!big.has(w) || big.get(w).R < R) big.set(w, { at, R, a: (a + (it.rot || 0)) * D2R }); }
   c.save(); c.lineCap = "round"; c.setLineDash([]);
   for (const { at, R, a } of big.values()) { const q = [at[0] + R * .8 * Math.cos(a), at[1] + R * .8 * Math.sin(a)]; c.beginPath(); c.moveTo(...at); c.lineTo(...q); halo(c, "#c2410c", 3 * u); circ(c, ...q, 5 * u); c.fillStyle = "#c2410c"; c.fill(); c.lineWidth = u; c.strokeStyle = "#fff"; c.stroke(); }
   c.restore();
 }
-function runMotor(m) { if (run.ids.has(m.id)) run.ids.delete(m.id); else { const { out, jam } = driven(m); m.spin ||= 1; if (jam.size) toast(`${[...jam].map((i) => byId(i).tag).join(", ")} is being turned at two different speeds at once, so nothing can move. Check the gear and pulley teeth.`); else { run.ids.add(m.id); run.last = performance.now(); if (out.size === 1) toast("Only the motor turns. Put a gear or the end of a belt on its center to turn something."); } } changed(); }
+function roomToMove(m) { // zooms out when the arm would go off the screen on its way
+  const R = reached(m); if (!R || !R.swings) return;
+  const stops = R.pv.stops && R.pv.stops.length ? R.pv.stops.map((q) => q[1] - R.pv.ang) : [0], was = run.arms, all = [...assembly([m.id])], bs = stops.map((d) => { run.arms = new Map([[R.pv.id, d]]); return posed(() => spread(all.map(byId))); }); run.arms = was;
+  const b = [0, 1].map((k) => Math.min(...bs.map((q) => q[k]))).concat([2, 3].map((k) => Math.max(...bs.map((q) => q[k])))), w = cv.clientWidth, h = cv.clientHeight;
+  if (b[0] * view.z + view.x >= 0 && b[1] * view.z + view.y >= 0 && b[2] * view.z + view.x <= w && b[3] * view.z + view.y <= h) return;
+  const z = Math.min(view.z, (w - 60) / (b[2] - b[0]), (h - 120) / (b[3] - b[1])); view = { z, x: (w - (b[0] + b[2]) * z) / 2, y: (h - 40 - (b[1] + b[3]) * z) / 2 };
+}
+function runMotor(m) { if (run.ids.has(m.id)) run.ids.delete(m.id); else { const { out, jam } = driven(m); m.spin ||= 1; if (jam.size) toast(`${[...jam].map((i) => byId(i).tag).join(", ")} is being turned at two different speeds at once, so nothing can move. Check the gear and pulley teeth.`); else { run.ids.add(m.id); run.last = performance.now(); roomToMove(m); if (out.size === 1 && !reached(m, out)?.swings) toast(edgeOn(m) ? "Only the motor turns. Put a roller, wheel or shaft in line with its shaft, or select both and click Connect together." : "Only the motor turns. Put a wheel, gear or the end of a belt on its center, or select both and click Connect together."); } } changed(); }
 function connectionLines() {
     const seen = new Set(), fixed = [];
   for (const j of S.joints) if (j.k === "fix" && !seen.has(j.a)) {
@@ -1556,7 +1648,9 @@ const cv = $("cv"), cx = cv.getContext("2d");
 let queued = false;
 function redraw() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
 function paint() {
-  queued = false; followDims(); turnStep(); if (run.ids.size) redraw();
+  queued = false; followDims(); turnStep(); if (run.ids.size) redraw(); posed(paintAll);
+}
+function paintAll() {
   const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
@@ -1865,11 +1959,10 @@ function panels() {
       P.append(join, ...(tied ? [el("button", { className: "wide", textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || !(sel.has(j.a) && sel.has(j.b))); changed(); } })] : []));
     }
     if (one && one.t === "motor") {
-      if (one.view === "face") {
-        const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : "Shows everything this motor turns", () => runMotor(one)), row = el("div", { className: "pics", id: "motion" }, b, picBtn("flip", "Reverse", "Turn the other way", () => { one.spin = -(one.spin || 1); if (!run.ids.has(one.id)) runMotor(one); else changed(); }));
-        b.setAttribute("aria-pressed", on); if (one.spin && !on) row.append(picBtn("blank", "No arrows", "Take the turning arrows off the drawing and the copied picture", () => { delete one.spin; changed(); }));
-        row.style.setProperty("--n", row.childElementCount); P.append(row);
-      } else P.append(el("p", { className: "hint", textContent: "Right-click it and pick Front view to see what it turns." }));
+      const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : "Shows everything this motor moves", () => runMotor(one)), row = el("div", { className: "pics", id: "motion" }, b, picBtn("flip", "Reverse", "Turn the other way", () => { one.spin = -(one.spin || 1); run.from.delete(one.id); if (!run.ids.has(one.id)) runMotor(one); else changed(); }));
+      const R = reached(one); if (R && R.more) row.append(picBtn(R.swings ? "parts" : "pivot", R.swings ? "Turn roller" : "Swing arm", R.swings ? "Turn the parts out on the arm instead" : "Swing the whole arm instead", () => { mark(); one.arm = !R.swings; run.from.delete(one.id); changed(); }));
+      b.setAttribute("aria-pressed", on); if (one.spin && !on && rotor(one)) row.append(picBtn("blank", "No arrows", "Take the turning arrows off the drawing and the copied picture", () => { delete one.spin; changed(); }));
+      row.style.setProperty("--n", row.childElementCount); P.append(row);
     }
     const locked = can.length && can.every((i) => i.lock), acts = [];
     if (can.length) { const b = picBtn(locked ? "unlock" : "lock", locked ? "Unlock" : "Lock", locked ? "Let it move again" : "Lock in place", () => setLock(can, !locked)); b.setAttribute("aria-pressed", !!locked); acts.push(b); }
@@ -1984,6 +2077,10 @@ cv.addEventListener("pointerdown", (e) => {
   if (e.button === 1 || (e.button === 0 && space)) { e.preventDefault(); drag = { mode: "pan", sx: e.clientX - view.x, sy: e.clientY - view.y }; cv.setPointerCapture(e.pointerId); return; }
   if (e.button !== 0 || !started) return;
   cv.setPointerCapture(e.pointerId);
+  if (run.arms.size && tool === "select") { // an arm that is moving stops when it is grabbed
+    const hit = posed(() => pick(p)), on = [...run.arms.keys()].some((id) => hit && (hit.id === id || swingSet(byId(id)).has(hit.id)));
+    if (on) { run.ids.clear(); solo = 0; sel = new Set([hit.id]); changed(); return; }
+  }
   const act = "add", v = S.tri ? paneAt(p) : null; if (v && activeV !== v && tool === "select") { activeV = v; triPanel(); } // scaling one view should not steal the next paste
   if (tool === "lineup") return lineUp(p, v);
   if (tool === "movepic") { if (S.tri.pics[v]) drag = { mode: "pics", v, start: p, before: snap(), from: S.tri }; else toast(`The ${v} view has no picture yet.`); return; }
@@ -2029,7 +2126,7 @@ cv.addEventListener("pointermove", (e) => {
   const inV = S.tri && ((drag && !drag.box && drag.v) || (draft && home(draft))), p = inV ? keepIn(toDoc(e), inV) : toDoc(e);
   if (tool === "poly" && draft) { draft.live = snapAngle(draft.pts.at(-1), p, e); return redraw(); }
   if (tool === "dim" && !drag) { const h = anchorAt(p); if (h || hover) { hover = h; redraw(); } return; }
-  if (!drag) { if (tool === "select" && started && e.pointerType !== "touch") { const o = pick(p)?.id || 0; if (o !== over) { over = o; redraw(); } } return; }
+  if (!drag) { if (tool === "select" && started && e.pointerType !== "touch") { const o = posed(() => pick(p))?.id || 0; if (o !== over) { over = o; redraw(); } } return; }
   drag.at = p;
   if (drag.mode === "pan") { view.x = e.clientX - drag.sx; view.y = e.clientY - drag.sy; }
   else if (drag.mode === "box") drag.box = p;
