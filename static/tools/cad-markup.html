@@ -353,6 +353,7 @@ const MECHS = {
   Shooter_Top_Bottom_1756_2024: ["Shooter", "Top bottom shooter", "Argos 1756, 2024", 49, 71, 194, 612, 461],
   Shooter_Turret_Hood_1690_2026: ["Shooter", "Turret shooter with kicker hood", "Team 1690, 2026", 42, 30, 152, 663, 522],
   Catapult_971_2022: ["Shooter", "Catapult", "Team 971, 2022", 57, 96, 168, 528, 529],
+  Puncher_118_2014: ["Shooter", "Puncher", "Team 118, 2014", 70, 198, 174, 431, 495],
   Cage_Climber_1678_2025: ["Climber", "Cage climber", "Team 1678, 2025", 87, 22, 119, 652, 484],
   Cage_Climber_1756_2025: ["Climber", "Cage climber, one swinging arm", "Argos 1756, 2025", 89, 21, 161, 680, 399],
   Chain_Climber_118_2024: ["Climber", "Chain climber with wall skis", "Team 118, 2024", 80, 123, 22, 475, 679],
@@ -754,6 +755,16 @@ const RIGS = {
     arms: [{ n: "Arm", at: [11.5, 29.37], aim: 230, note: "The CAD also swings to 75 degrees, but the ball leaves long before that", stops: [["Loaded", 0], ["Released", -45]], parts: [TU("Arm tube", [12.53, 30.89], [4.03, 20.93], { size: "t11" }), BA("Bucket neck", [4.4, 21.3], [4, 18.2], 1), RP("Ball bucket", -.3, 12.7, [1.4, .1, 2.7, .7, 3.7, 1.8, 4.1, 3.2, 4, 4.7, 3.7, 5.6, 3.6, 6.9, 4.9, 5.8, 5, 5, 5.3, 3.6, 5.1, 2.3, 4.6, 1, 3.7, 0, 2.5, -.7, 1.2, -1.1]), SH("Arm shaft", 11.5, 29.37), PC("Cargo", -1.05, 17.3, 9.5)] }],
     loose: [],
   },
+  Puncher_118_2014: {
+    base: [FC(33.5), RP("Side plate", -.75, 14.91, [.03, .58, 2.95, 3.2, 1.66, 4.67, 3.14, 5.75, 3.84, 7.16, 7.1, 9.49, 9.52, 10.08, 9.2, 9.23, 13.65, 5.76, 16.82, 2.03, 15.62, .07, 11.68, .73, 8.31, -.61, 4.04, -1.89]), TU("Front leg", [-15.88, 2.05], [5.45, 15.1]), TU("Back leg", [15.95, 2.05], [4.31, 18.43]), RP("Leg plate", 2.15, 18.85, [1.6, 1.6, 3.2, .6, 6.6, -5.1, 8.3, -6.4, 6, -7.9, -1.2, -7.9, -2.4, -6.2]), SH("Main shaft", 3.75, 19.25, "tt", { note: "On the robot the whole launcher tilts on this shaft. Here it stands still" }),
+      BA("Front tusk", [-15.47, 23.55], [-5.02, 17.52], 1), BA("Middle tusk", [-5.02, 17.52], [4.55, 22.81], 1), BA("Back tusk", [4.55, 22.81], [9.25, 20.1], 1), BA("Slide rail", [6.99, 21.06], [16.04, 15.84], 1), ["Ball screw", "shaft", 11.88, 18.24, { len: 10.7, rot: 330, note: "A ball screw on the robot. It moves the carriage" }], BX("Spring plate", 7.6, 21.77, .25, 4.4, { rot: 330 }), BX("Rear plate", 15.52, 16.09, .25, 2, { rot: 330 }), BX("Rear spring guide", 6.18, 23.18, 3.62, 2.5, { rot: 330 }),
+      MS("Winding motor", 7.76, 17, 330, "cim", "Two mini CIMs side by side on the robot. The ratio of the gearbox is not known"), BX("Gearbox", 10.02, 15.7, 1.2, 2, { rot: 330 }), BX("Drill gearbox", 12.13, 14.48, 3.7, 2.4, { rot: 330, note: "From a DeWalt drill" }), ["Motor sprocket", "sprocketSide", 14.52, 13.1, { n: 22, rot: 330 }], ["Screw sprocket", "sprocketSide", 16.09, 15.81, { n: 22, rot: 330 }], ["Screw chain, seen from its edge", "chainSide", 15.3, 14.46, { len: 5.05, rot: 60 }]],
+    arms: [{ n: "Carriage", at: [9.78, 19.29], slide: 330, note: "The screw moves it. The hook on it pulls the plunger back", stops: [["Forward", 0], ["Back", 4.6]], parts: [BX("Carriage block", 9.78, 19.29, 1.6, 1.6, { rot: 330 }), BX("Slide bearing", 10.05, 19.29, 2.43, 1.43, { rot: 330 }), BA("Hook ear", [10.35, 19.48], [12.69, 20.73], .7), BX("Cylinder post", 10.4, 20.55, .8, 1.3, { rot: 330 })] },
+      { n: "Plunger", at: [4.98, 23.86], slide: 330, note: "The 4.6 in of travel is worked out from the CAD: that is where the spring guides nearly touch", stops: [["Punched out", 0], ["Pulled back", 4.6]], parts: [BX("Punch plate", -1.9, 27.83, .75, 15, { rot: 330 }), BX("Plate hub", -1.39, 27.55, .41, 5, { rot: 330 }), BX("Front spring guide", -.35, 26.94, 2, 2.5, { rot: 330 }), BX("Plunger shaft", 4.98, 23.86, 10.33, 1, { rot: 330 }), BX("Plunger neck", 9.79, 21.09, .77, .5, { rot: 330 }), BX("Plunger knob", 10.35, 20.77, .5, 1.37, { rot: 330 }), PC("Ball", -12.58, 34.07, 24)] },
+      { n: "Hook", at: [12.69, 20.73], on: [0, "Hook ear"], note: "An air cylinder opens it. The 30 degrees are a guess", stops: [["Holding", 0], ["Let go", -30]], parts: [RP("Latch hook", 12.93, 20.36, [.28, .48, .03, .85, -2.35, 2.22, -3.35, .49, -3.03, .31, -2.41, 1.39])] }],
+    last: [CY("Main spring", "gas", ["Spring plate", 7.6, 21.77], ["Plate hub", -1.39, 27.55], "A strong coil spring on the robot. It pushes the plunger out")],
+    loose: [],
+  },
   Barbed_Climber_Everybot_2025: {
     base: [FC(32.3), BX("Climber post", 15.5, 7.7, 1, 9), BX("Reaction bar", 14.5, 5.7, 1, 1), BX("Cage pin", 16.35, 5.7, .7, .38), BX("Cage guide wall", 16.54, 11.77, .75, 23.4), BX("Winch tube", 3, 3.82, 2, 1), BX("Winch bearing block", 3, 5.59, 2.74, 2.54), MO("Winch motor", 3, 5.75, "neo", "On a VersaPlanetary. " + G.r), WH("Winch drum", 3, 5.75, 2.3, { note: "The strap winds on a 0.75 in hub between two 2.3 in flanges" })],
     arms: [{ n: "Arm", at: [13.91, 6.27], aim: 90, stops: [["Up", 0], ["Pulled in", 47]], parts: [TU("Arm tube", [13.35, 6.35], [13.35, 18.35], { size: "t11" }), BX("Barb", 14.98, 18.6, 7.8, .5), BX("Barb fingers", 16.8, 18.6, 3.9, 1.6)] }],
@@ -829,6 +840,7 @@ const DRIVES = {
   Elevator_Virtual_Four_Bar_Argos_2026: { "Lift motor": [["Lift", 1]], "Arm motor": { arm: true } },
   Placer_Elevator_1706_2024: { "Lift motor": [["Lift", 1]], "Roller motor": [["Drive roller", -.33], ["Lower roller", .33], ["Upper roller", .33]] },
   Catapult_971_2022: { "Upper motor": { arm: true }, "Lower motor": { arm: true } },
+  Puncher_118_2014: { "Winding motor": [["Carriage", 1], ["Motor sprocket", 1], ["Screw sprocket", 1]] },
   Barbed_Climber_Everybot_2025: { "Winch motor": [["Arm", 1]] },
   Rope_Climber_1114_2017: { "Climber motor": [["Climb", 1]] },
   Telescope_Climber_3005_2024: { "Winch motor": [["Extend", 1]] },
@@ -837,24 +849,63 @@ const DRIVES = {
   Two_Arm_Bar_Climber_1678_2022: { "Arm 1 motor": [["Arm 1 extend", 1], ["Arm 1 drum", 1]], "Arm 2 motor": [["Arm 2 extend", 1], ["Arm 2 drum", 1]] },
 };
 
-const BOX_TYPES = { ...names(BOXES), bevel: "Bevel" }; // one list for the straight and the right-angle ones
+const BOX_TYPES = { ...names(BOXES), bevel: "Bevel", rack: "Rack and pinion" }; // one list for the straight and the right-angle ones
 function boxType(it, v) { // changes what kind of gearbox it is, and keeps what still fits connected
+  if (v === "rack") return isPinion(it) ? undefined : makeRack(it);
+  const T3 = isPinion(it) && rackOf(it.id); if (T3) { const gone = [T3.rack.id, T3.pv.id]; S.items = S.items.filter((i) => !gone.includes(i.id)); S.joints = S.joints.filter((j) => !gone.includes(j.a) && !gone.includes(j.b)); it.rot = 0; }
   const bevel = v === "bevel", t = bevel ? "bevel" : "gearbox", model = v; if (it.t === t) { it.model = model; return; }
   const old = { ...it }; for (const [k] of TYPES[it.t].fields) delete it[k];
   it.t = t; for (const [k, , , d] of TYPES[t].fields) it[k] = d;
   it.model = model; it.view = old.view === "side" ? "side" : "face"; if (!bevel) it.ratio = old.ratio > 1 ? old.ratio : 5;
   S.joints = S.joints.filter((j) => j.k !== "pin" || !((j.a === it.id && j.ap) || (j.b === it.id && j.bp))); // only the first port means the same on both
 }
+// A rack and pinion is three items: the pinion (a gear whose model is "rack"), the rack, and the slide that the rack moves
+// along. A "rack" connection joins the pinion to the rack. The three are always moved, copied and deleted together.
+const isPinion = (it) => it.t === "gear" && it.model === "rack";
+function rackOf(id) { // { pin, rack, pv } when this item is part of a rack and pinion
+  const it = byId(id); if (!it || !(isPinion(it) || it.t === "rack" || it.t === "pivot")) return null;
+  for (const j of S.joints) if (j.k === "rack") {
+    const pv = S.joints.find((q) => q.k === "swing" && q.b === j.b && S.joints.some((f) => f.k === "fix" && ((f.a === j.a && f.b === q.a) || (f.b === j.a && f.a === q.a))));
+    if (pv && [j.a, j.b, pv.a].includes(id)) return { pin: byId(j.a), rack: byId(j.b), pv: byId(pv.a) };
+  }
+  return null;
+}
+const withRack = (ids) => { const out = new Set(ids); for (const i of ids) { const T = rackOf(i); if (T) for (const q of [T.pin, T.rack, T.pv]) out.add(q.id); } return out; };
+const inRack = (j) => { const T = j.k === "rack" ? 1 : ["fix", "swing"].includes(j.k) && rackOf(j.a), on = (i) => [T.pin.id, T.rack.id, T.pv.id].includes(i); return !!T && (T === 1 || (on(j.a) && on(j.b))); }; // a connection inside a rack and pinion
+const rackGap = (pin, rack) => (pin.n / 2 / pin.dp - 1 / pin.dp + rack.h / 2) * S.ppi; // from the pinion's center to the middle of the rack
+const rackSpot = ({ pin, rack }) => { const a = rack.rot * D2R, x = pin.x - rack.x, y = pin.y - rack.y; return [x * Math.cos(a) + y * Math.sin(a), x * Math.sin(a) - y * Math.cos(a)]; }; // where the pinion is: along the rack from its middle, and off it
+const rackTurn = (pin) => -360 * pin.dp / Math.PI / pin.n; // degrees the pinion turns for each inch
+function rackEnds(T) { const [x] = rackSpot(T), L = Math.max(.05, T.rack.len / 2 - Math.min(.4, T.rack.len / 6)); return [x / S.ppi - L, x / S.ppi + L].map((d) => T.pv.ang + d); } // how far it can slide before it runs off the pinion
+function rackFit() { // keeps the rack against its pinion, with the teeth in each other's gaps
+  for (const j of S.joints) if (j.k === "rack") {
+    const T = rackOf(j.a); if (!T) continue; const { pin, rack, pv } = T, [, off] = rackSpot(T); rack.dp = pin.dp;
+    const d = rackGap(pin, rack) - off, a = rack.rot * D2R; if (Math.abs(d) > .001 * S.ppi) for (const i of new Set([...swingSet(pv), pv.id])) if (home(byId(i)) === home(pin)) shift(byId(i), -d * Math.sin(a), d * Math.cos(a));
+    pin.rot = (rack.rot + 90 - (.5 - rackSpot(T)[0] / S.ppi * pin.dp / Math.PI) * 360 / pin.n) % 360;
+  }
+}
+function turnRack({ pin, pv }, deg) { // the rack, and what is on it, around the pinion
+  const c = Math.cos(deg * D2R), q = Math.sin(deg * D2R), turn = ([x, y]) => [pin.x + (x - pin.x) * c - (y - pin.y) * q, pin.y + (x - pin.x) * q + (y - pin.y) * c];
+  for (const i of new Set([...swingSet(pv), pv.id])) { const it = byId(i); if (home(it) !== home(pin)) continue; if (it.pts) it.pts = it.pts.map(turn); else { [it.x, it.y] = turn([it.x, it.y]); if (it.t !== "note") it.rot = ((it.rot || 0) + deg) % 360; } }
+}
+function makeRack(it) { // a gearbox becomes the pinion, and gets a rack under it
+  const side = it.view === "side"; for (const [k] of TYPES[it.t].fields) delete it[k];
+  Object.assign(it, { t: "gear", model: "rack", n: 20, dp: "20", rot: 0 });
+  S.joints = S.joints.filter((j) => j.k !== "pin" || !((j.a === it.id && (side || j.ap)) || (j.b === it.id && (side || j.bp)))); // only what was on its center still fits
+  const same = { act: it.act, ...(S.tri ? { v: it.v, z: it.z } : {}) }, rack = make("rack", { x: it.x, y: it.y, rot: 0, ...same }), gap = rackGap(it, rack); rack.y += gap; S.items.push(rack);
+  const pv = make("pivot", { x: it.x, y: 0, rot: 0, slide: true, ...same }); pv.act = "add"; pv.y = rack.y + rack.h / 2 * S.ppi + radius(pv) * 1.3; S.items.push(pv);
+  S.joints.push({ k: "rack", a: it.id, ap: 0, b: rack.id, bp: 0 }, { k: "fix", a: it.id, ap: 0, b: pv.id, bp: 0 }, { k: "swing", a: pv.id, ap: 0, b: rack.id, bp: 0 }); rackFit();
+}
 // Sizes only show for a bevel gearbox that is not one of the listed ones.
 const SLIDE_FIELD = [["ang", "Slide distance (in)", "deg", 0, -500, 500]];
-const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : TYPES[it.t].fields.filter(([k]) => (it.t === "gearbox" ? it.model === "spur" || k === "model" || k === "view" || (k === "ratio" && it.model === "maxp") : it.t !== "cyl" || it.sort !== "rope" || k !== "stroke")));
+const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : isPinion(it) ? [["model", "Type", BOX_TYPES], ["n", "Pinion teeth", "int", 20, 8, 200], TYPES.gear.fields[1]] : it.t === "rack" ? TYPES.rack.fields.slice(0, 2) : TYPES[it.t].fields.filter(([k]) => (it.t === "gearbox" ? it.model === "spur" || k === "model" || k === "view" || (k === "ratio" && it.model === "maxp") : it.t !== "cyl" || it.sort !== "rope" || k !== "stroke")));
 // Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
 const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
 const TYPES = {
   motor:    { kind: "motor", fields: [["model", "Motor", names(MOTORS), "x60"], ["view", "View", names(VIEW), "face"]] },
   gearbox:  { kind: "gearbox", fields: [["model", "Type", names(BOXES), "spur"], ["ratio", "Ratio (to 1)", "ratio", 1, .05, 1000], ["view", "View", names(VIEW), "side"], ["w", "Length along the shaft (in)", "len", 3, .1, 60], ["h", "Height (in)", "len", 2, .1, 60], ["gw", "Width (in)", "len", 2, .1, 60]] },
   bevel:    { kind: "gearbox", fields: [["model", "Type", { bevel: "Bevel" }, "bevel"], ["ratio", "Ratio (to 1)", "ratio", 1, .05, 1000], ["view", "View", BEVEL_VIEW, "face"], ["bl", "Length along the input (in)", "len", 2.5, .1, 60], ["bh", "Height across both shafts (in)", "len", 2.5, .1, 60], ["bw", "Width along the output (in)", "len", 2, .1, 60]] },
-  gear:     { kind: "gear", fields: [teeth("n", "Teeth", 40), ["dp", "Pitch", { 20: "20 DP", 32: "32 DP" }, "20"]] },
+  gear:     { kind: "gear", fields: [teeth("n", "Teeth", 40), ["dp", "Pitch", { 10: "10 DP", 20: "20 DP", 32: "32 DP" }, "20"]] },
+  rack:     { kind: "gearbox", bar: 1, fields: [["len", "Rack length (in)", "len", 12, 1, 200], ["h", "Rack height, with teeth (in)", "len", .5, .3, 6], ["dp", "Pitch", { 10: "10 DP", 20: "20 DP", 32: "32 DP" }, "20"]] },
   belt:     { kind: "belt", link: 1, fields: [["pitch", "Belt", names(BELTS), "htd5"], teeth("na", "Pulley 1 teeth", 24), teeth("nb", "Pulley 2 teeth", 24)] },
   pulley:   { kind: "belt", fields: [["pitch", "Belt", names(BELTS), "htd5"], teeth("n", "Teeth", 24)] },
   chain:    { kind: "chain", link: 1, fields: [["pitch", "Chain", names(CHAINS), "c25"], teeth("na", "Sprocket 1 teeth", 16), teeth("nb", "Sprocket 2 teeth", 32)] },
@@ -867,7 +918,7 @@ const TYPES = {
   tube:     { kind: "tube", bar: 1, fields: [["size", "Tube", names(TUBES), "t21"], ["face", "Side you see", { wide: "Wide side", thin: "Thin side" }, "wide"], ["len", "Length (in)", "len", 12, .1, 200]] },
   tubeEnd:  { kind: "tube", fields: [["size", "Tube", names(TUBES), "t21"]] },
   // Side views: length runs along the shaft, so these line up with a shaft drawn from the side.
-  gearSide:     { kind: "gear", side: 1, fields: [teeth("n", "Teeth", 40), ["dp", "Pitch", { 20: "20 DP", 32: "32 DP" }, "20"]] },
+  gearSide:     { kind: "gear", side: 1, fields: [teeth("n", "Teeth", 40), ["dp", "Pitch", { 10: "10 DP", 20: "20 DP", 32: "32 DP" }, "20"]] },
   beltSide:     { kind: "belt", bar: 1, fields: [["pitch", "Belt", names(BELTS), "htd5"], ["wide", "Belt width", { 9: "9 mm", 15: "15 mm" }, "15"], ["len", "Length (in)", "len", 8, .1, 200]] },
   pulleySide:   { kind: "belt", side: 1, fields: [["pitch", "Belt", names(BELTS), "htd5"], ["wide", "Belt width", { 9: "9 mm", 15: "15 mm" }, "15"], teeth("n", "Teeth", 24)] },
   chainSide:    { kind: "chain", bar: 1, fields: [["pitch", "Chain", names(CHAINS), "c25"], ["len", "Length (in)", "len", 8, .1, 200]] },
@@ -887,7 +938,7 @@ const TYPES = {
 };
 // Parts menu: name, then its choices as [choice, front version, side version]; a version is [type, starting options]. Last, a tip.
 const MENU = {
-  motor: ["Motor and gearbox", ["Motor", ["motor", { view: "face" }], ["motor", { view: "side" }]], ["Gearbox", ["gearbox", { view: "face", ratio: 5 }], ["gearbox", { ratio: 5 }], "Traditional, MAXPlanetary, cycloidal or bevel. Pick which one, and its ratio, on the right after you drop it."]],
+  motor: ["Motor and gearbox", ["Motor", ["motor", { view: "face" }], ["motor", { view: "side" }]], ["Gearbox", ["gearbox", { view: "face", ratio: 5 }], ["gearbox", { ratio: 5 }], "Traditional, MAXPlanetary, cycloidal, bevel, or rack and pinion. Pick which one, and its sizes, on the right after you drop it."]],
   gear: ["Gears", ["Gears", ["gear", { n: 20, mate: 40 }], ["gearSide", { n: 20, mate: 40 }]]], // two in mesh; mate is the teeth of the second one
   belt: ["Belt with 2 pulleys", ["Belt", ["belt", {}], ["beltSide", {}]]],
   chain: ["Chain with 2 sprockets", ["Chain", ["chain", {}], ["chainSide", {}]]],
@@ -899,17 +950,17 @@ const MENU = {
 };
 // The side view of a belt or chain is just the strip, so its choice is named without the pulleys.
 const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", "Outline"], ["rect", "Box"], ["circle", "Circle"],
-  ["arrow", "Move arrow"], ["dim", "Dimension"], ["pivot", "Pivot"], ["note", "Note"], ["origin", "Zero point"]];
+  ["arrow", "Move arrow"], ["dim", "Dimension"], ["pivot", "Motion"], ["note", "Note"], ["origin", "Zero point"]];
 const TOOL_HELP = {
   pen: "Draw freehand.", line: "Drag to draw a straight line.", poly: "Click each corner. Click the first corner again, or press Enter, to close the shape.",
   rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move.",
   dim: "Drag from one part to another. The ends snap to centers, edges and corners. Then type a distance to move the part.", note: "Click where the note should go.",
-  pivot: "Click the point to swing around. The parts you had selected will swing. With nothing selected, click a part and everything connected to it swings.",
+  pivot: "Make parts swing or slide. Click the point to swing around, then choose Swing or Slide on the right. It moves the parts you had selected. With nothing selected, click a part and everything connected to it moves.",
   origin: "Click the point that positions are measured from, such as a frame corner.", lineup: "Click the same spot in each view, such as the center of one wheel. That lines the pictures up and links them.",
   movepic: "Drag a picture. Linked pictures move with it so the views stay lined up.", scale: "Drag along something you know the size of, such as a tube or a motor.",
 };
 const ACT = { add: "Add this", keep: "Already there", remove: "Remove this" };
-const kindOf = (it) => KINDS[it.kind || TYPES[it.t].kind];
+const kindOf = (it) => KINDS[it.kind || (isPinion(it) ? "gearbox" : TYPES[it.t].kind)];
 
 const pitchDia = {
   gear: (n, dp) => n / dp,
@@ -924,6 +975,7 @@ function sizeOf(it) {
     case "bevel": { const b = bevelSize(it); return it.view === "face" ? { w: b.l, h: b.h } : it.view === "side" ? { w: b.l, h: b.w } : { w: b.w, h: b.h }; }
     case "mech": { const m = MECHS[it.mech]; return { w: it.w, h: it.w * m[7] / m[6] }; }
     case "gear": return { d: (it.n + 2) / it.dp };
+    case "rack": return { w: it.len, h: it.h };
     case "pulley": return { d: pitchDia.belt(it.n, it.pitch) - BELTS[it.pitch].cut };
     case "sprocket": return { d: pitchDia.chain(it.n, it.pitch) + CHAINS[it.pitch].roller };
     case "wheel": case "ball": return { d: it.d };
@@ -957,7 +1009,7 @@ function linkInfo(it) {
 // ---------- State ----------
 // Positions are pixels of the background picture, so marks stay on what they were drawn over.
 // Real parts keep their size in inches and are drawn at S.ppi (picture pixels per inch).
-const blank = () => ({ W: 1600, H: 1000, ppi: 40, scaled: true, origin: null, img: null, floor: null, view: null, tri: null, items: [], joints: [] }); // floor: how far down the picture the ground is, 0 to 1
+const blank = () => ({ W: 1600, H: 1000, ppi: 40, scaled: true, origin: null, img: null, floor: null, view: null, base: false, tri: null, items: [], joints: [] }); // floor: how far down the picture the ground is, 0 to 1
 let S = blank(), view = { x: 0, y: 0, z: 1 }, sel = new Set(), tool = "select", draft = null, drag = null, scaleLine = null;
 let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
@@ -986,7 +1038,7 @@ let nextId = 1;
 function make(t, props) {
   const it = { id: nextId++, t, act: "add", note: "" };
   for (const [k, , , d] of TYPES[t].fields) it[k] = d;
-  const p = kindOf(it).tag;
+  if (props.model) it.model = props.model; const p = kindOf(it).tag;
   it.tag = p + (1 + Math.max(0, ...S.items.filter((i) => i.tag[0] === p).map((i) => +i.tag.slice(1))));
   if (S.tri && (props.pts || props.x !== undefined)) toView(it, paneAt(props.pts ? props.pts[0] : [props.x, props.y]));
   return Object.assign(it, props);
@@ -1012,18 +1064,18 @@ function cleanDoc(d) {
   if (!d || d.app !== "argos-cad-markup" || !Array.isArray(d.items)) throw new Error("not a markup file");
   const out = { ...blank(), W: num(d.W, 50, 8000, 1600), H: num(d.H, 50, 8000, 1000), ppi: num(d.ppi, .01, 8000, 40), scaled: !!d.scaled,
     origin: d.origin ? pt(d.origin) : null, img: /^data:image\/(png|jpeg|webp);base64,/.test(d.img) ? d.img : null };
-  const ground = (q) => (typeof q.floor === "number" ? num(q.floor, 0, 1, 1) : null); if (out.img) { out.floor = ground(d); out.view = d.view === "side" ? "side" : null; }
+  const ground = (q) => (typeof q.floor === "number" ? num(q.floor, 0, 1, 1) : null); if (out.img) { out.floor = ground(d); out.view = VIEWS.includes(d.view) ? d.view : null; out.base = d.base === undefined ? out.floor !== null && out.view === "side" : d.base === true; }
   if (d.tri && typeof d.tri === "object") {
     const t = d.tri, o = t.o || {}, size = (v) => num(v, 50, 3e4, 1000);
-    out.img = null; out.tri = { X: size(t.X), Y: size(t.Y), Z: size(t.Z), gap: num(t.gap, 0, 2000, 60), sideFirst: true, left: !!t.left, zero: !!t.zero, o: { x: num(o.x, -1e5, 1e5, 0), y: num(o.y, -1e5, 1e5, 0), z: num(o.z, -1e5, 1e5, 0) }, at: {}, pics: {} };
+    out.img = null; out.tri = { X: size(t.X), Y: size(t.Y), Z: size(t.Z), gap: num(t.gap, 0, 2000, 60), sideFirst: true, from: VIEWS.includes(t.from) ? t.from : "front", left: !!t.left, zero: !!t.zero, o: { x: num(o.x, -1e5, 1e5, 0), y: num(o.y, -1e5, 1e5, 0), z: num(o.z, -1e5, 1e5, 0) }, at: {}, pics: {} };
     for (const a of ["x", "y", "z"]) if (t.at && typeof t.at[a] === "number") out.tri.at[a] = num(t.at[a], -1e5, 1e5, 0);
-    for (const v of VIEWS) { const q = t.pics && t.pics[v]; if (q && /^data:image\/(png|jpeg|webp);base64,/.test(q.src)) out.tri.pics[v] = { src: q.src, x: num(q.x, -1e5, 1e5, 0), y: num(q.y, -1e5, 1e5, 0), w: num(q.w, 1, 1e5, 100), h: num(q.h, 1, 1e5, 100), ok: !!q.ok, tie: !!q.tie, floor: ground(q) }; }
+    for (const v of VIEWS) { const q = t.pics && t.pics[v]; if (q && /^data:image\/(png|jpeg|webp);base64,/.test(q.src)) out.tri.pics[v] = { src: q.src, x: num(q.x, -1e5, 1e5, 0), y: num(q.y, -1e5, 1e5, 0), w: num(q.w, 1, 1e5, 100), h: num(q.h, 1, 1e5, 100), ok: !!q.ok, tie: !!q.tie, floor: ground(q), base: q.base === undefined ? ground(q) !== null : q.base === true }; }
     sheetSize(out);
   }
   const ids = new Map(), old = S; S = out; // make() numbers tags from S.items
   for (const r of d.items.slice(0, 2000)) {
     if (!r || !Object.hasOwn(TYPES, r.t)) continue;
-    const T = TYPES[r.t], it = make(r.t, {}), was = r.t === "bevel" && Object.hasOwn(OLD_BEVELS, r.model) && OLD_BEVELS[r.model]; if (was) { [r.bl, r.bh, r.bw] = was; if (r.model === "lj") r.ratio = 1; }
+    const T = TYPES[r.t], it = make(r.t, r.t === "gear" && r.model === "rack" ? { model: "rack" } : {}), was = r.t === "bevel" && Object.hasOwn(OLD_BEVELS, r.model) && OLD_BEVELS[r.model]; if (was) { [r.bl, r.bh, r.bw] = was; if (r.model === "lj") r.ratio = 1; }
     if (Object.hasOwn(ACT, r.act)) it.act = r.act;
     if (typeof r.note === "string") it.note = r.note.slice(0, 1000);
     if (typeof r.tag === "string" && r.tag[0] === it.tag[0] && /^[A-Z]\d{1,4}$/.test(r.tag) && !out.items.some((i) => i.tag === r.tag)) it.tag = r.tag;
@@ -1059,7 +1111,7 @@ function cleanDoc(d) {
     if (Number.isInteger(r.id)) ids.set(r.id, it.id);
   }
   for (const j of Array.isArray(d.joints) ? d.joints.slice(0, 4000) : []) {
-    if (!j || !["pin", "mesh", "fix", "swing", "dim"].includes(j.k) || !ids.has(j.a) || !ids.has(j.b) || j.a === j.b) continue;
+    if (!j || !["pin", "mesh", "fix", "swing", "dim", "rack"].includes(j.k) || !ids.has(j.a) || !ids.has(j.b) || j.a === j.b) continue;
     out.joints.push({ k: j.k, a: ids.get(j.a), b: ids.get(j.b), ap: Math.round(num(j.ap, 0, 2, 0)), bp: Math.round(num(j.bp, 0, j.k === "dim" ? 5000 : 2, 0)), ...(j.k === "swing" ? cleanSwing(j) : {}), ...(j.k === "dim" && out.tri && VIEWS.includes(j.v) ? { v: j.v } : {}) });
   }
   for (const r of d.items) { const it = r && r.t === "motor" && ids.has(r.id) && out.items.find((i) => i.id === ids.get(r.id)); if (it && ids.has(r.to)) it.to = ids.get(r.to); }
@@ -1068,8 +1120,8 @@ function cleanDoc(d) {
     for (const it of out.items) shift(it, over(home(it)), 0);
     for (const v in t.pics) t.pics[v].x += over(v);
   }
-  prune();
-  S = old;
+  prune(); for (const it of out.items) if (isPinion(it) && !rackOf(it.id)) delete it.model; // lost its rack
+  rackFit(); S = old;
   return out;
 }
 
@@ -1141,6 +1193,7 @@ function handles(it) {
   if (it.t === "circle") return [{ p: [it.x + it.pr, it.y], k: "rad" }];
   const hb = halfBox(it);
   if (TYPES[it.t].bar) return [-1, 1].map((s) => ({ p: world(it, [s * hb[0], 0]), k: "end", s }));
+  const T3 = isPinion(it) && rackOf(it.id); if (T3) it = { ...it, rot: T3.pv.rot }; // its handle turns the rack around it
   const top = hb ? hb[1] : radius(it), H = [{ p: world(it, [0, -top - 24 / view.z]), k: "rot", from: world(it, [0, -top]) }];
   if (it.t === "rect") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "corner", a, b });
   if (it.t === "mech") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "grow" });
@@ -1242,6 +1295,7 @@ function prune() { // drop connections that no longer hold; returns how many
   S.joints = S.joints.filter((j) => {
     const a = byId(j.a), b = byId(j.b); if (!a || !b) return false;
     if (j.k === "fix") return true;
+    if (j.k === "rack") return isPinion(a) && b.t === "rack";
     if (j.k === "dim") return (a.t === "dim" || a.t === "cyl") && !!anchorsOf(j)[j.bp];
     if (j.k === "swing") return a.t === "pivot" && b.t !== "pivot";
     if (j.k === "mesh") return a.t === b.t && /^gear/.test(a.t) && a.dp === b.dp && Math.abs(dist([a.x, a.y], [b.x, b.y]) - meshDist(a, b)) < tol;
@@ -1293,7 +1347,7 @@ function connect(ids) {
   }
   if (n) toast([...ids].some((i) => [i, ...mates(i)].some((q) => stretchy(byId(q)))) ? "Connected. Drag a part and its belt stretches to follow. Drag the middle of a belt to move everything." : "Connected. These now move together.");
 }
-const detach = (ids) => { S.joints = S.joints.filter((j) => j.k === "dim" || ids.has(j.a) === ids.has(j.b)); };
+const detach = (ids) => { ids = withRack(ids); S.joints = S.joints.filter((j) => j.k === "dim" || ids.has(j.a) === ids.has(j.b)); };
 // ---------- Dimensions on parts ----------
 // Points a dimension can sit on. The order is saved in files, so only add to the end of a list.
 function anchors(it) {
@@ -1360,7 +1414,7 @@ function swingMap(pv) { // id -> the swing connection that says how it moves
   while (todo.length) {
     const id = todo.pop();
     for (const j of jointsOf(id)) {
-      const o = far(j, id); if (j.k === "swing" || out.has(o.id) || home(byId(o.id)) !== home(pv)) continue;
+      const o = far(j, id); if (j.k === "swing" || j.k === "rack" || out.has(o.id) || home(byId(o.id)) !== home(pv)) continue;
       if (j.k === "pin" && !pv.slide && dist(ports(byId(id))[o.mine], [pv.x, pv.y]) < .01 * S.ppi + .01) continue;
       out.set(o.id, out.get(id)); todo.push(o.id);
     }
@@ -1391,9 +1445,11 @@ function swing(pv, d) {
   pv.ang += d; if (!pv.slide) { pv.rot = (pv.rot - d) % 360; if (!(pv.stops && pv.stops.length) && Math.abs(pv.ang) > 180) pv.ang -= 360 * Math.sign(pv.ang); }
 }
 const swingTo = (pv, a) => { // the angle asked for, kept between the stops of a library mechanism. A drawn one can go anywhere, so more positions can be saved
+  const T = rackOf(pv.id); if (T) return clamp(a, ...rackEnds(T));
   const q = pv.name && stopsOf(pv); return q ? clamp(a, Math.min(...q), Math.max(...q)) : a;
 };
-const stopsOf = (pv) => (pv.stops && pv.stops.length > 1 ? pv.stops.map((x) => x[1]) : null); // one saved position does not limit anything yet
+const stopsOf = (pv) => { const T = rackOf(pv.id); return T ? (([lo, hi]) => (pv.stops && pv.stops.length > 1 ? pv.stops.map((x) => clamp(x[1], lo, hi)) : [lo, hi]))(rackEnds(T)) : savedStops(pv); };
+const savedStops = (pv) => (pv.stops && pv.stops.length > 1 ? pv.stops.map((x) => x[1]) : null); // one saved position does not limit anything yet
 function savePos(pv, a = Math.round(pv.ang * 10) / 10) { // where it is now, in degrees or inches from where it was drawn; a motor moves it between the farthest two
   const L = pv.stops || [], had = L.find((q) => Math.abs(q[1] - a) < .05);
   if (had) return toast(`This spot is already saved as ${had[0]}. ${pv.slide ? "Slide" : "Swing"} it somewhere else first.`);
@@ -1402,6 +1458,7 @@ function savePos(pv, a = Math.round(pv.ang * 10) / 10) { // where it is now, in 
   mark(); pv.stops = [...L, ["Position " + n, a]]; run.from.clear(); changed(); toast(`Saved as Position ${n}. ` + (L.length ? "A motor moves it between the farthest two." : "Move it again and save another. A motor moves it between them."));
 }
 function setSlide(pv, on, aim) { // from swinging to sliding or back, or sliding another way; its parts go back to where they were drawn first
+  const T = rackOf(pv.id); if (T) { if (aim === undefined) return; mark(); turnRack(T, -aim - pv.rot); if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); } return changed(); }
   mark(); const a = pv.ang; swing(pv, -a);
   if (on && aim === undefined) { // along the longest part on it, upward if it stands up
     const len = (i) => (i.pts ? 0 : Math.max(...(halfBox(i) || [0]))), it = [...swingSet(pv)].map(byId).sort((p, q) => len(q) - len(p))[0], h = it && halfBox(it);
@@ -1482,12 +1539,12 @@ function addRig(k, p, flip) { // puts a whole moving mechanism on the sheet, cen
 }
 function addPivot(p) {
   const under = pick(p), who = (pivotFor.length ? pivotFor : under ? [...assembly([under.id], false)] : []).filter((i) => byId(i) && byId(i).t !== "pivot" && (!S.tri || home(byId(i)) === paneAt(p)));
-  if (!who.length) { toast(S.tri ? "Click on a part that should swing, in the view you added it to." : "Click on a part that should swing, or select the parts first and then pick Pivot."); return; }
+  if (!who.length) { toast(S.tri ? "Click on a part that should move, in the view you added it to." : "Click on a part that should move, or select the parts first and then pick Motion."); return; }
   mark(); const pv = make("pivot", { x: p[0], y: p[1], rot: 0 }); S.items.push(pv);
   for (const b of who) S.joints.push({ k: "swing", a: pv.id, ap: 0, b, bp: 0 });
   const b = S.items.filter((i) => who.includes(i.id)).map(bounds), c = [0, 1].map((k) => (Math.min(...b.map((q) => q[k])) + Math.max(...b.map((q) => q[k + 2]))) / 2);
   if (dist(c, p) > 1) pv.rot = Math.atan2(c[1] - p[1], c[0] - p[0]) / D2R; // point the handle at the parts
-  setTool("select"); sel = new Set([pv.id]); changed(); toast("Pivot added. Drag the round handle to swing it. Save positions for it, or make it slide, on the right.");
+  setTool("select"); sel = new Set([pv.id]); changed(); toast("Motion added. Drag the round handle to swing it. On the right you can make it slide instead, or save positions for it.");
 }
 function pinSpots() { // one entry per connected spot, with every point that meets there
   const seen = new Set(), out = [];
@@ -1580,7 +1637,9 @@ function driven(m) { // Map of "id" or "id:end" (a belt's or chain's pulley) to 
 }
 function reached(m) { const { out, slowed } = driven(m); // the pivot or slide this motor moves: { pv, v: how the arm turns for each turn of the motor }, and more: it also turns something out on the arm
   const mine = assembly([m.id]), told = (m.moves || []).map(([n]) => S.items.find((i) => i.t === "pivot" && i.name === n && mine.has(i.id))).find(Boolean) || (m.to && S.items.find((i) => i.id === m.to && i.t === "pivot")); if (told) return { pv: told, on: swingMap(told), swings: true };
-  const alone = ![...out.keys()].some((k) => +k !== m.id && ["wheel", "roller", "wheelSide"].includes(byId(+k.split(":")[0]).t)), line = alone && S.items.filter((i) => i.t === "pivot" && i.slide && !i.name && mine.has(i.id));
+  const racks = [...out.keys()].flatMap((k) => { const it = !k.includes(":") && byId(+k), T = it && isPinion(it) && rackOf(it.id); return T ? [{ pv: T.pv, per: rackTurn(it) / out.get(k) }] : []; }); // per: how far the motor turns for each inch of rack
+  if (racks.length) return { ...racks[0], on: swingMap(racks[0].pv), swings: true, racks };
+  const alone = ![...out.keys()].some((k) => +k !== m.id && ["wheel", "roller", "wheelSide"].includes(byId(+k.split(":")[0]).t)), line = alone && S.items.filter((i) => i.t === "pivot" && i.slide && !i.name && mine.has(i.id) && !rackOf(i.id));
   if (line && line.length === 1) return { pv: line[0], on: swingMap(line[0]), swings: true }; // the only thing it could move is the slide it is connected to
   const items = [...out.keys()].map((k) => [k, byId(+k.split(":")[0])]).filter(([k, it]) => k.includes(":") || rotor(it)), tol = .06 * S.ppi; let best = null;
   for (const pv of S.items) if (pv.t === "pivot" && !pv.slide && home(pv) === home(m)) {
@@ -1622,14 +1681,16 @@ function turnStep() { // moves the running motors on by the time since the last 
     const R = reached(m); let turned = m.spin * run.at * (geared ? clamp(.12 / Math.min(...[...out.values()].map(Math.abs)), 1, 6) : 1), skip = () => false;
     if (R && R.swings) { // the arm goes back and forth between its stops, and the motor turns as far as that takes
       const { pv, on, v } = R; if (!run.from.has(id)) run.from.set(id, run.at); if (run.arms.has(pv.id)) continue; // two motors on one arm
-      const way = m.spin * (pv.slide ? 1 : v === undefined ? -1 : -Math.sign(v)), t = (run.at - run.from.get(id)) / 200, one = pv.stops?.[0]?.[1], stops = stopsOf(pv) || [pv.ang, one !== undefined && Math.abs(one - pv.ang) > .05 ? one : pv.ang + (pv.slide ? 12 : 90) * way];
+      const way = m.spin * (R.per ? Math.sign(R.per) : pv.slide ? 1 : v === undefined ? -1 : -Math.sign(v)), t = (run.at - run.from.get(id)) / 200, one = pv.stops?.[0]?.[1], stops = stopsOf(pv) || [pv.ang, one !== undefined && Math.abs(one - pv.ang) > .05 ? one : pv.ang + (pv.slide ? 12 : 90) * way];
       const lo = Math.min(...stops, pv.ang), hi = Math.max(...stops, pv.ang), half = (hi - lo) / 2 || 1e-6, a = Math.acos(clamp((lo + half - pv.ang) / half, -1, 1)), d = m.arm === "round" ? 45 * t * way : lo + half - half * Math.cos(way * a + Math.PI * t / Math.max(1.4, 2 * half / (pv.slide ? 16 : 50))) - pv.ang;
-      run.arms.set(pv.id, d); turned = pv.slide ? 30 * d : v === undefined ? -3 * d : -d / v;
+      run.arms.set(pv.id, d); turned = R.per ? d * R.per : pv.slide ? 30 * d : v === undefined ? -3 * d : -d / v;
+      for (const q of R.racks || []) if (!run.arms.has(q.pv.id)) run.arms.set(q.pv.id, swingTo(q.pv, q.pv.ang + turned / q.per) - q.pv.ang);
       if (v !== undefined) skip = (it) => (R.rides ? !on.has(it.id) : on.has(it.id) && it !== m); // turned with the arm already
     }
     for (const [k, v] of out) if (!run.map.has(k) && !skip(byId(+k.split(":")[0]))) run.map.set(k, v * turned);
     for (const [id, q] of inside) if (!run.inside.has(id)) run.inside.set(id, q.map((v) => v * turned));
   }
+  for (const [id, d] of run.arms) { const T = rackOf(id); if (T && !run.map.has(String(T.pin.id))) run.map.set(String(T.pin.id), d * rackTurn(T.pin)); } // a rack that something else moves turns its pinion
 }
 function posed(work) { // with the arms where their motors have moved them; the drawing itself stays as it is
   if (!run.arms.size && !run.rods.size) return work();
@@ -1755,8 +1816,8 @@ function runAll(ids) { // one button for the whole mechanism
 function runMotor(m) { if (run.ids.has(m.id)) run.ids.delete(m.id); else { const { out, jam, geared } = driven(m); m.spin ||= 1; if (jam.size) toast(`${[...jam].map((i) => byId(i).tag).join(", ")} is being turned at two different speeds at once, so nothing can move. Check the gear and pulley teeth.`); else { run.ids.add(m.id); run.last = performance.now(); const R = reached(m); if (R && R.swings) roomToMove([m.id], (stopsOf(R.pv) || [R.pv.ang]).map((q) => () => { run.arms = new Map([[R.pv.id, q - R.pv.ang]]); })); if (out.size === 1 && !geared && !reached(m)?.swings) toast(edgeOn(m) ? "Only the motor turns. Put a roller, wheel or shaft in line with its shaft, or select both and click Connect together." : "Only the motor turns. Put a wheel, gear or the end of a belt on its center, or select both and click Connect together."); } } changed(); }
 function connectionLines() {
     const seen = new Set(), fixed = [];
-  for (const j of S.joints) if (j.k === "fix" && !seen.has(j.a)) {
-    const g = new Set([j.a]), todo = [j.a]; while (todo.length) { const i = todo.pop(); for (const q of jointsOf(i)) if (q.k === "fix" && !g.has(far(q, i).id)) { g.add(far(q, i).id); todo.push(far(q, i).id); } }
+  for (const j of S.joints) if (j.k === "fix" && !inRack(j) && !seen.has(j.a)) {
+    const g = new Set([j.a]), todo = [j.a]; while (todo.length) { const i = todo.pop(); for (const q of jointsOf(i)) if (q.k === "fix" && !inRack(q) && !g.has(far(q, i).id)) { g.add(far(q, i).id); todo.push(far(q, i).id); } }
     g.forEach((i) => seen.add(i)); fixed.push([...g].map((i) => byId(i).tag).join(" + ") + " are attached and move as one");
   }
   return [...pinSpots().map((s) => `${s.who.join(" + ")} are connected at ${posText(s.at, s.it)}`), ...meshSpots().map((m) => `${m.a.tag} + ${m.b.tag} are meshed gears${S.scaled ? `, ${f2(dist([m.a.x, m.a.y], [m.b.x, m.b.y]) / S.ppi)} in center to center` : ""}`), ...fixed];
@@ -1773,6 +1834,11 @@ function gearPath(c, n, ro, rr) {
   c.beginPath();
   for (let i = 0; i < n; i++) for (const [o, r] of [[-.31, rr], [-.13, ro], [.13, ro], [.31, rr]]) c.lineTo(r * Math.cos((i + o) * s), r * Math.sin((i + o) * s));
   c.closePath();
+}
+function rackPath(c, w, h, p, deep) { // teeth along the top, with one in the middle
+  c.moveTo(-w / 2, h / 2); c.lineTo(-w / 2, -h / 2 + deep);
+  for (let i = Math.ceil((-w / 2 + .31 * p) / p); i * p <= w / 2 - .31 * p; i++) for (const [o, y] of [[-.31, deep], [-.13, 0], [.13, 0], [.31, deep]]) c.lineTo((i + o) * p, -h / 2 + y);
+  c.lineTo(w / 2, -h / 2 + deep); c.lineTo(w / 2, h / 2); c.closePath();
 }
 function splinePath(c, R, r) { // six splines around a tube
   c.beginPath(); for (let i = 0; i < 6; i++) for (const [q, a] of [[r, -18], [R, -10], [R, 10], [r, 18]]) { const t = (i * 60 - 90 + a) * D2R; c.lineTo(q * Math.cos(t), q * Math.sin(t)); } c.closePath();
@@ -1855,7 +1921,7 @@ function drawItem(c, it) {
       if (it.t === "gearbox") drawBox(c, it, k, u, lw, col); else if (it.t !== "bearing" && it.t !== "ball") cross();
     } else {
       const w = s.w * k, h = s.h * k;
-      c.beginPath(); c.rect(-w / 2, -h / 2, w, h); line(); c.setLineDash([]); c.lineWidth = lw / 2;
+      c.beginPath(); if (it.t === "rack") rackPath(c, w, h, Math.PI / it.dp * k, 2.25 / it.dp * k); else c.rect(-w / 2, -h / 2, w, h); line(); c.setLineDash([]); c.lineWidth = lw / 2;
       if (it.t === "bevel") drawBevel(c, it, w, h, k, u, lw, col);
       if (it.t === "gearbox" && !it.kind) drawBox(c, it, k, u, lw, col);
       if (it.t === "motor") { c.beginPath(); c.rect(w / 2, -.16 * k, .8 * k, .32 * k); c.fill(); c.stroke(); }
@@ -2015,7 +2081,7 @@ function shortLabel(it) {
   const T = it.t, pre = it.tag + " " + (it.act === "remove" ? "REMOVE " : it.act === "keep" ? "EXISTING " : "");
   if (it.name) return pre + it.name.toUpperCase() + (T === "pivot" && Math.round(it.ang) ? ` ${measureText(it)}` : "");
   const s = {
-    motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => (it.model === "cyc" ? "CYCLONE" : it.model === "maxp" ? "MAXPLANETARY" : "GEARBOX") + (ratioOf(it) === 1 ? "" : ` ${f3(ratioOf(it))}:1`), bevel: () => "BEVEL GEARBOX" + (it.ratio === 1 ? "" : ` ${f3(it.ratio)}:1`), gear: () => `GEAR ${it.n}T`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
+    motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => (it.model === "cyc" ? "CYCLONE" : it.model === "maxp" ? "MAXPLANETARY" : "GEARBOX") + (ratioOf(it) === 1 ? "" : ` ${f3(ratioOf(it))}:1`), bevel: () => "BEVEL GEARBOX" + (it.ratio === 1 ? "" : ` ${f3(it.ratio)}:1`), gear: () => (isPinion(it) ? `RACK AND PINION ${it.n}T` : `GEAR ${it.n}T`), rack: () => `RACK ${f3(it.len)} in`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
     chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
     shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, ball: () => "GAME PIECE", mech: () => MECHS[it.mech][1],
     gearSide: () => `GEAR ${it.n}T`, beltSide: () => "BELT " + BELTS[it.pitch].name, pulleySide: () => `PULLEY ${it.n}T`, chainSide: () => "CHAIN " + CHAINS[it.pitch].name, sprocketSide: () => `SPROCKET ${it.n}T`, wheelSide: () => `WHEEL ${f3(it.d)} in`, bearingSide: () => "BEARING",
@@ -2178,7 +2244,8 @@ function describe(it, full) {
     case "gearbox": { const b = boxSize(it), n = ratioOf(it), k = it.model === "maxp" && CARTS[n];
       d = `${it.model === "spur" ? "Gearbox" : it.model === "maxp" ? "REV MAXPlanetary gearbox" : "Swerve Drive Specialties Cyclone 32 cycloidal gearbox"}, ${f3(n)}:1${k && k.length > 1 ? ` (${k.map((q) => q + ":1").join(" + ")} cartridges)` : ""}, ${b.d ? `${b.d} in dia x ${b.l} in long` : `${f3(b.l)} in long x ${f3(b.w)} x ${f3(b.h)} in`}, ${it.view === "face" ? "front view" : "side view"}, center at ${at(c)}${b.d && it.view === "face" ? "" : turn(180)}`; break; }
     case "mech": { const m = MECHS[it.mech]; d = `Reference picture of a mechanism: ${m[1]} (${m[2]}), seen at an angle, about ${f3(it.w)} in wide, center at ${at(c)}`; break; }
-    case "gear": d = `Gear, ${it.n} teeth, ${it.dp} DP, center at ${at(c)}.${dp()}`; break;
+    case "gear": if (isPinion(it)) { const T = rackOf(it.id); d = `Rack and pinion, ${it.n} tooth ${it.dp} DP pinion, center at ${at(c)}${T ? `, on rack ${T.rack.tag}. One turn slides the rack ${f2(Math.PI * it.n / it.dp)} in along ${T.pv.tag}` : ""}.${dp()}`; break; }
+      d = `Gear, ${it.n} teeth, ${it.dp} DP, center at ${at(c)}.${dp()}`; break;
     case "pulley": d = `${BELTS[it.pitch].name} pulley, ${it.n} teeth, pitch dia ${f3(pitchDia.belt(it.n, it.pitch))} in, center at ${at(c)}`; break;
     case "sprocket": d = `${CHAINS[it.pitch].name} sprocket, ${it.n} teeth, pitch dia ${f3(pitchDia.chain(it.n, it.pitch))} in, center at ${at(c)}`; break;
     case "belt": case "chain": { const i = linkInfo(it), b = it.t === "belt";
@@ -2188,6 +2255,7 @@ function describe(it, full) {
     case "ball": d = `Game piece ${f3(it.d)} in dia, center at ${at(c)}`; break;
     case "roller": case "shaft": case "tube": case "beltSide": case "chainSide": { const h = halfBox(it)[0], n = it.t === "roller" ? `Roller ${f3(it.d)} in dia` : it.t === "shaft" ? `${SHAFTS[it.size].name} shaft` : it.t === "beltSide" ? `${BELTS[it.pitch].name} belt ${it.wide} mm wide, side view` : it.t === "chainSide" ? `${CHAINS[it.pitch].name} chain, side view` : `${TUBES[it.size].name} in tube (${f3(s.h)} in side showing)`;
       d = `${n}, ${f2(it.len)} in long, from ${at(world(it, [-h, 0]))} to ${at(world(it, [h, 0]))}`; break; }
+    case "rack": { const h = halfBox(it)[0]; d = `Rack, ${it.dp} DP, ${f2(it.len)} in long x ${f3(it.h)} in high, from ${at(world(it, [-h, 0]))} to ${at(world(it, [h, 0]))}`; break; }
     case "gearSide": case "pulleySide": case "sprocketSide": case "wheelSide": case "bearingSide": {
       const n = { gearSide: () => `Gear, ${it.n} teeth, ${it.dp} DP`, pulleySide: () => `${BELTS[it.pitch].name} pulley, ${it.n} teeth, ${it.wide} mm belt`, sprocketSide: () => `${CHAINS[it.pitch].name} sprocket, ${it.n} teeth`, wheelSide: () => "Wheel", bearingSide: () => `${BEARINGS[it.size].name} bearing` }[it.t]();
       d = `${n}, side view, ${f3(s.h)} in dia x ${f3(s.w)} in wide, center at ${at(c)}${turn(180)}`; break; }
@@ -2200,7 +2268,7 @@ function describe(it, full) {
       d = line ? `Line ${I(dist(...it.pts))} long from ${at(it.pts[0])} to ${at(it.pts[1])}`
         : `${it.free ? "Freehand line" : it.closed ? "Closed outline" : "Open outline"}, ${I(b[2] - b[0])} wide x ${I(b[3] - b[1])} tall` + (full || P.length <= 8 ? `, points ${P.map(at).join(" ")}` : ""); break; }
     case "cyl": { const nm = (i) => { const j = dimEnd(it, i); return (j ? byId(j.b).tag + " " : "") + at(it.pts[i]); }; d = `${CYLS[it.sort].name}${it.sort === "rope" ? "" : `, ${f2(it.stroke)} in stroke,`} from ${nm(0)} to ${nm(1)}, ${I(dist(...it.pts))} long now`; if (it.sort !== "rope" && S.scaled) { const q = cylInfo(it); d += `, about ${f2(q.shut)} in closed and ${f2(q.open)} in open${q.off ? `. IT CANNOT REACH: too ${q.off === "short" ? "close together" : "far apart"} for this stroke` : ""}`; } break; }
-    case "pivot": { const lim = stopsOf(it), can = lim ? `, can ${it.slide ? "slide" : "swing"} from ${f3(Math.min(...lim))} to ${f3(Math.max(...lim))} ${it.slide ? "in" : "deg"} from the starting position (${it.stops.map(([n, q]) => `${n} ${f3(q)}`).join(", ")})` : ""; const n = S.items.filter(((m) => (i) => m.has(i.id))(swingSet(it))).map((i) => i.tag), a = Math.round(it.ang * 10) / 10;
+    case "pivot": { const lim = savedStops(it), can = lim ? `, can ${it.slide ? "slide" : "swing"} from ${f3(Math.min(...lim))} to ${f3(Math.max(...lim))} ${it.slide ? "in" : "deg"} from the starting position (${it.stops.map(([n, q]) => `${n} ${f3(q)}`).join(", ")})` : ""; const n = S.items.filter(((m) => (i) => m.has(i.id))(swingSet(it))).map((i) => i.tag), a = Math.round(it.ang * 10) / 10;
       if (it.slide) { d = `Slide at ${at(c)}, pointing ${deg} deg. ${n.length ? `${n.join(", ")} slide${n.length > 1 ? "" : "s"} along it` : "Nothing slides along it"}${S.joints.filter((j) => j.k === "swing" && j.a === it.id && (j.f || (j.r ?? 1) !== 1)).map((j) => `, ${byId(j.b).tag} ${j.f ? `only after the first ${f3(j.f[0])} in` : `${f3(j.r)} times as far`}`).join("")}${a ? `, shown moved ${f3(a)} in from the starting position` : ""}${can}`; break; }
       d = `Pivot point at ${at(c)}. ${n.length ? `${n.join(", ")} swing${n.length > 1 ? "" : "s"} around it` : "Nothing swings around it"}${a ? `, shown swung ${Math.abs(a)} deg ${a > 0 ? "counterclockwise" : "clockwise"} from the starting position` : ""}${can}`; break; }
     case "arrow": d = `Move or motion from ${at(it.pts[0])} to ${at(it.pts[1])}, ${I(dist(...it.pts))}`; break;
@@ -2349,7 +2417,7 @@ function scaleHint() {
   $("scaleInfo").textContent = tool === "scale" && !scaleLine ? TOOL_HELP.scale : S.tri ? (needScale().length ? "Draw along something you know the size of, in each picture." : "All three views share one scale. Parts are true size.") : S.scaled ? (S.img ? `The picture is ${f2(S.W / S.ppi)} in wide. Parts are true size.` : `Each grid square is ${{ 1: "1 inch", 12: "1 foot", 120: "10 feet" }[gridStep] || "100 feet"}.`) : "Not set. Use a straight-on view, because sizes in an angled view don't measure true.";
 }
 let noteFor = null, nearOpen = false, needSetup = false; // part whose empty note box is open; whether its connections are unfolded
-const nameOf = (it) => ({ gear: "Gear", belt: "Belt", pulley: "Pulley", chain: "Chain", sprocket: "Sprocket", wheel: "Wheel", roller: "Roller", bevel: "Bevel gearbox", ball: "Game piece", cyl: CYLS[it.sort]?.name, pivot: it.slide ? "Slide" : "Pivot", rect: "Box", circle: "Circle", path: it.closed ? "Outline" : "Line" }[it.t.replace(/Side$/, "")] || kindOf(it).name);
+const nameOf = (it) => ({ gear: isPinion(it) ? "Rack and pinion" : "Gear", rack: "Rack", belt: "Belt", pulley: "Pulley", chain: "Chain", sprocket: "Sprocket", wheel: "Wheel", roller: "Roller", bevel: "Bevel gearbox", ball: "Game piece", cyl: CYLS[it.sort]?.name, pivot: it.slide ? "Slide" : "Pivot", rect: "Box", circle: "Circle", path: it.closed ? "Outline" : "Line" }[it.t.replace(/Side$/, "")] || kindOf(it).name);
 function foldSetup() { // unfolds Scale and views while it is needed, and folds it again after; in between it is up to the user
   const need = !!scaleLine || ["scale", "lineup", "movepic"].includes(tool) || (!!S.tri && !sel.size);
   if (need !== needSetup) { needSetup = need; $("setup").open = need; }
@@ -2368,7 +2436,7 @@ function panels() {
 
   const P = $("props"), its = selected(); P.replaceChildren();
   if (!its.length && tool !== "select") P.append(el("h2", { textContent: TOOLS.find((t) => t[0] === tool)?.[1] || { lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale" }), el("p", { className: "hint", textContent: TOOL_HELP[tool] }));
-  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it and everything connected to it."], ["one", "Double-click a part to move just that one."], ["mouse", "Right-click a part to change its view, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["copy", "When you are done, press Copy picture. A screenshot leaves out the sizes."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }), el("button", { className: S.items.length ? "wide" : "go wide", id: "guideBtn", textContent: "Build a slap down intake", title: "Shows you each step on the drawing", hidden: guide.on, onclick: startGuide }));
+  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it and everything connected to it."], ["one", "Double-click a part to move just that one."], ["mouse", "Right-click a part to lock it, add a note, change its view, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["copy", "When you are done, press Copy picture. A screenshot leaves out the sizes."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }), el("button", { className: S.items.length ? "wide" : "go wide", id: "guideBtn", textContent: "Build a slap down intake", title: "Shows you each step on the drawing", hidden: guide.on, onclick: startGuide }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
@@ -2376,7 +2444,7 @@ function panels() {
       mark(); its.forEach((i, n) => { if (k === "model" && kindOf(i) === KINDS.gearbox) boxType(i, v); else i[k] = v; if (k === "mech") i.w = mechWide(v); if (i.t === "cyl" && (k === "stroke" || k === "sort")) { if (k === "sort") delete i.dead; fitCyl(i, outs[n]); } });
       if (k === "dp") its.forEach((i) => meshed(i).forEach((g) => (g.dp = v))); // gears that run together have the same pitch
       if (one) keepSize(one, k, v);
-      if (one && one.t !== "pivot" && one.t !== "dim" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
+      if (one && one.t !== "pivot" && one.t !== "dim" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); rackFit(); pruneNote(); }
       if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); }
       changed();
     };
@@ -2391,15 +2459,17 @@ function panels() {
         P.append(el("p", { className: "hint", textContent: "Type a distance to move the part. Drag the line sideways to get it out of the way." }));
       } else P.append(el("p", { className: "hint", textContent: "Set the scale first, then you can type a distance." }));
     } else if (one) for (const [k, label, type, , lo, hi] of fieldsOf(one)) if (k !== "view") { // the view is in the right-click menu
-      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : k === "ratio" && one.model === "maxp" ? Object.fromEntries(Object.entries(CARTS).map(([n, q]) => [n, `${n}:1${q.length > 1 ? ` (${q.join(" x ")})` : ""}`])) : k === "model" && kindOf(one) === KINDS.gearbox ? BOX_TYPES : type, , lo, hi], k === "ratio" ? ratioOf(one) : one[k], (v) => set(k, k === "ratio" ? +v : v), panels));
+      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : k === "ratio" && one.model === "maxp" ? Object.fromEntries(Object.entries(CARTS).map(([n, q]) => [n, `${n}:1${q.length > 1 ? ` (${q.join(" x ")})` : ""}`])) : k === "model" && kindOf(one) === KINDS.gearbox ? BOX_TYPES : k === "dp" && !isPinion(one) && one.dp !== "10" ? Object.fromEntries(Object.entries(type).filter(([n]) => n !== "10")) : type, , lo, hi], k === "ratio" ? ratioOf(one) : one[k], (v) => set(k, k === "ratio" ? +v : v), panels));
     }
     const carts = one && one.t === "gearbox" && one.model === "maxp" && CARTS[ratioOf(one)].length;
-    if (one && kindOf(one) === KINDS.gearbox) P.append(el("p", { className: "hint", id: "boxSays", textContent: { spur: "Put it between a motor and what it turns. ", bevel: "Turns the corner. Check the ratio and size of yours. ", maxp: `${carts} cartridge${carts > 1 ? "s" : ""}, ${f3(boxSize(one).l)} in long. Check REV's load chart for your motor. `, cyc: "Cyclone 32 from Swerve Drive Specialties. It only comes in 32:1. 3 in across and 1 in thick. " }[one.model] + (ratioOf(one) === 1 ? "" : ratioOf(one) > 1 ? `The motor turns ${f3(ratioOf(one))} times for each turn that comes out.` : `One turn of the motor gives ${f2(1 / ratioOf(one))} turns out.`) }));
+    if (one && isPinion(one)) P.append(el("p", { className: "hint", id: "boxSays", textContent: `Put a motor on the center of the pinion. One turn slides the rack ${f2(Math.PI * one.n / one.dp)} in. Drag the rack to slide it, and connect parts to the rack to move them with it. Click the rack to change its length.` }));
+    else if (one && one.t === "rack") P.append(el("p", { className: "hint", textContent: "Drag it to slide it along its pinion, or drag an end to change its length. Parts connected to it move with it. Click the pinion to change the teeth." }));
+    else if (one && kindOf(one) === KINDS.gearbox) P.append(el("p", { className: "hint", id: "boxSays", textContent: { spur: "Put it between a motor and what it turns. ", bevel: "Turns the corner. Check the ratio and size of yours. ", maxp: `${carts} cartridge${carts > 1 ? "s" : ""}, ${f3(boxSize(one).l)} in long. Check REV's load chart for your motor. `, cyc: "Cyclone 32 from Swerve Drive Specialties. It only comes in 32:1. 3 in across and 1 in thick. " }[one.model] + (ratioOf(one) === 1 ? "" : ratioOf(one) > 1 ? `The motor turns ${f3(ratioOf(one))} times for each turn that comes out.` : `One turn of the motor gives ${f2(1 / ratioOf(one))} turns out.`) }));
     if (one && S.tri && TH[one.t] && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
     if (one && one.t === "pivot") {
       const unit = one.slide ? "in" : "degrees", L = one.stops || [], big = one.slide ? 500 : 360;
       if (!one.name) {
-        const kind = [["pivot", "Swing", false], ["dim", "Slide", true]].map(([i, t, on]) => { const b = picBtn(i, t, on ? "Move in a straight line" : "Turn around this point", () => { if (!!one.slide !== on) setSlide(one, on); }); b.setAttribute("aria-pressed", !!one.slide === on); return b; }), row = el("div", { className: "pics", id: "how" }, ...kind); row.style.setProperty("--n", 2); P.append(row);
+        const kind = [["pivot", "Swing", false], ["dim", "Slide", true]].map(([i, t, on]) => { const b = picBtn(i, t, on ? "Move in a straight line" : "Turn around this point", () => { if (!!one.slide !== on) setSlide(one, on); }); b.setAttribute("aria-pressed", !!one.slide === on); return b; }), row = el("div", { className: "pics", id: "how" }, ...kind); row.style.setProperty("--n", 2); if (!rackOf(one.id)) P.append(row);
         if (one.slide) P.append(optionField(["aim", "Direction (90 is up)", "deg", 0, -360, 360], (Math.round(-one.rot * 10) / 10 % 360 + 360) % 360, (v) => setSlide(one, true, v), panels));
       }
       P.append(el("h3", { textContent: "Saved positions" }));
@@ -2429,16 +2499,16 @@ function panels() {
       const rides = one.t !== "pivot" && S.items.filter((i) => i.t === "pivot" && swingSet(i).has(one.id)).sort((a, b) => swingSet(a).size - swingSet(b).size)[0]; // the pivot that moves just this
       if (rides && !rides.name && one.t !== "motor") P.append(el("button", { className: "wide", id: "savePos", textContent: "Save this position", title: "Remembers where the arm is now", onclick: () => savePos(rides) }));
       if (one.t === "note" || one.note || noteFor === one.id) { const ta = el("textarea", { id: "noteIn", rows: one.t === "note" ? 3 : 2, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }), f = field(one.t === "note" ? "Text" : "Note", ta); f.className = "tall"; P.append(f); }
-      const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
+      const near = [...new Set(jointsOf(one.id).filter((j) => !inRack(j)).map((j) => far(j, one.id).id))];
       if (near.length) {
         const D = el("details", { id: "near", open: nearOpen, ontoggle: () => (nearOpen = D.open) }, el("summary", { className: "ico" }, icon("link"), `${one.t === "pivot" && !mounted(one) ? (one.slide ? "Slides" : "Swings") : "Connected to"} ${near.length} part${near.length > 1 ? "s" : ""}`), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "✕", title: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || nameOf(o)}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px"; return d; }));
         if (near.length > 1) D.append(el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }));
         fold = D;
       }
     } else {
-      const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = pvt ? its.every((i) => i.t === "pivot" || on.has(i.id)) : !apart(its).loose.length;
+      const tied = S.joints.some((j) => j.k !== "dim" && !inRack(j) && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = pvt ? its.every((i) => i.t === "pivot" || on.has(i.id)) : !apart(its).loose.length;
       const join = el("button", { className: whole ? "wide" : "go wide", textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else { const { first, loose } = apart(its); for (const i of loose) if (apart([first, i]).loose.length) S.joints.push({ k: "fix", a: first.id, ap: 0, b: i.id, bp: 0 }); } changed(); toast("Connected. These now move together."); } });
-      P.append(join, ...(tied ? [el("button", { className: "wide", textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || !(sel.has(j.a) && sel.has(j.b))); changed(); } })] : []));
+      P.append(join, ...(tied ? [el("button", { className: "wide", textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || inRack(j) || !(sel.has(j.a) && sel.has(j.b))); changed(); } })] : []));
     }
     if (one && one.t === "pivot" && swingSet(one).size) {
       const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : "Moves it back and forth, without a motor", () => runPivot(one)), row = el("div", { className: "pics", id: "motion" }, b); b.setAttribute("aria-pressed", on); row.style.setProperty("--n", 2); P.append(row);
@@ -2463,7 +2533,7 @@ function panels() {
     }
     const locked = can.length && can.every((i) => i.lock), acts = [];
     if (can.length) { const b = picBtn(locked ? "unlock" : "lock", locked ? "Unlock" : "Lock", locked ? "Let it move again" : "Lock in place", () => setLock(can, !locked)); b.setAttribute("aria-pressed", !!locked); acts.push(b); }
-    if (one && one.t !== "note" && !one.note && noteFor !== one.id) acts.push(picBtn("note", "Add note", "Write something about this part", () => { noteFor = one.id; panels(); $("noteIn").focus(); }));
+    if (one && one.t !== "note" && !one.note && noteFor !== one.id) acts.push(picBtn("note", "Add note", "Write something about this part", () => writeNote(one)));
     acts.push(picBtn("copy", "Duplicate", "", duplicate), picBtn("bin", "Delete", "Delete key", remove));
     const row = el("div", { className: "pics", id: "acts" }, ...acts); row.style.setProperty("--n", acts.length); row.style.margin = "10px 0"; P.append(row); if (fold) P.append(fold);
   }
@@ -2472,12 +2542,14 @@ function panels() {
   if (!S.items.length) $("list").append(el("li", { className: "hint", textContent: "Nothing yet." }));
   guideLook();
 }
-function changed() { if (S.tri && !drag && tool !== "lineup") roomFor(); followDims(); run.plan.clear(); panels(); redraw(); autosave(); }
-function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); solo = over = 0; $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
-function remove() { if (!sel.size) return; mark(); S.items = S.items.filter((i) => !sel.has(i.id)); S.joints = S.joints.filter((j) => !sel.has(j.a) && !sel.has(j.b)); sel.clear(); changed(); }
+function changed() { rackFit(); if (S.tri && !drag && tool !== "lineup") roomFor(); followDims(); run.plan.clear(); panels(); redraw(); autosave(); }
+// A dark crosshair with a white edge: the one that comes with Windows can turn white on the white canvas.
+const CROSS = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g fill="none" stroke-linecap="round"><path d="M16 3v26M3 16h26" stroke="#fff" stroke-width="5"/><path d="M16 3v26M3 16h26" stroke="#111" stroke-width="2"/></g></svg>')}") 16 16, crosshair`;
+function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); solo = over = 0; $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : CROSS; panels(); redraw(); }
+function remove() { if (!sel.size) return; mark(); sel = withRack(sel); S.items = S.items.filter((i) => !sel.has(i.id)); S.joints = S.joints.filter((j) => !sel.has(j.a) && !sel.has(j.b)); sel.clear(); changed(); }
 function shift(it, dx, dy) { if (it.pts) it.pts = it.pts.map((p) => [p[0] + dx, p[1] + dy]); else { it.x += dx; it.y += dy; } }
 function duplicate() {
-  if (!sel.size) return; mark(); const ids = new Set(), copy = new Map();
+  if (!sel.size) return; mark(); sel = withRack(sel); const ids = new Set(), copy = new Map();
   for (const it of selected()) { const { id, tag, lock, ...rest } = structuredClone(it), n = make(it.t, rest); shift(n, 20 * U(), 20 * U()); S.items.push(n); ids.add(n.id); copy.set(id, n.id); }
   for (const id of ids) { const n = byId(id); if (copy.has(n.to)) n.to = copy.get(n.to); }
   for (const j of [...S.joints]) if (copy.has(j.a) && copy.has(j.b)) S.joints.push({ ...j, a: copy.get(j.a), b: copy.get(j.b) });
@@ -2502,9 +2574,10 @@ function alone(work) { // with only the snapped ends connected, so belts still s
 const oneOnly = () => sel.size === 1 && sel.has(solo) && !selected().some((i) => i.t === "cyl"); // a cylinder is held by its parts, so it cannot go anywhere alone
 const unmesh = (ids) => { S.joints = S.joints.filter((j) => j.k !== "mesh" || ids.has(j.a) === ids.has(j.b)); }; // a gear that is moved off its mate
 function soloOn(it) { // double-click: this part moves by itself until something else is clicked
-  if (!jointsOf(it.id).length || ["dim", "cyl"].includes(it.t)) return;
+  if (!jointsOf(it.id).length || ["dim", "cyl"].includes(it.t) || rackOf(it.id)) return;
   sel = new Set([it.id]); solo = it.id; panels(); redraw(); toast(`Now ${it.name || nameOf(it)} moves by itself. Click anywhere else to go back.`);
 }
+const rackPv = (v) => { const it = sel.size === 1 && selected()[0], T = it && it.t === "rack" && rackOf(it.id); return T && (!S.tri || v === home(T.pv)) ? T.pv : null; }; // a rack that is dragged slides along its pinion
 function grab(e) { // first movement of a drag: work out what comes along. Alt pulls the item off its connections.
   if (drag.moved) return;
   drag.moved = true;
@@ -2513,7 +2586,7 @@ function grab(e) { // first movement of a drag: work out what comes along. Alt p
   const who = new Set(sel), cy = sel.size === 1 && selected()[0]; if (cy && cy.t === "cyl" && drag.mode === "move") for (const i of [0, 1]) if (dimEnd(cy, i)) who.add(dimEnd(cy, i).b); // it takes the parts it holds along
   const one = drag.mode === "move" && oneOnly(), take = () => { const g = assembly(who); drag.orig = structuredClone(S.items.filter((i) => g.has(i.id))); drag.load = carried(who); drag.plan = S.tri && plan(who); };
   if (one) { alone(take); unmesh(new Set(drag.plan ? drag.plan.flatMap((q) => [...q.load.ids]) : drag.load.ids)); } else take();
-  const pv = !e.altKey && !one && (drag.mode === "move" || drag.off) && !selected().some((i) => i.lock || i.t === "dim") && pivotHolding(sel);
+  const pv = !e.altKey && !one && (drag.mode === "move" || drag.off) && !selected().some((i) => i.lock || i.t === "dim") && (rackPv(drag.v) || pivotHolding(sel));
   if (pv) { if (S.tri && drag.v !== home(pv)) drag.stuck = true; else drag.swing = pv.id; }
 }
 function moveSelection(e, p) {
@@ -2552,8 +2625,10 @@ function moveHandle(e, p) {
     it.pts[H.i] = p;
   } else if (H.k === "grow") it.w = clamp(o.w * dist([it.x, it.y], p) / (dist([it.x, it.y], drag.start) || 1), 1, 400);
   else if (H.k === "rad") it.pr = Math.max(1, dist([it.x, it.y], p));
-  else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; it.rot = a; }
-  else if (H.k === "end") {
+  else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; const T = isPinion(it) && rackOf(it.id); if (T) turnRack(T, a - T.pv.rot); else it.rot = a; }
+  else if (H.k === "end" && it.t === "rack") { // longer or shorter, in line with itself
+    const x = clamp(local(o, p)[0] * H.s + o.len * S.ppi / 2, S.ppi, 200 * S.ppi); it.len = Math.round(x / S.ppi * 8) / 8; [it.x, it.y] = world(o, [H.s * (it.len - o.len) / 2 * S.ppi, 0]);
+  } else if (H.k === "end") {
     const w = sizeOf(o).w * S.ppi / 2, a = world(o, [-H.s * w, 0]), skip = pinned(it.id, H.s < 0 ? 0 : 1).add(it.id + ":0").add(it.id + ":1"), q = e.altKey ? null : guideDot(p) || snapPoint(p, skip); drag.snap = q; p = q && dist(q, a) > S.ppi ? q : snapAngle(a, p, e); // also onto the end of another tube, a wheel or a motor
     it.len = clamp(dist(a, p) / S.ppi, .1, 200); it.rot = Math.atan2(H.s * (p[1] - a[1]), H.s * (p[0] - a[0])) / D2R;
     const L = it.len * S.ppi / 2 * H.s; it.x = a[0] + L * Math.cos(it.rot * D2R); it.y = a[1] + L * Math.sin(it.rot * D2R);
@@ -2562,7 +2637,7 @@ function moveHandle(e, p) {
     const w = Math.max(2, l[0] * H.a), h = Math.max(2, l[1] * H.b); it.pw = w; it.ph = h;
     [it.x, it.y] = world({ ...o, x: a[0], y: a[1] }, [H.a * w / 2, H.b * h / 2]);
   }
-  settle(it);
+  settle(it); rackFit();
 }
 function finishPoly(closed) {
   if (tool !== "poly" || !draft) return;
@@ -2604,8 +2679,7 @@ cv.addEventListener("pointerdown", (e) => {
     else { const q = snapAngle(draft.pts.at(-1), p, e); if (dist(q, draft.pts.at(-1)) > 3 / view.z) draft.pts.push(q); }
     redraw();
   } else if (tool === "note") {
-    drag = null; mark(); const n = make("note", { x: p[0], y: p[1], rot: 0, note: "Note" }); S.items.push(n); setTool("select"); sel = new Set([n.id]); changed();
-    setTimeout(() => { $("noteIn").focus(); $("noteIn").select(); }, 0);
+    drag = null; noteAt(p);
   } else if (tool === "pivot") { drag = null; addPivot((!e.altKey && snapPoint(p, new Set())) || p); }
   else if (tool === "origin") { drag = null; mark(); const q = snapPoint(p, new Set()) || p; if (S.tri) { Object.assign(S.tri.o, unplace(v, q)); S.tri.zero = true; } else S.origin = q; setTool("select"); changed(); toast("Positions are now measured from this point."); }
   else if (tool === "scale") { drag.mode = "scale"; scaleLine = [p, p]; $("err").textContent = ""; }
@@ -2629,8 +2703,8 @@ cv.addEventListener("pointermove", (e) => {
   drag.at = p;
   if (drag.mode === "pan") { view.x = e.clientX - drag.sx; view.y = e.clientY - drag.sy; }
   else if (drag.mode === "box") drag.box = p;
-  else if (drag.mode === "move") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; grab(e); moveSelection(e, p); holdLocks(); strokeFollows(drag.before); }
-  else if (drag.mode === "handle") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; grab(e); moveHandle(e, p); holdLocks(); strokeFollows(drag.before); }
+  else if (drag.mode === "move") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; grab(e); moveSelection(e, p); holdLocks(); rackFit(); strokeFollows(drag.before); }
+  else if (drag.mode === "handle") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; grab(e); moveHandle(e, p); holdLocks(); rackFit(); strokeFollows(drag.before); }
   else if (drag.mode === "pics") { if (!drag.moved && dist(p, drag.start) * view.z < 3) return; drag.moved = true; S.tri = copyTri(drag.from); movePics(drag.v, p[0] - drag.start[0], p[1] - drag.start[1]); }
   else if (drag.mode === "scale") scaleLine[1] = snapAngle(scaleLine[0], p, e);
   else if (draft) {
@@ -2677,7 +2751,7 @@ cv.addEventListener("wheel", (e) => { e.preventDefault(); const r = cv.getBoundi
 // ---------- Front view and side view of a part ----------
 const TWIN = { gear: "gearSide", pulley: "pulleySide", sprocket: "sprocketSide", belt: "beltSide", chain: "chainSide", wheel: "wheelSide", bearing: "bearingSide", shaftEnd: "shaft", tube: "tubeEnd" }; // a tube runs across the front view, and its cut end shows from the side
 const FRONT = { ...Object.fromEntries(Object.entries(TWIN).map(([a, b]) => [b, a])), roller: "wheel" };
-const viewNow = (it) => (it.t === "motor" || it.t === "bevel" || it.t === "gearbox" ? it.view : TWIN[it.t] ? "face" : FRONT[it.t] ? "side" : null); // null: it looks the same either way
+const viewNow = (it) => (isPinion(it) || it.t === "rack" ? null : it.t === "motor" || it.t === "bevel" || it.t === "gearbox" ? it.view : TWIN[it.t] ? "face" : FRONT[it.t] ? "side" : null); // null: it looks the same either way
 const viewChoices = (it) => (it.t === "bevel" ? BEVEL_VIEW : S.tri ? { face: "Face on", side: "Edge on" } : names(VIEW));
 function meshed(it) { const out = new Set([it]); for (const g of out) for (const j of jointsOf(g.id)) if (j.k === "mesh") out.add(byId(far(j, g.id).id)); return [...out]; }
 function turnPart(it, to) { // sizes the other view does not have are kept in alt, for turning it back
@@ -2706,22 +2780,30 @@ const canAct = (it) => !["arrow", "dim", "note", "pivot"].includes(it.t);
 
 // ---------- Right-click menu ----------
 let closeMenu = () => {};
+function writeNote(it) { noteFor = it.id; panels(); $("noteIn").focus(); $("noteIn").select(); }
+function noteAt(p) { // a new note on the drawing, ready to type in
+  mark(); const n = make("note", { x: p[0], y: p[1], rot: 0, note: "Note" }); S.items.push(n); setTool("select"); sel = new Set([n.id]); changed();
+  setTimeout(() => { $("noteIn").focus(); $("noteIn").select(); }, 0);
+}
 cv.addEventListener("contextmenu", (e) => {
-  closeMenu(); if (!started || tool !== "select") return;
+  closeMenu(); if (!started || draft || scaleLine) return; // not in the middle of a drawing
   if (drag) { if (drag.moved) return e.preventDefault(); drag = null; }
-  const it = pick(toDoc(e)); if (!it) return;
-  e.preventDefault(); if (!sel.has(it.id)) sel = new Set([it.id]); panels(); redraw();
-  const its = selected(), can = its.filter((i) => i.t !== "dim"), on = can.length && can.every((i) => i.lock), tied = its.some((i) => jointsOf(i.id).length);
-  const m = el("div", { className: "ctx" }); m.setAttribute("role", "menu"); m.setAttribute("aria-label", its.length > 1 ? `${its.length} items` : shortLabel(it));
+  const p = toDoc(e), it = pick(p); e.preventDefault(); if (tool !== "select") setTool("select");
+  if (!it) sel.clear(); else if (!sel.has(it.id)) sel = new Set([it.id]); panels(); redraw();
+  const its = selected(), can = its.filter((i) => i.t !== "dim"), on = can.length && can.every((i) => i.lock), tied = its.some((i) => jointsOf(i.id).some((j) => !inRack(j)));
+  const m = el("div", { className: "ctx" }); m.setAttribute("role", "menu"); m.setAttribute("aria-label", !it ? "Drawing" : its.length > 1 ? `${its.length} items` : shortLabel(it));
   const add = (text, fn) => { const b = el("button", { textContent: text, onclick: () => { closeMenu(); fn(); } }); b.setAttribute("role", "menuitem"); m.append(b); };
   const choice = (i, text, on, fn) => { const b = el("button", { className: "ico", onclick: () => { closeMenu(); fn(); } }); b.append(icon(i), text); b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", on); m.append(b); }, rule = () => m.append(el("hr"));
+  const main = (i, text, fn) => { const b = el("button", { className: "ico", onclick: () => { closeMenu(); fn(); } }); b.append(icon(i), text); b.setAttribute("role", "menuitem"); m.append(b); };
+  if (can.length) main(on ? "unlock" : "lock", on ? "Unlock" : "Lock in place", () => setLock(can, !on));
+  if (!it) main("note", "Add note here", () => noteAt(p)); else if (its.length === 1) main("note", it.note ? "Edit note" : "Add note", () => writeNote(it));
+  if (it) rule();
   const turn = its.filter(viewNow), acts = its.filter(canAct);
   if (turn.length && turn.every((i) => (i.t === "bevel") === (turn[0].t === "bevel"))) { for (const [k, n] of Object.entries(viewChoices(turn[0]))) choice(k === "input" ? "origin" : k, n, turn.every((i) => viewNow(i) === k), () => setView(turn, k)); rule(); }
-  if (acts.length) { for (const [k, n] of Object.entries(ACT)) choice(k, n, acts.every((i) => i.act === k), () => { mark(); acts.forEach((i) => (i.act = k)); changed(); }); rule(); }
-  if (can.length) add(on ? "Unlock" : "Lock in place", () => setLock(can, !on));
-  if (its.length === 1 && tied && !["dim", "cyl"].includes(it.t)) add("Move just this part", () => soloOn(it));
+  if (acts.length) { for (const [k, n] of Object.entries(ACT)) choice(k, n, acts.every((i) => i.act === k), () => { mark(); [...withRack(acts.map((i) => i.id))].map(byId).filter(canAct).forEach((i) => (i.act = k)); changed(); }); rule(); }
+  if (its.length === 1 && tied && !["dim", "cyl"].includes(it.t) && !rackOf(it.id)) add("Move just this part", () => soloOn(it));
   if (tied) add("Disconnect", () => { mark(); for (const i of its) detach(new Set([i.id])); changed(); toast("Disconnected."); });
-  add("Duplicate", duplicate); add("Delete", remove);
+  if (it) { add("Duplicate", duplicate); add("Delete", remove); }
   const away = (q) => { if (!m.contains(q.target)) closeMenu(); }, off = () => closeMenu();
   closeMenu = () => { closeMenu = () => {}; m.remove(); document.removeEventListener("pointerdown", away, true); removeEventListener("blur", off); cv.removeEventListener("wheel", off); };
   m.onkeydown = (q) => {
@@ -2833,7 +2915,7 @@ for (const [t, name] of TOOLS) { const pick = () => { begin(); setTool(t); }; le
 const VIEWS = ["front", "top", "side"], VIEW_NAME = { front: "Front", top: "Top", side: "Side" };
 const AX = { front: ["x", "y", "z"], top: ["x", "z", "y"], side: ["z", "y", "x"] }; // across, down, into the sheet
 // Size into the sheet, in inches, for things whose own view does not show it. The user can change it (th).
-const TH = { wheel: 1, tubeEnd: 12, shaftEnd: 8, bearing: .313, beltSide: 1, chainSide: 1, cyl: 1, rect: .25, circle: .25, path: .25 };
+const TH = { wheel: 1, rack: .5, tubeEnd: 12, shaftEnd: 8, bearing: .313, beltSide: 1, chainSide: 1, cyl: 1, rect: .25, circle: .25, path: .25 };
 const thick = (it) => it.th ?? TH[it.t];
 const home = (it) => it.v || "front";
 let activeV = "front", picTo = null, known = null; // view that gets the next pasted picture; view a file was asked for; Line up clicks so far
@@ -2878,7 +2960,8 @@ function proj(it, v) {
       if (ax[i] === V[2]) return as("bevel", { view: "input", rot: ax[o] === V[0] ? 0 : 90 });
       return as("bevel", { view: ax[n] === V[2] ? "side" : "face", rot: (ax[i] === V[0] ? 0 : 90) + (run * B[ax[i]][1] < 0 ? 180 : 0) });
     }
-    case "gear": case "pulley": case "sprocket": return as(it.t + "Side", { rot: along });
+    case "rack": return box(thick(it));
+    case "gear": case "pulley": case "sprocket": return as(it.t + "Side", { rot: along, ...(isPinion(it) ? { kind: "gearbox" } : {}) });
     case "wheel": case "bearing": return as(it.t + "Side", { rot: along, w: thick(it) });
     case "shaftEnd": return as("shaft", { rot: along, len: thick(it) });
     case "tubeEnd": return across || down ? as("tube", { rot: along, len: thick(it), face: Math.abs(span - TUBES[it.size].w) < .01 ? "wide" : "thin" }) : box(thick(it));
@@ -2905,7 +2988,7 @@ function depthSpan(it) { // [near, far] along the axis its own view can't show
 // Moving through depth: a belt keeps its pulleys and meshed gears stay in line, but parts sharing a shaft can sit side by side.
 const axial = (it) => it.t === "bevel" || it.t === "gearbox" || !!TYPES[it.t].link || it.t === "tubeEnd" || !!sizeOf(it)?.d;
 function mates(id) { // items that must stay at the same depth
-  const it = byId(id), out = new Set(jointsOf(id).filter((j) => j.k === "mesh").map((j) => far(j, id).id));
+  const it = byId(id), out = new Set(jointsOf(id).filter((j) => j.k === "mesh" || j.k === "rack").map((j) => far(j, id).id));
   const drives = (a, b) => (a.t === "belt" && b.t === "pulley") || (a.t === "chain" && b.t === "sprocket");
   ports(it).forEach((_, i) => { for (const k of pinned(id, i)) { const o = byId(+k.split(":")[0]); if (o !== it && (!(axial(it) && axial(o)) || drives(it, o) || drives(o, it))) out.add(o.id); } });
   return [...out];
@@ -2954,21 +3037,23 @@ function roomFor(tight) {
   n.pics = Object.fromEntries(Object.entries(t.pics).map(([v, q]) => [v, { ...q, x: q.x + move[v][0], y: q.y + move[v][1] }]));
   S.tri = n; sheetSize(S); view.x -= move.front[0] * view.z; view.y -= move.front[1] * view.z;
 }
-function toThree() { // the drawing becomes the front view, or the side view when its picture is a side view
+function toThree() { // the drawing becomes the front view, or the view that its picture shows
   if (S.tri) return; mark();
-  const side = S.view === "side", v = side ? "side" : "front", deep = Math.round(Math.min(S.W, S.H) * .8), gap = Math.round(Math.max(S.W, S.H) * .03), o = origin(), X = side ? Math.round(S.W * .8) : S.W, Z = side ? S.W : deep, dx = side ? 0 : Z + gap;
-  S.tri = { X, Y: S.H, Z, gap, sideFirst: true, left: !side, zero: !!S.origin, o: side ? { x: X / 2, y: o[1], z: o[0] } : { x: o[0], y: o[1], z: 0 }, at: {}, pics: S.img ? { [v]: { src: S.img, x: dx, y: Z + gap, w: S.W, h: S.H, ok: S.scaled, floor: S.floor } } : {} };
-  for (const it of S.items) { toView(it, v); shift(it, dx, Z + gap); }
-  activeV = side ? "front" : S.img ? "top" : "front"; S.img = S.origin = S.floor = S.view = null; sheetSize(S); setTool("select"); changed(); partMenu(); fit();
+  const v = S.view || "front", base = S.base, side = v === "side", top = v === "top", deep = Math.round(Math.min(S.W, S.H) * .8), gap = Math.round(Math.max(S.W, S.H) * .03), o = origin();
+  const X = side ? Math.round(S.W * .8) : S.W, Y = top ? deep : S.H, Z = side ? S.W : top ? S.H : deep, dx = side ? 0 : Z + gap, dy = top ? 0 : Z + gap;
+  S.tri = { X, Y, Z, gap, sideFirst: true, from: v, left: !side && !base, zero: !!S.origin, o: side ? { x: X / 2, y: o[1], z: o[0] } : top ? { x: o[0], y: Y, z: Z - o[1] } : { x: o[0], y: o[1], z: 0 }, at: {}, pics: S.img ? { [v]: { src: S.img, x: dx, y: dy, w: S.W, h: S.H, ok: S.scaled, floor: S.floor, base } } : {} };
+  for (const it of S.items) { toView(it, v); shift(it, dx, dy); }
+  activeV = side || top ? "front" : S.img ? "top" : "front"; S.img = S.origin = S.floor = S.view = null; S.base = false; sheetSize(S); setTool("select"); changed(); partMenu(); fit();
   toast(`Your drawing is now the ${v} view. Undo goes back to one view.`);
+  if (base) allStock(STOCK.find((q) => q.view === v), S.tri);
 }
 function toOne() { // keeps the front view, or the side view when the front is empty, at the picture's own size when there is one
   if (!S.tri) return; mark();
-  const v = !S.tri.pics.front && S.tri.pics.side && !S.items.some((i) => home(i) === "front") ? "side" : "front", q = S.tri.pics[v], im = q && images.get(q.src), [x, y] = q ? [q.x, q.y] : pane(v), f = im ? im.naturalWidth / q.w : 1, lost = S.items.some((i) => home(i) !== v) || VIEWS.some((o) => o !== v && S.tri.pics[o]);
+  const has = (v) => S.items.some((i) => home(i) === v), was = S.tri.from, v = has(was) || (S.tri.pics[was] && !S.items.length) ? was : !has("front") && (has("side") || !S.tri.pics.front) && (S.tri.pics.side || has("side")) ? "side" : "front", q = S.tri.pics[v], im = q && images.get(q.src), [x, y] = q ? [q.x, q.y] : pane(v), f = im ? im.naturalWidth / q.w : 1, lost = S.items.some((i) => home(i) !== v) || VIEWS.some((o) => o !== v && S.tri.pics[o]);
   const at = (p) => [(p[0] - x) * f, (p[1] - y) * f], o = place(v, S.tri.o);
   S.items = S.items.filter((i) => home(i) === v); const ids = new Set(S.items.map((i) => i.id)); S.joints = S.joints.filter((j) => ids.has(j.a) && ids.has(j.b) && !j.v);
   for (const it of S.items) { if (it.pts) it.pts = it.pts.map(at); else [it.x, it.y] = at([it.x, it.y]); for (const k of ["pw", "ph", "pr", "off"]) if (it[k]) it[k] *= f; delete it.v; delete it.z; }
-  S.W = im ? im.naturalWidth : S.tri.X; S.H = im ? im.naturalHeight : S.tri.Y; S.ppi *= f; S.origin = S.tri.zero ? at(o) : null; S.img = q ? q.src : null; S.floor = q ? q.floor ?? null : null; S.view = v === "side" ? v : null; if (q) S.scaled = S.scaled && q.ok; S.tri = null;
+  S.W = im ? im.naturalWidth : S.tri.X; S.H = im ? im.naturalHeight : S.tri.Y; S.ppi *= f; S.origin = S.tri.zero ? at(o) : null; S.img = q ? q.src : null; S.floor = q ? q.floor ?? null : null; S.base = !!q && !!q.base; S.view = v === "side" || S.base ? v : null; if (q) S.scaled = S.scaled && q.ok; S.tri = null;
   sel.clear(); setTool("select"); changed(); partMenu(); fit(); toast(lost ? `Only the ${v} view is kept. Undo brings the other views back.` : "Back to one view.");
 }
 
@@ -2976,7 +3061,7 @@ function toOne() { // keeps the front view, or the side view when the front is e
 const needScale = () => (S.tri ? VIEWS.filter((v) => S.tri.pics[v] && !S.tri.pics[v].ok) : S.scaled ? [] : ["front"]);
 function setPic(v, src, w, h) {
   mark(); const t = S.tri, old = t.pics[v], [x, y, X, Y] = pane(v);
-  if (old && Math.abs(old.w / old.h - w / h) < .002) t.pics[v] = { ...old, src, floor: null };
+  if (old && Math.abs(old.w / old.h - w / h) < .002) t.pics[v] = { ...old, src, floor: null, base: false };
   else { const k = Math.min((X - x) / w, (Y - y) / h); t.pics[v] = { src, x: (x + X - w * k) / 2, y: (y + Y - h * k) / 2, w: w * k, h: h * k, ok: false }; }
   const ok = t.pics[v].ok; activeV = VIEWS.find((q) => !t.pics[q]) || v; setTool(ok ? "select" : "scale"); changed(); fit();
   toast(ok ? "Picture replaced. The scale was kept." : `${VIEW_NAME[v]} picture added. Drag along something you know the size of.`);
@@ -3065,7 +3150,7 @@ async function addPicture(blob, to) {
     const url = c.toDataURL("image/png"); await loadImg(url);
     if (S.tri) return setPic(to || activeV, url, c.width, c.height);
     mark(); const same = S.img && S.W === c.width && S.H === c.height, had = S.items.length;
-    S.img = url; S.floor = S.view = null; if (!same) { S.W = c.width; S.H = c.height; S.ppi = c.width / 40; S.scaled = false; S.origin = null; }
+    S.img = url; S.floor = S.view = null; S.base = false; if (!same) { S.W = c.width; S.H = c.height; S.ppi = c.width / 40; S.scaled = false; S.origin = null; }
     started = true; setTool(S.scaled ? "select" : "scale"); fit(); changed();
     toast(same ? "Picture replaced. The scale was kept." : had ? "Picture added behind your marks. Set the scale next." : "Now drag along something you know the size of.");
   } catch (e) { toast("That file could not be opened as a picture."); } finally { URL.revokeObjectURL(src); }
@@ -3073,32 +3158,44 @@ async function addPicture(blob, to) {
 // Pictures that come with the page, straight on and already to scale. To add one, put its file in stock/ and a line here:
 // its group in the menu, title, file, inches wide and high, which view it shows, and where its zero point is
 // (inches from the left and from the top of the picture), and how many inches down the floor is. The first one is there when the page opens.
+// The ones in a group belong together: their zero points are the same spot, so three views shows them all, lined up.
 const STOCK = [
   { group: "2026 game", title: "Drive base, side view (2026 robot, Miami)", file: "2026-miami-drive-base-side.png", w: 36, h: 14.5, view: "side", zero: [4, 14], floor: 14, where: "on the floor under the front of the frame" },
+  { group: "2026 game", title: "Drive base, front view (2026 robot, Miami)", file: "2026-miami-drive-base-front.png", w: 36, h: 14.5, view: "front", zero: [18, 14], floor: 14, where: "on the floor under the middle of the frame" },
+  { group: "2026 game", title: "Drive base, top view (2026 robot, Miami)", file: "2026-miami-drive-base-top.png", w: 36, h: 36, view: "top", zero: [18, 32], where: "at the front of the frame, in the middle" },
 ];
-async function addStock(q, how) { // how: "open" when the page opens, "new" for a new drawing
+async function stockUrl(q) { // the picture itself, kept inside the drawing, so a saved file opens anywhere
+  const r = await fetch("stock/" + q.file); if (!r.ok) throw new Error("no picture"); const f = new FileReader(), b = await r.blob();
+  const url = await new Promise((res, rej) => { f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); }); await loadImg(url); return url;
+}
+async function allStock(q, after) { // every view of it, in the three views; after: the drawing that was just turned into three views, so this is part of the same undo step
   try {
-    const raw = await loadImg("stock/" + q.file), c = el("canvas", { width: raw.naturalWidth, height: raw.naturalHeight }), g = c.getContext("2d");
-    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(raw, 0, 0);
-    const url = c.toDataURL("image/png"); await loadImg(url); if (how === "open" && started) return true; // kept inside the drawing, so a saved file opens anywhere
+    const set = STOCK.filter((o) => o.group === q.group), urls = await Promise.all(set.map(stockUrl)); if (after ? S.tri !== after && !(S.tri && S.tri.pics[after.from]?.base) : !S.tri) return false;
+    if (!after) mark(); const t = S.tri; if (!S.scaled) { const [x, y, X, Y] = pane(q.view); S.ppi = Math.min((X - x) / q.w, (Y - y) / q.h) * .9; S.scaled = true; }
+    const k = S.ppi, had = set.find((o) => t.pics[o.view]?.base), p = had && t.pics[had.view], at = { x: t.X / 2, y: t.Y - .5 * k, z: 4 * k }; // where the zero point goes; a view that is there already stays put
+    if (t.zero) Object.assign(at, t.o); if (p) Object.assign(at, unplace(had.view, [p.x + had.zero[0] * k, p.y + had.zero[1] * k]));
+    t.left = false; // the front of the robot is on the left in the side picture
+    set.forEach((o, i) => { const c = place(o.view, at); t.pics[o.view] = { src: urls[i], x: c[0] - o.zero[0] * k, y: c[1] - o.zero[1] * k, w: o.w * k, h: o.h * k, ok: true, tie: true, floor: o.floor ? o.floor / o.h : null, base: true }; });
+    t.at = { ...at }; if (!t.zero) { t.o = { ...at }; t.zero = true; }
+    if (!after) { sel.clear(); setTool("select"); } changed(); partMenu(); fit(); if (!after) toast("The drive base is in all three views, at true size.");
+    return true;
+  } catch (e) { toast("The drive base pictures could not be loaded. Check your connection and try again."); return false; }
+}
+async function addStock(q, how) { // how: "open" when the page opens, "new" for a new drawing
+  if (S.tri && !how) return allStock(q);
+  try {
+    const url = await stockUrl(q), raw = images.get(url); if (how === "open" && started) return true;
     if (!how) mark(); const had = S.items.length > 0;
-    if (S.tri) {
-      const t = S.tri, [x, y, X, Y] = pane(q.view), old = t.pics[q.view]; if (!S.scaled) { S.ppi = Math.min((X - x) / q.w, (Y - y) / q.h) * .9; S.scaled = true; }
-      const w = q.w * S.ppi, h = q.h * S.ppi; if (q.view === "side") t.left = false; // the front of the robot is on the left in the picture
-      t.pics[q.view] = { src: url, x: old ? old.x + (old.w - w) / 2 : (x + X - w) / 2, y: old ? old.y + (old.h - h) / 2 : (y + Y - h) / 2, w, h, ok: true, floor: q.floor / q.h };
-      activeV = q.view;
-    } else {
-      if (!S.scaled || !had) S.ppi = raw.naturalWidth / q.w; // keep the scale of parts that are already placed
-      S.img = url; S.W = q.w * S.ppi; S.H = q.h * S.ppi; S.scaled = true; S.origin = q.zero.map((v) => v * S.ppi); S.floor = q.floor / q.h; S.view = q.view;
-    }
+    if (!S.scaled || !had) S.ppi = raw.naturalWidth / q.w; // keep the scale of parts that are already placed
+    S.img = url; S.W = q.w * S.ppi; S.H = q.h * S.ppi; S.scaled = true; S.origin = q.zero.map((v) => v * S.ppi); S.floor = q.floor ? q.floor / q.h : null; S.view = q.view; S.base = true;
     started = true; if (had) settleAll(); sel.clear(); setTool("select"); partMenu(); changed(); fit();
-    if (!how) toast(S.tri ? `${q.title} added at true size.` : `${q.title} added at true size. The zero point is ${q.where}.`);
+    if (!how) toast(`${q.title} added at true size. The zero point is ${q.where}.`);
     return true;
   } catch (e) { if (how !== "open") toast("That stock picture could not be loaded. Check your connection and try again."); }
 }
 function noPicture() { // takes the pictures away and keeps the parts
   mark(); started = true;
-  if (S.tri) S.tri.pics = {}; else if (S.items.length) S.img = S.floor = S.view = null; else S = blank();
+  if (S.tri) S.tri.pics = {}; else if (S.items.length) (S.img = S.floor = S.view = null, S.base = false); else S = blank();
   if (!S.scaled) { S.ppi = 40; S.scaled = true; settleAll(); }
   setTool("select"); changed(); fit(); toast("The picture is gone. Undo brings it back.");
 }
@@ -3155,7 +3252,7 @@ function showNames(on) { allNames = on; $("textBtn").setAttribute("aria-pressed"
 const spot = (x, y) => { const o = origin(); return [o[0] + x * S.ppi, o[1] - y * S.ppi]; }; // inches from the front of the frame at the floor
 const POST = [[1, 4.4], [1, 9.2]], ROLLER = [-8, 6.4], GUIDE_STEPS = 12;
 async function startGuide() {
-  if (S.items.length || S.tri || S.floor == null || S.img == null) { if (started) mark(); S = blank(); started = true; if (!await addStock(STOCK[0], "new")) return; if (undoStack.length) toast("This is a new drawing. Undo brings the old one back."); }
+  if (S.items.length || S.tri || S.view !== "side" || !S.base || S.img == null) { if (started) mark(); S = blank(); started = true; if (!await addStock(STOCK[0], "new")) return; if (undoStack.length) toast("This is a new drawing. Undo brings the old one back."); }
   Object.assign(guide, { on: true, step: 0, post: null, arm: null, size: null, ran: "", swung: false, copied: false }); sel.clear(); setTool("select");
   const [a, b] = [spot(-18, 15), spot(32, -1)], w = cv.clientWidth, h = cv.clientHeight, z = Math.min(w / (b[0] - a[0]), h / (b[1] - a[1])); view = { z, x: (w - (a[0] + b[0]) * z) / 2, y: (h - (a[1] + b[1]) * z) / 2 }; redraw();
 }
@@ -3189,7 +3286,7 @@ function guideNow() { // [step, what to do, how, what to light up, dots, whether
   if (!guide.ran && !all("pivot").length) return only(motor.id) ? [8, "Run the motor", "Press Run on the right to see what the motor turns.", "#motion .pic", []] : [8, "Run the motor", "Click the motor.", "", [m], 0, 1];
   if (all("pivot").length) return [9, "Make it swing", "That pivot is not swinging just the arm. Press Undo, then click the arm before you press Pivot.", "#undo", []];
   if (tool === "pivot" && pivotFor.includes(arm) && !pivotFor.includes(guide.post.id)) return [9, "Make it swing", "Click the yellow dot, where the arm meets the post.", "", [top]];
-  return only(arm) && tool === "select" ? [9, "Make it swing", "The arm is picked. Now press Pivot on the left.", "[data-tool=pivot]", []] : [9, "Make it swing", tool === "select" ? "Click the yellow dot to pick the arm." : "Press Move on the left first, then pick the arm.", tool === "select" ? "" : "[data-tool=select]", tool === "select" ? [body] : [], 0, 1];
+  return only(arm) && tool === "select" ? [9, "Make it swing", "The arm is picked. Now press Motion on the left.", "[data-tool=pivot]", []] : [9, "Make it swing", tool === "select" ? "Click the yellow dot to pick the arm." : "Press Move on the left first, then pick the arm.", tool === "select" ? "" : "[data-tool=select]", tool === "select" ? [body] : [], 0, 1];
 }
 function guideGlow() { // also after the parts menu is drawn again
   for (const b of document.querySelectorAll(".show")) b.classList.remove("show");
@@ -3266,7 +3363,7 @@ function onKey(e) {
   else if (k.startsWith("arrow") && sel.size && e.target.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mark(); const s = S.ppi * (e.shiftKey ? 1 : 1 / 16); const was = structuredClone(S.items), dx = { arrowleft: -s, arrowright: s }[k] || 0, dy = { arrowup: -s, arrowdown: s }[k] || 0; const go = () => { if (S.tri) slide(plan(sel), pickV, dx, dy); else carry(carried(sel), dx, dy); }, one = oneOnly(); if (one) { alone(go); unmesh(sel); } else go(); if (lockMoved(was) || (!one && pivotHolding(sel))) { S.items = was; toast(LOCKED); } pruneNote(); changed(); }
 }
 document.addEventListener("keydown", onKey);
-document.addEventListener("keyup", (e) => { if (e.key === " " && space) { space = false; cv.style.cursor = tool === "select" ? "default" : "crosshair"; } });
+document.addEventListener("keyup", (e) => { if (e.key === " " && space) { space = false; cv.style.cursor = tool === "select" ? "default" : CROSS; } });
 // Inside the site page, keyboard focus can sit outside this frame, so take a pasted screenshot from there too.
 try { if (parent !== window) { parent.document.addEventListener("paste", onPaste); addEventListener("pagehide", () => parent.document.removeEventListener("paste", onPaste)); } } catch (e) {}
 

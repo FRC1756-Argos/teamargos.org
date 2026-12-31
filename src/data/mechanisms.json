@@ -904,6 +904,28 @@
     "animated": true
   },
   {
+    "file": "Puncher_118_2014",
+    "title": "Puncher",
+    "type": "Shooter",
+    "credit": "Team 118, 2014",
+    "what": "A strong spring pushes a big round plate into the ball. A screw pulls the plate back, a hook holds it, and the ball flies when the hook lets go",
+    "steps": [
+      "A hook grabs the knob on the back of the plunger.",
+      "Two motors turn a long screw. It pulls the hook and the plunger back and squeezes a strong spring.",
+      "The ball sits on two bent tubes in front of the plate.",
+      "An air cylinder opens the hook. The spring pushes the plate out and the ball flies.",
+      "The screw brings the hook forward again for the next shot."
+    ],
+    "source": "FRC Team 118, Robonauts, 2014 robot",
+    "game": "2014 FRC, AERIAL ASSIST",
+    "piece": "Ball: exercise ball with nylon cover, about 24 in diameter",
+    "drive": "Two mini CIMs with 30T and 42T gears into a DeWalt drill gearbox, 22T to 22T #25 chain, then a ball screw. The ratio of the gearbox is not known. An air cylinder opens the hook",
+    "builtFor": "22 x 33.5 in frame, standing on the front and back frame tubes",
+    "watch": "The loaded spring is dangerous: never reach in front of the plate, and add a way to lock it. Something has to hold the ball down on the tusks while driving",
+    "animation": "The ball path and all speeds are guesses, and the shot is much slower than real. How the ball gets on to the tusks, and the arm that holds it there, are not shown. The number of coils and the turns of the screw are not from the CAD. The 4.6 in of travel is worked out from where the spring guides touch, and the 30 degree hook angle is a guess",
+    "animated": true
+  },
+  {
     "file": "Shooter_Ball_Tunnel_1678_2026",
     "title": "Shooter with ball tunnel and moving hood",
     "type": "Shooter",
