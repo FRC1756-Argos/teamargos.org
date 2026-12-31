@@ -79,7 +79,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .pics { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
 .pic { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 1px; font-size: 11.5px; line-height: 1.15; font-weight: 600; }
 .pic svg, .ico svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#marks { grid-template-columns: 1fr 1.3fr 1fr 1fr; }
+#marks { grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr; }
 /* A small one-line switch */
 .slim { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 6px; }
 .slim .pic { flex: 1 1 auto; flex-direction: row; justify-content: center; gap: 4px; padding: 3px 5px; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
@@ -113,8 +113,16 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 #welcome ol { margin: 0 0 12px; padding-left: 20px; }
 select.stock { width: 10.2em; font-weight: 600; cursor: pointer; }
 #zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
-#toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: #1c1e21; color: #fff; padding: 7px 14px; border-radius: var(--radius); max-width: 80%; }
+#toast { position: absolute; left: 50%; bottom: 54px; pointer-events: none; transform: translateX(-50%); background: #1c1e21; color: #fff; padding: 7px 14px; border-radius: var(--radius); max-width: 80%; }
 #toast:empty { display: none; }
+#try { position: absolute; left: 10px; top: 10px; width: 250px; padding: 8px 12px 10px; border-radius: 8px; border-left: 4px solid var(--brand); background: #1c1e21; color: #fff; box-shadow: 0 4px 18px #0006; }
+#try[hidden] { display: none; }
+#try div { display: flex; justify-content: space-between; align-items: center; color: #b8bcc4; }
+#try button { border: 0; background: none; color: inherit; padding: 2px 4px; }
+#try p { margin: 4px 0 0; font-size: 13px; color: #d0d3d9; }
+.show { animation: show 1.2s ease-in-out infinite alternate; }
+@keyframes show { from { box-shadow: 0 0 0 2px var(--brand); } to { box-shadow: 0 0 0 5px #ffc80066; } }
+@media (prefers-reduced-motion: reduce) { .show { animation: none; box-shadow: 0 0 0 3px var(--brand); } }
 label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 13px; }
 label > input, label > select, label > textarea { margin-top: 3px; font-weight: 400; font-size: 14px; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -135,6 +143,8 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   #parts, #side { border: 0; }
   #lib { flex: none; max-height: 320px; }
 }
+.ctx[hidden] { display: none; }
+.ctx button:disabled { opacity: .45; }
 .ctx { position: fixed; z-index: 20; display: grid; min-width: 170px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 24px #0008; }
 .ctx button { text-align: left; border-color: transparent; background: none; padding-block: 4px; }
 .ctx hr { width: 100%; margin: 3px 0; border: 0; border-top: 1px solid var(--line); }
@@ -145,30 +155,30 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 <body>
 <header id="bar">
   <h1>CAD Markup Sketch</h1>
+  <button class="pic" data-i="fresh" id="fileBtn" aria-haspopup="true" aria-expanded="false" title="New, save, open, download or copy the list">File</button>
+  <div class="ctx" id="fileMenu" hidden>
+    <button class="ico" data-i="fresh" id="clear" title="Start again. Undo brings the old drawing back.">New drawing</button>
+    <button class="ico" data-i="open" id="open" title="Open a drawing you saved">Open…</button>
+    <button class="ico" data-i="save" id="save" title="Save a copy to your computer that you can open and change later">Save</button>
+    <hr>
+    <button class="ico" data-i="down" id="download" title="Save the picture to your computer">Download picture</button>
+    <button class="ico" data-i="list" id="copyText" title="Copy a list of every part with its size and position in inches">Copy list</button>
+  </div>
+  <input type="file" id="docFile" accept=".json,application/json" hidden>
   <button class="pic" data-i="shot" id="addPic" title="Add a CAD screenshot. You can also paste one with Ctrl+V.">Screenshot</button>
   <input type="file" id="picFile" accept="image/*" hidden>
   <span class="bit"></span>
   <button class="pic" data-i="undo" id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="pic" data-i="redo" id="redo" title="Redo (Ctrl+Y)">Redo</button>
   <span class="bit"></span>
-  <button class="pic" data-i="fresh" id="clear" title="New drawing">New</button>
-  <button class="pic" data-i="save" id="save" title="Save an editable copy to your computer">Save</button>
-  <button class="pic" data-i="open" id="open" title="Open a drawing you saved">Open</button>
-  <input type="file" id="docFile" accept=".json,application/json" hidden>
-  <span class="bit"></span>
   <button class="pic" data-i="play" id="tutorial" title="Watch how to build a simple slap down intake (under 3 minutes)">Tutorial</button>
   <span class="gap"></span>
-  <button class="pic" data-i="text" id="textBtn" title="Hide or show the text on the screen (H key). Copied pictures always have all the text.">Hide text</button>
-  <button class="pic" data-i="list" id="copyText" title="Copy a list of every item with its size and position in inches">Copy list</button>
-  <button class="pic" data-i="down" id="download" title="Download the picture">Download</button>
-  <button class="pic go" data-i="copy" id="copyPic" title="Copy the picture, ready to paste">Copy picture</button>
+  <button class="pic go" data-i="copy" id="copyPic" title="Copy the picture with every name, size and position, ready to paste. A screenshot of the page leaves those out.">Copy picture</button>
 </header>
 
 <aside id="parts" aria-label="Drawing tools and parts">
   <div>
-    <h2 id="soloLbl">Move</h2>
-    <div class="pics" id="soloPick" style="--n:2" role="group" aria-labelledby="soloLbl"></div>
-    <h2 id="toolLbl">Draw</h2>
+    <h2 id="toolLbl">Move and draw</h2>
     <div class="pics" id="tools" style="--n:5" role="group" aria-labelledby="toolLbl"></div>
     <div class="pics" id="marks" role="group" aria-label="Mark up"></div>
   </div>
@@ -189,7 +199,8 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
     </ol>
     <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><select class="stock" aria-label="Stock picture"></select><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button><button id="wTutorial">▶ Watch the tutorial</button></div>
   </div>
-  <div id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key)">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
+  <div id="zoom"><button class="ico" data-i="text" id="textBtn" aria-pressed="false" title="Show every name on the screen (H key). Copied pictures always have them.">Names</button><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key). Scroll to zoom. Hold Space and drag to look around.">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
+  <div id="try" hidden><div><small id="tryNo"></small><button id="tryX" title="Close" aria-label="Close">✕</button></div><b id="tryText"></b><p id="tryHint"></p></div>
   <div id="toast" role="status"></div>
 </main>
 
@@ -737,8 +748,10 @@ let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
 let undoStack = [], redoStack = [], started = false, opening = true;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
-let solo = false; // what a drag moves: false is everything connected, true is one part
-let noText = false; // the Hide text button
+let solo = 0; // id of the part that was double-clicked, which then moves without the rest of its mechanism
+let allNames = false; // the Names button: every name on the screen, not just the part that is pointed at or clicked
+let over = 0; // id of the part under the pointer
+let exporting = false; // drawing a copied picture
 let bigger = 1; // a copied picture of something very large gets larger labels, so they stay readable
 const U = () => Math.max(S.W, S.H) / 1400 * bigger; // annotation size unit
 
@@ -871,7 +884,7 @@ function inPoly(p, P) {
 }
 // inside=false ignores the interior of drawn shapes, so parts under a big outline can still be picked.
 function hits(it, p, tol, inside) {
-  if (it.t === "note") { const b = bounds(it); return !noText && p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]; }
+  if (it.t === "note") { const b = bounds(it); return p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]; }
   if (TYPES[it.t].link) { const r = linkRadii(it), s = segDist(p, ...it.pts); return s.d < r[0] + (r[1] - r[0]) * s.t + tol; }
   if (it.t === "dim") return segDist(p, ...dimLine(it)).d < tol;
   if (it.t === "cyl") return segDist(p, ...it.pts).d < CYLS[it.sort].d * S.ppi / 2 + tol;
@@ -1301,7 +1314,6 @@ function drawItem(c, it) {
     for (const p of [a, b]) { c.moveTo(p[0] - dx, p[1] - dy); c.lineTo(p[0] + dx, p[1] + dy); }
     halo(c, col, 2 * u); c.fillStyle = col; arrowHead(c, a, b, 10 * u); arrowHead(c, b, a, 10 * u);
   } else if (it.t === "note") {
-    if (noText) return c.restore();
     const b = noteBox(it);
     c.fillStyle = "#fffbe0"; c.strokeStyle = col; c.lineWidth = 1.5 * u; c.beginPath(); c.roundRect(it.x, it.y, b.w, b.h, 4 * u); c.fill(); c.stroke();
     c.fillStyle = "#111"; c.font = `600 ${b.px}px system-ui, sans-serif`; c.textBaseline = "top";
@@ -1422,13 +1434,18 @@ function shortLabel(it) {
   return (pre + (s ? s() : it.act === "add" ? "NEW SHAPE" : it.act === "remove" ? "THIS" : "SHAPE")).trim();
 }
 function drawLabel(c, it, used, src = it) {
-  if (it.t === "note" || noText) return;
-  const u = U(), text = it.g ? it.tag : shortLabel(src), px = 13 * u, dl = it.t === "dim" && dimLine(it), b = dl ? [Math.min(dl[0][0], dl[1][0]), Math.min(dl[0][1], dl[1][1]), Math.max(dl[0][0], dl[1][0]), Math.max(dl[0][1], dl[1][1])] : bounds(it);
+  if (it.t === "note" || !(exporting || allNames || it.t === "dim" || sel.has(it.id) || over === it.id)) return;
+  const u = U(), text = it.g || (exporting && it.t !== "dim") ? it.tag : shortLabel(src), // a copied picture has the full names in the list under it
+    px = 13 * u, dl = it.t === "dim" && dimLine(it), b = dl ? [Math.min(dl[0][0], dl[1][0]), Math.min(dl[0][1], dl[1][1]), Math.max(dl[0][0], dl[1][0]), Math.max(dl[0][1], dl[1][1])] : bounds(it);
   c.font = `700 ${px}px system-ui, sans-serif`; c.textBaseline = "middle";
   const w = c.measureText(text).width + px, h = px * 1.5;
   let x = (b[0] + b[2]) / 2 - w / 2, y = b[3] + 6 * u;
   if (it.t === "dim" || it.t === "arrow") y = (b[1] + b[3]) / 2 + 10 * u;
   if (S.tri) { x = clamp(x, 0, Math.max(0, S.W - w)); if (y + h > S.H && b[3] <= S.H + 1) y = Math.max(0, b[3] - h - 6 * u); } // the canvas has no edge, but the three views do
+  if (exporting && !S.tri && it.t !== "dim") { // short tags also fit side by side, so they need not cover the part above
+    const at = [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [2, 0], [-2, 0]].find(([m, n]) => used.every((l) => x + m * (w + 3 * u) + w < l[0] || x + m * (w + 3 * u) > l[0] + l[2] || y + (n + 1.15) * h < l[1] || y + n * h * 1.15 > l[1] + l[3]));
+    if (at) { x += at[0] * (w + 3 * u); y += at[1] * h * 1.15; }
+  }
   // Step down, then up, past labels that are already there.
   const free = (q) => used.every((l) => x + w < l[0] || x > l[0] + l[2] || q + h < l[1] || q > l[1] + l[3]);
   for (const n of [0, 1, -1, 2, -2, 3, -3]) { const q = y + n * h * 1.15; if (free(q) && (!S.tri || (q >= 0 && (n <= 0 || q + h <= S.H)))) { y = q; break; } }
@@ -1504,7 +1521,7 @@ function paint() {
     const b = bounds(it), p = 5 * z; cx.setLineDash([5 * z, 4 * z]); cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); cx.setLineDash([]);
   }
   const lit = tool === "pivot" ? pivotFor.filter(byId) : [...sel];
-  if (lit.length) { const g = assembly(lit); cx.globalAlpha = .5; cx.setLineDash([2 * z, 4 * z]); for (const it of drawn()) if (g.has(it.id) && !sel.has(it.id)) { const b = bounds(it), p = 5 * z; cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); } cx.setLineDash([]); cx.globalAlpha = 1; }
+  if (lit.length && !oneOnly()) { const g = assembly(lit); cx.globalAlpha = .5; cx.setLineDash([2 * z, 4 * z]); for (const it of drawn()) if (g.has(it.id) && !sel.has(it.id)) { const b = bounds(it), p = 5 * z; cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); } cx.setLineDash([]); cx.globalAlpha = 1; }
   if (tool === "dim" && !drag && hover) { circ(cx, ...hover.at, 9 * z); cx.lineWidth = 3 * z; cx.stroke(); cx.lineWidth = 1.5 * z; }
   for (const it of drawn()) if (it.lock) { // a padlock on screen only, not in the copied picture
     const b = bounds(it), x = (b[0] + b[2]) / 2 + 13 * z, y = (b[1] + b[3]) / 2 - 15 * z;
@@ -1612,9 +1629,9 @@ function pictureBox() { // what a copied picture shows: all of the drawing, its 
   const tall = Math.max(0, 300 - b[3] + b[1]) / 2, wide = Math.max(0, Math.max(600, (b[3] - b[1]) * .6) - b[2] + b[0]) / 2; // wide enough for the text under it
   return S.img || S.tri ? b : [b[0] - wide, b[1] - tall, b[2] + wide, b[3] + tall];
 }
-function exportCanvas() { // always with all the text: Hide text is only for the screen
-  const hid = noText; noText = false; const q = pictureBox(); bigger = S.img || S.tri ? 1 : Math.max(1, Math.max(q[2] - q[0], q[3] - q[1]) / Math.max(S.W, S.H));
-  try { return pictureOf(pictureBox()); } finally { bigger = 1; noText = hid; }
+function exportCanvas() { // every part has its tag, whatever the screen shows
+  exporting = true; const q = pictureBox(); bigger = S.img || S.tri ? 1 : Math.max(1, Math.max(q[2] - q[0], q[3] - q[1]) / Math.max(S.W, S.H));
+  try { return pictureOf(pictureBox()); } finally { bigger = 1; exporting = false; }
 }
 function pictureOf(b) {
   const w = b[2] - b[0], h = b[3] - b[1], k = clamp(1600 / Math.max(w, h), Math.min(1, 3000 / Math.max(w, h)), 3), W = Math.max(900, Math.round(w * k));
@@ -1718,6 +1735,7 @@ function optionField([k, label, type, , lo, hi], val, put, back) {
 function scaleHint() {
   $("scaleInfo").textContent = tool === "scale" && !scaleLine ? TOOL_HELP.scale : S.tri ? (needScale().length ? "Draw along something you know the size of, in each picture." : "All three views share one scale. Parts are true size.") : S.scaled ? (S.img ? `The picture is ${f2(S.W / S.ppi)} in wide. Parts are true size.` : `Each grid square is ${{ 1: "1 inch", 12: "1 foot", 120: "10 feet" }[gridStep] || "100 feet"}.`) : "Not set. Use a straight-on view, because sizes in an angled view don't measure true.";
 }
+let tryAt = 0, tryHad = new Set(); // the "Try it" step, and the parts that were there before it
 let noteFor = null, nearOpen = false, needSetup = false; // part whose empty note box is open; whether its connections are unfolded
 const nameOf = (it) => ({ gear: "Gear", belt: "Belt", pulley: "Pulley", chain: "Chain", sprocket: "Sprocket", wheel: "Wheel", roller: "Roller", bevel: "Bevel gearbox", ball: "Game piece", cyl: CYLS[it.sort]?.name, pivot: it.slide ? "Slide" : "Pivot", rect: "Box", circle: "Circle", path: it.closed ? "Outline" : "Line" }[it.t.replace(/Side$/, "")] || kindOf(it).name);
 function foldSetup() { // unfolds Scale and views while it is needed, and folds it again after; in between it is up to the user
@@ -1726,7 +1744,7 @@ function foldSetup() { // unfolds Scale and views while it is needed, and folds 
 }
 function panels() {
   $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
-  for (const b of document.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === tool && (tool !== "select" || !!+b.dataset.solo === solo));
+  for (const b of document.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === tool);
   $("welcome").hidden = started || opening; $("banner").hidden = !started || !needScale().length || tool === "scale";
   $("banner").firstElementChild.textContent = S.tri && needScale().length ? `Set the scale of the ${needScale().map((v) => VIEW_NAME[v].toLowerCase()).join(" and ")} picture so it matches the parts.` : "Parts are not true size yet. Set the scale from something you know the size of.";
   triPanel();
@@ -1738,7 +1756,7 @@ function panels() {
 
   const P = $("props"), its = selected(); P.replaceChildren();
   if (!its.length && tool !== "select") P.append(el("h2", { textContent: TOOLS.find((t) => t[0] === tool)?.[1] || { lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale" }), el("p", { className: "hint", textContent: TOOL_HELP[tool] }));
-  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it. Ends, centers and gear teeth snap together."], ["mouse", "Right-click it to change its view, lock it, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["zoom", "Scroll to zoom. Hold Space and drag to look around."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }));
+  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it and everything connected to it."], ["one", "Double-click a part to move just that one."], ["mouse", "Right-click a part to change its view, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["copy", "When you are done, press Copy picture. A screenshot leaves out the sizes."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }), el("button", { className: "wide", id: "tryBtn", textContent: "Try it in 3 steps", hidden: !!tryAt, onclick: () => tryGo(1) }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
@@ -1750,6 +1768,7 @@ function panels() {
       changed();
     };
     const head = el("h2", {}, el("i"), one ? one.name || nameOf(one) : `${its.length} parts picked`, ...(one ? [el("small", { textContent: one.tag })] : [])); head.style.setProperty("--c", one ? kindOf(one).color : "var(--brand)"); P.append(head);
+    if (oneOnly()) P.append(el("p", { className: "hint", textContent: "Moving just this part. Click anywhere else to go back." }));
     const can = its.filter((i) => i.t !== "dim");
     if (one && one.t === "dim" && movable(one)) {
       const ends = [0, 1].map((i) => dimEnd(one, i));
@@ -1793,9 +1812,10 @@ function panels() {
   $("listName").textContent = `Parts list (${S.items.length})`;
   $("list").replaceChildren(...S.items.map((it) => { const b = el("button", { textContent: it.t === "note" ? `${it.tag} ${it.note.slice(0, 40)}` : shortLabel(it) + (it.lock ? " (locked)" : ""), onclick: () => { tool = "select"; sel = new Set([it.id]); panels(); redraw(); } }); b.style.setProperty("--c", kindOf(it).color); b.setAttribute("aria-pressed", sel.has(it.id)); return el("li", {}, b); }));
   if (!S.items.length) $("list").append(el("li", { className: "hint", textContent: "Nothing yet." }));
+  tryLook();
 }
 function changed() { if (S.tri && !drag && tool !== "lineup") roomFor(); followDims(); panels(); redraw(); autosave(); }
-function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; if (noText && (t === "note" || t === "dim")) hideText(false); draft = scaleLine = null; if (t !== "select") sel.clear(); $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
+function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); solo = over = 0; $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
 function remove() { if (!sel.size) return; mark(); S.items = S.items.filter((i) => !sel.has(i.id)); S.joints = S.joints.filter((j) => !sel.has(j.a) && !sel.has(j.b)); sel.clear(); changed(); }
 function shift(it, dx, dy) { if (it.pts) it.pts = it.pts.map((p) => [p[0] + dx, p[1] + dy]); else { it.x += dx; it.y += dy; } }
 function duplicate() {
@@ -1820,10 +1840,12 @@ let space = false;
 function alone(work) { // with only the snapped ends connected, so belts still stretch to a part that is moved by itself
   const all = S.joints; S.joints = all.filter((j) => j.k === "pin"); try { return work(); } finally { S.joints = all; }
 }
-const oneOnly = () => solo && !selected().some((i) => i.t === "cyl"); // a cylinder is held by its parts, so it cannot go anywhere alone
+const oneOnly = () => sel.size === 1 && sel.has(solo) && !selected().some((i) => i.t === "cyl"); // a cylinder is held by its parts, so it cannot go anywhere alone
 const unmesh = (ids) => { S.joints = S.joints.filter((j) => j.k !== "mesh" || ids.has(j.a) === ids.has(j.b)); }; // a gear that is moved off its mate
-function setSolo(on) { solo = on; panels(); }
-["Everything", "One part"].forEach((n, i) => { const b = picBtn(["all", "one"][i], n, i ? "Moves the part by itself. It stays in its mechanism, and its belts stretch to follow." : "Moves everything the part is connected to", () => { begin(); setTool("select"); if (solo === !!i) return; setSolo(!!i); toast(i ? "Now each part moves by itself. It still swings with its mechanism." : "Now everything connected moves together."); }); b.dataset.tool = "select"; b.dataset.solo = i; $("soloPick").append(b); });
+function soloOn(it) { // double-click: this part moves by itself until something else is clicked
+  if (!jointsOf(it.id).length || ["dim", "cyl"].includes(it.t)) return;
+  sel = new Set([it.id]); solo = it.id; panels(); redraw(); toast(`Now ${it.name || nameOf(it)} moves by itself. Click anywhere else to go back.`);
+}
 function grab(e) { // first movement of a drag: work out what comes along. Alt pulls the item off its connections.
   if (drag.moved) return;
   drag.moved = true;
@@ -1900,14 +1922,15 @@ cv.addEventListener("pointerdown", (e) => {
   if (tool === "select") {
     const h = sel.size === 1 && handles(selected()[0]).find((q) => dist(q.p, p) < (e.pointerType === "touch" ? 18 : 10) / view.z);
     if (h) { drag = { mode: "handle", h, start: p, at: p, before: snap(), v: v && home(selected()[0]) }; return; }
-    const it = pick(p);
+    const hold = solo && byId(solo), it = hold && (!S.tri || home(hold) === v) && (hits(hold, p, 6 / view.z, true)) ? (pickV = home(hold), hold) : pick(p); // the part being moved by itself stays in hand
+    if (!sel.has(solo) || it !== hold) solo = 0;
     if (!it) { if (!e.shiftKey) sel.clear(); drag = { mode: "box", start: p, box: p }; panels(); return redraw(); }
     if (e.shiftKey) { sel.has(it.id) ? sel.delete(it.id) : sel.add(it.id); drag = null; panels(); return redraw(); }
     if (!sel.has(it.id)) sel = new Set([it.id]);
     // Grabbing a belt or chain by one pulley moves that pulley; grabbing it between them moves the lot.
     const end = sel.size === 1 && TYPES[it.t].link && pickV === home(it) ? linkRadii(it).findIndex((q, i) => dist(it.pts[i], p) < q) : -1;
-    const wheel = end >= 0 && solo && !e.altKey && [...pinned(it.id, end)].map((k) => byId(+k.split(":")[0])).find((o) => !stretchy(o)); // by itself, a pulley goes with the part it sits on
-    if (wheel) sel = new Set([wheel.id]);
+    const wheel = end >= 0 && it.id === solo && !e.altKey && [...pinned(it.id, end)].map((k) => byId(+k.split(":")[0])).find((o) => !stretchy(o)); // by itself, a pulley goes with the part it sits on
+    if (wheel) sel = new Set([(solo = wheel.id)]);
     drag = end >= 0 && !wheel ? { mode: "handle", h: { k: "pt", i: end }, off: [it.pts[end][0] - p[0], it.pts[end][1] - p[1]], start: p, at: p, before: snap(), v: v && pickV } : { mode: "move", start: p, before: snap(), v: v && pickV }; panels(); redraw();
   } else if (tool === "poly") {
     drag = null;
@@ -1928,11 +1951,16 @@ cv.addEventListener("pointerdown", (e) => {
   else if (tool === "dim") { const a = e.altKey ? null : anchorAt(p), q = a ? a.at : p; draft = make("dim", { pts: [q, q], off: 0, mv: 1 }); drag.ends = [a, null]; }
   else draft = make(tool, { pts: [p, p] });
 });
+cv.addEventListener("dblclick", (e) => {
+  if (tool !== "select" || !started || e.shiftKey) return;
+  const it = pick(toDoc(e)); if (it) soloOn(it);
+});
+cv.addEventListener("pointerleave", () => { if (over) { over = 0; redraw(); } });
 cv.addEventListener("pointermove", (e) => {
   const inV = S.tri && ((drag && !drag.box && drag.v) || (draft && home(draft))), p = inV ? keepIn(toDoc(e), inV) : toDoc(e);
   if (tool === "poly" && draft) { draft.live = snapAngle(draft.pts.at(-1), p, e); return redraw(); }
   if (tool === "dim" && !drag) { const h = anchorAt(p); if (h || hover) { hover = h; redraw(); } return; }
-  if (!drag) return;
+  if (!drag) { if (tool === "select" && started && e.pointerType !== "touch") { const o = pick(p)?.id || 0; if (o !== over) { over = o; redraw(); } } return; }
   drag.at = p;
   if (drag.mode === "pan") { view.x = e.clientX - drag.sx; view.y = e.clientY - drag.sy; }
   else if (drag.mode === "box") drag.box = p;
@@ -2023,6 +2051,7 @@ cv.addEventListener("contextmenu", (e) => {
   if (turn.length && turn.every((i) => (i.t === "bevel") === (turn[0].t === "bevel"))) { for (const [k, n] of Object.entries(viewChoices(turn[0]))) choice(k === "input" ? "origin" : k, n, turn.every((i) => viewNow(i) === k), () => setView(turn, k)); rule(); }
   if (acts.length) { for (const [k, n] of Object.entries(ACT)) choice(k, n, acts.every((i) => i.act === k), () => { mark(); acts.forEach((i) => (i.act = k)); changed(); }); rule(); }
   if (can.length) add(on ? "Unlock" : "Lock in place", () => setLock(can, !on));
+  if (its.length === 1 && tied && !["dim", "cyl"].includes(it.t)) add("Move just this part", () => soloOn(it));
   if (tied) add("Disconnect", () => { mark(); for (const i of its) detach(new Set([i.id])); changed(); toast("Disconnected."); });
   add("Duplicate", duplicate); add("Delete", remove);
   const away = (q) => { if (!m.contains(q.target)) closeMenu(); }, off = () => closeMenu();
@@ -2102,7 +2131,7 @@ function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
   };
   const hold = (p) => { const ids = fresh(p); sel = new Set(ids); const its = selected(); drag = { mode: "place", start: p, orig: structuredClone(its), load: carried(sel), v: home(its[0]), plan: S.tri && plan(sel), free: !!rigOf(t, opts) }; if (drag.free) drag.load = { ids: new Set(ids), ends: [], v: drag.v }; return ids; };
   const drop = (ids) => { S.items = S.items.filter((i) => !ids.includes(i.id)); S.joints = S.joints.filter((j) => !ids.includes(j.a) && !ids.includes(j.b)); };
-  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(many > 1 ? `It moves in ${many} ways. Click a round pivot, then drag its handle or press its buttons.` : `Drag the round handle to ${pv.slide ? "slide" : "swing"} it, or drag any part to move it all. To move one part, press One part at the top left.`); } else if (opts.mate) sel = new Set([ids[0]]); changed(); showAll(ids.map(byId)); };
+  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(many > 1 ? `It moves in ${many} ways. Click a round pivot, then drag its handle or press its buttons.` : `Drag the round handle to ${pv.slide ? "slide" : "swing"} it, or drag any part to move it all. To move just one part, double-click it.`); } else if (opts.mate) sel = new Set([ids[0]]); changed(); showAll(ids.map(byId)); };
   const center = () => { begin(); mark(); const ids = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); setTool("select"); sel = new Set(ids); placed(ids); };
   b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
   b.addEventListener("pointerdown", (e) => {
@@ -2126,7 +2155,7 @@ function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
     b.setPointerCapture(e.pointerId); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
   });
 }
-for (const [t, name] of TOOLS) if (t !== "select") { const pick = () => { begin(); setTool(t); }; let b = $("zeroBtn"); if (t === "origin") { b.title = TOOL_HELP[t]; b.onclick = pick; } else { b = picBtn(t, t === "arrow" ? "Arrow" : name, TOOL_HELP[t], pick); b.dataset.tool = t; $(["arrow", "dim", "pivot", "note"].includes(t) ? "marks" : "tools").append(b); } }
+for (const [t, name] of TOOLS) { const pick = () => { begin(); setTool(t); }; let b = $("zeroBtn"); if (t === "origin") { b.title = TOOL_HELP[t]; b.onclick = pick; } else { b = picBtn(t === "select" ? "one" : t, { select: "Move", arrow: "Arrow" }[t] || name, t === "select" ? "Drag a part and everything connected to it moves. Double-click a part to move just that one." : TOOL_HELP[t], pick); b.dataset.tool = t; $(["circle", "arrow", "dim", "pivot", "note"].includes(t) ? "marks" : "tools").append(b); } }
 
 // ---------- Top, front and side views ----------
 // S.tri holds three views on one sheet at one scale: top above front (same X), side right of front (same Y), Z is depth.
@@ -2428,6 +2457,18 @@ addEventListener("pagehide", saveNow);
 
 $("addPic").onclick = $("wPic").onclick = () => $("picFile").click();
 $("picFile").onchange = (e) => { if (e.target.files[0]) addPicture(e.target.files[0], picTo); picTo = null; e.target.value = ""; };
+{ // the File menu
+  const F = $("fileBtn"), M = $("fileMenu"), show = (on) => { M.hidden = !on; F.setAttribute("aria-expanded", on); if (on) { const r = F.getBoundingClientRect(); M.style.left = r.left + "px"; M.style.top = r.bottom + 4 + "px"; } };
+  F.onclick = () => { show(M.hidden); if (!M.hidden) M.querySelector("button").focus({ focusVisible: false }); };
+  M.addEventListener("click", (e) => { if (e.target.closest("button")) show(false); });
+  M.onkeydown = (e) => {
+    const L = [...M.querySelectorAll("button:enabled")], i = L.indexOf(document.activeElement), k = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (k) { e.preventDefault(); L[(i + k + L.length) % L.length].focus(); } else if (e.key === "Escape") { show(false); F.focus(); }
+    e.stopPropagation();
+  };
+  document.addEventListener("pointerdown", (e) => { if (!M.hidden && !M.contains(e.target) && !F.contains(e.target)) show(false); }, true);
+  addEventListener("resize", () => show(false)); addEventListener("blur", () => show(false));
+}
 $("open").onclick = () => $("docFile").click();
 $("docFile").onchange = (e) => { if (e.target.files[0]) openDoc(e.target.files[0]); e.target.value = ""; };
 $("save").onclick = () => saveAs(new Blob([fileText()], { type: "application/json" }), "cad-markup.json");
@@ -2436,9 +2477,27 @@ $("wBlank").onclick = () => { begin(); changed(); };
 $("clear").onclick = async () => { if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); await addStock(STOCK[0], "new"); toast("New drawing. Undo brings the old drawing back."); };
 $("undo").onclick = () => travel(undoStack, redoStack); $("redo").onclick = () => travel(redoStack, undoStack);
 $("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zHome").onclick = fit;
-function hideText(on) { noText = on; setText($("textBtn"), on ? "Show text" : "Hide text"); $("textBtn").setAttribute("aria-pressed", on); redraw(); }
+function showNames(on) { allNames = on; $("textBtn").setAttribute("aria-pressed", on); redraw(); }
+// "Try it": three steps on the real page, each one ticked off by doing it. Offered once, and again from the tips on the right.
+const TRY_PART = "Slape_Down_Intake_1678_2026", TRY = [["Drag the glowing intake onto the robot", "It is on the left, under Mechanisms."], ["Press Folded on the right", "The whole intake swings. If you don't see the button, click the round pivot on the intake."], ["Press Copy picture at the top right", "It copies the drawing with every size and position. Then paste it with Ctrl+V."], ["That's it!", "Now drag on more parts, or right-click one to change it."]];
+function tryGo(n) { // 1 to 3 are the steps, 4 is done, 0 closes it
+  tryAt = n; $("try").hidden = !n; if (n !== 1) try { localStorage.setItem("cadTry", "done"); } catch (e) {}
+  if (n) { $("tryNo").textContent = n < 4 ? `Try it: step ${n} of 3` : "Done"; $("tryText").textContent = TRY[n - 1][0]; $("tryHint").textContent = TRY[n - 1][1]; }
+  if (n === 1) { tryHad = new Set(S.items.map((i) => i.id)); libTab = "mech"; mechType = MECHS[TRY_PART][0]; if (mechHow === "no") mechHow = "l"; sel.clear(); setTool("select"); partMenu(); const b = document.querySelector(`[data-part="mech:${TRY_PART}"]`); $("lib").scrollTop = b.offsetTop - $("lib").offsetTop - 8; }
+  panels();
+}
+function tryLook() { // moves on when a step is done, and lights up what to press next
+  for (const b of document.querySelectorAll(".show")) b.classList.remove("show");
+  if (!tryAt) return;
+  const pv = S.items.find((i) => i.t === "pivot" && i.stops && !tryHad.has(i.id)), folded = pv && pv.stops.some((q) => /Fold/.test(q[0]) && Math.abs(pv.ang - q[1]) < .5);
+  if (tryAt === 1 && pv && !drag) return tryGo(2);
+  if (tryAt === 2 && folded && !drag) return tryGo(3);
+  const glow = tryAt === 1 ? document.querySelector(`[data-part="mech:${TRY_PART}"]`) : tryAt === 2 ? [...document.querySelectorAll("#props .stops button")].find((b) => /Fold/.test(b.textContent)) : tryAt === 3 ? $("copyPic") : null;
+  if (glow) glow.classList.add("show");
+}
+$("tryX").onclick = () => tryGo(0);
 $("scaleBtn").onclick = () => setTool("scale");
-$("textBtn").onclick = () => hideText(!noText);
+$("textBtn").onclick = () => showNames(!allNames);
 $("bannerScale").onclick = () => setTool("scale");
 $("scaleForm").onsubmit = (e) => {
   e.preventDefault(); const v = parseLen($("scaleLen").value);
@@ -2463,11 +2522,11 @@ $("tutClose").onclick = () => $("tut").close();
 $("tut").addEventListener("close", () => $("tutVideo").pause());
 let shownUrl = null;
 $("copyPic").onclick = async () => {
-  try { await copyImage(); toast(S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
+  try { await copyImage(); if (tryAt === 3) tryGo(4); toast(S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
   catch (e) { // never save a file nobody asked for: show the picture so it can be copied by hand
     try {
       const b = await toBlob(); if (shownUrl) URL.revokeObjectURL(shownUrl); shownUrl = URL.createObjectURL(b);
-      $("shotImg").src = shownUrl; $("shotWhy").textContent = `(${e && e.name || "Clipboard not available"})`; $("shot").showModal();
+      $("shotImg").src = shownUrl; $("shotWhy").textContent = `(${e && e.name || "Clipboard not available"})`; $("shot").showModal(); if (tryAt === 3) tryGo(4);
     } catch (e2) { toast("The picture could not be made."); }
   }
 };
@@ -2490,7 +2549,7 @@ function onKey(e) {
   else if (ctrl && k === "y") { e.preventDefault(); travel(redoStack, undoStack); }
   else if (ctrl && k === "d") { e.preventDefault(); duplicate(); }
   else if (ctrl) return;
-  else if (k === "h") hideText(!noText);
+  else if (k === "h") showNames(!allNames);
   else if (k === "home") { e.preventDefault(); fit(); }
   else if (k === "delete" || k === "backspace") { e.preventDefault(); remove(); }
   else if (k === "escape") { draft = null; setTool("select"); sel.clear(); panels(); }
@@ -2515,6 +2574,8 @@ panels(); fit();
   } catch (e) {}
   if (!started) await addStock(STOCK[0], "open");
   opening = false; panels();
+  let seen = true; try { seen = !!localStorage.getItem("cadTry"); } catch (e) {}
+  if (!seen && started && !S.items.length && innerWidth > 860) tryGo(1);
 })();
 </script>
 </body>
