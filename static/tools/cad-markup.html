@@ -80,6 +80,11 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 #shot { width: min(900px, 94vw); max-height: 94vh; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 #shot::backdrop { background: rgba(0,0,0,.6); }
 #shot img { display: block; max-width: 100%; max-height: 68vh; margin: 0 auto 12px; border: 1px solid var(--line); }
+#tut { width: min(1280px, 96vw, 150vh); max-width: none; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+#tut::backdrop { background: rgba(0,0,0,.6); }
+#tut .row { justify-content: space-between; align-items: center; margin-bottom: 10px; }
+#tut h2 { margin: 0; }
+#tut video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 @media (max-width: 860px) {
   body { height: auto; grid-template: auto auto 65vh auto / minmax(0, 1fr); grid-template-areas: "bar" "parts" "stage" "side"; }
   #parts, #side { border: 0; }
@@ -103,6 +108,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   <button id="save" title="Save an editable copy to your computer">Save file</button>
   <button id="open">Open file…</button>
   <input type="file" id="docFile" accept=".json,application/json" hidden>
+  <button id="tutorial" title="Watch how to build a simple slap down intake (under 3 minutes)">▶ Tutorial</button>
   <span class="gap"></span>
   <button id="textBtn" title="Hide or show all the text on the drawing (H key)">Hide text</button>
   <button id="copyText" title="Every item with its size and position in inches">Copy details as text</button>
@@ -136,7 +142,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
       <li>Drag parts on and draw the shape you want.</li>
       <li>Press <b>Copy picture</b> and paste it wherever you want to share it.</li>
     </ol>
-    <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><select class="stock" aria-label="Stock picture"></select><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button></div>
+    <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><select class="stock" aria-label="Stock picture"></select><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button><button id="wTutorial">▶ Watch the tutorial</button></div>
   </div>
   <div id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key)">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
   <div id="toast" role="status"></div>
@@ -166,6 +172,11 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
   <p class="hint">This browser would not let the page copy it for you. <span id="shotWhy"></span></p>
   <img id="shotImg" alt="Your drawing with its key and parts list">
   <div class="row"><button id="shotClose" class="go">Done</button><button id="shotSave">Download instead</button></div>
+</dialog>
+
+<dialog id="tut" aria-labelledby="tutTitle">
+  <div class="row"><h2 id="tutTitle">Tutorial: build a simple slap down intake</h2><button id="tutClose">Close</button></div>
+  <video id="tutVideo" src="cad-markup-tutorial.mp4" controls playsinline preload="none"></video>
 </dialog>
 
 <script>
@@ -2275,6 +2286,10 @@ async function copyImage() {
   for (const way of ways) try { await way(); return; } catch (e) { why = e; }
   throw why;
 }
+// The video is only downloaded once someone opens it, and stops when it is closed.
+$("tutorial").onclick = $("wTutorial").onclick = () => { $("tut").showModal(); $("tutVideo").play().catch(() => {}); };
+$("tutClose").onclick = () => $("tut").close();
+$("tut").addEventListener("close", () => $("tutVideo").pause());
 let shownUrl = null;
 $("copyPic").onclick = async () => {
   try { await copyImage(); toast(noText ? "Picture copied without the text. Press Show text first if you want it in the picture." : S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
@@ -2298,7 +2313,7 @@ $("copyText").onclick = async () => {
 };
 
 function onKey(e) {
-  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $("shot").open) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $("shot").open || $("tut").open) return;
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
   if (ctrl && k === "z") { e.preventDefault(); e.shiftKey ? travel(redoStack, undoStack) : travel(undoStack, redoStack); }
   else if (ctrl && k === "y") { e.preventDefault(); travel(redoStack, undoStack); }
