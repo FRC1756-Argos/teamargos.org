@@ -60,3 +60,8 @@
   font-weight: bold;
   margin-left: 8px;
 }
+
+/* Keep embedded videos inside the page on phones */
+.markdown iframe {
+  max-width: 100%;
+}

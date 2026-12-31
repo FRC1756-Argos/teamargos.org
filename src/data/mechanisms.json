@@ -185,6 +185,28 @@
     "animated": true
   },
   {
+    "file": "Loading_Funnel_1114_2025",
+    "title": "Loading funnel",
+    "type": "Intake",
+    "credit": "Team 1114, 2025",
+    "what": "A wide hopper catches the piece from the human player and wheels at the bottom pull it straight into the robot. Folding links tip the hopper",
+    "steps": [
+      "The human player drops the piece into the wide top.",
+      "The sloped panels guide it to the narrow opening at the bottom.",
+      "Wheels on both sides grab it and pull it down into the robot.",
+      "Two folding links on each side can tip the funnel forward."
+    ],
+    "source": "FRC Team 1114, Simbotics, 2025 robot",
+    "game": "2025 FRC, REEFSCAPE",
+    "piece": "Coral: 4.5 in PVC pipe, 11.88 in long",
+    "drive": "An air cylinder pushes on the lower links to tip the funnel. The motor for the wheels is not in this model",
+    "builtFor": "25 x 31 in frame (taken from the module covers), on the front of an elevator",
+    "watch": "The top is 40 in off the floor and it hangs in front of the bumper. How far theirs tips, and how the front shell is attached, is not clear in the CAD",
+    "original": "https://cad.onshape.com/documents/8782ccd3db870fc41090b5e6/w/88d1084497e586d2c58a4051/e/f1dc3344d36d78907a60d4d9",
+    "animation": "The coral and its path are guesses. How far the funnel tips (10 degrees) is a guess too. The funnel is see-through so the coral shows",
+    "animated": true
+  },
+  {
     "file": "Orbit_Coral_Intake_1678_2025",
     "title": "Orbit coral intake",
     "type": "Intake",
@@ -206,6 +228,27 @@
     "original": "https://1678.onshape.com/documents/0d5fb3dc444f66866c3df100/w/3aa4dce6ea2c22f3ef57d096/e/0f84fb27f2a02ead9cf842de",
     "link": "https://www.chiefdelphi.com/t/1678-citrus-circuits-2025-cad-code-and-strategy-release/502199",
     "animation": "The coral ends in the outline of the indexer. Its path is drawn by hand",
+    "animated": true
+  },
+  {
+    "file": "Pneumatic_Claw_95_2023",
+    "title": "Pneumatic claw",
+    "type": "Intake",
+    "credit": "Team 95, 2023",
+    "what": "One air cylinder sits across the back of two jaws. When it pushes the back ends apart, the front ends close on the piece",
+    "steps": [
+      "The claw drives up to the piece with both jaws open.",
+      "One air cylinder pushes the back ends of the jaws apart.",
+      "Each jaw turns on its own pin, so the front ends close on the piece.",
+      "The cylinder pulls back in to open the claw and let the piece go."
+    ],
+    "source": "FRC Team 95, Grasshoppers, 2023 robot",
+    "game": "2023 FRC, CHARGED UP",
+    "piece": "Cone: 13 in tall. Cube: 9.5 in",
+    "drive": "One air cylinder, 1 1/16 in bore and 2.5 in stroke. It uses about 2.1 in of it",
+    "builtFor": "The end of an arm. Shown on a plain post in a 28 x 28 in frame",
+    "watch": "Nothing links the two jaws, so one can close before the other and the piece ends up off center. It has to line up with the piece: it does not pull it in like rollers do",
+    "animation": "The cone, the shelf and the robot driving in and out are guesses, to show what the claw does. On their robot the claw is on the end of an arm",
     "animated": true
   },
   {
@@ -254,6 +297,27 @@
     "animated": true
   },
   {
+    "file": "Suction_Gripper_971_2019",
+    "title": "Suction gripper",
+    "type": "Intake",
+    "credit": "Team 971, 2019",
+    "what": "A vacuum pump holds the game piece on rubber cups. The cups are on sliding tubes, so they give way when the robot drives into the piece",
+    "steps": [
+      "The lift lowers the gripper to the middle of the ball.",
+      "The robot drives into the ball. The front slides back on two tubes, so the cup presses on softly.",
+      "A vacuum pump holds the ball on the cup.",
+      "The lift carries it up. When the vacuum is let out, the ball comes off."
+    ],
+    "source": "FRC Team 971, Spartan Robotics, 2019 robot",
+    "game": "2019 FRC, DESTINATION: DEEP SPACE",
+    "piece": "Cargo: 13 in ball. Hatch panel: 19 in disc",
+    "drive": "One BAG size motor on the carriage through a 100T, a 60T and an 84T gear to the wrist. The small gears are left out, so the ratio is not known",
+    "builtFor": "19 x 25 in frame (their drive base is smaller than most)",
+    "watch": "Suction only works on smooth, closed surfaces, and the pump has to keep running. One bad seal can drop the piece. The elevator is on one side only, so it twists when loaded",
+    "animation": "The heights, travels and the robot driving are guesses. The ball is let go at the top without a goal drawn. The hoses and the elevator drive are not in the model",
+    "animated": true
+  },
+  {
     "file": "Under_Bumper_Intake_1690_2024",
     "title": "Under bumper intake",
     "type": "Intake",
@@ -274,6 +338,27 @@
     "view": "https://a360.co/4g2NSv8",
     "original": "https://cad.onshape.com/documents/065fb1a7f111b2de05ba208b/w/67f48a3bae8c68dc38e22239/e/e16d7c04df2851292695e2e5",
     "animation": "The raised front tube, one side plate, one module and the back of the frame are hidden to show the rollers. Where the note starts and goes at the end is made up",
+    "animated": true
+  },
+  {
+    "file": "Virtual_Four_Bar_Intake_Argos_2026",
+    "title": "Virtual four-bar intake",
+    "type": "Intake",
+    "credit": "Argos 1756, new idea 2026",
+    "what": "An arm swings the roller head from the floor to inside the robot. A chain on the arm keeps the head level the whole way, so it never tips the ball out",
+    "steps": [
+      "Down, the two rollers pull balls off the floor in front of the bumper and hold them.",
+      "One motor swings the arms up through a chain.",
+      "A second chain (red) runs along each arm around a sprocket that never turns. It turns the head back as much as the arm swings, so the head stays level.",
+      "Up, the rollers push the balls over the back of the lower roller into the robot."
+    ],
+    "source": "Argos, our own simple example, December 2026",
+    "game": "Works for any game. Drawn with the 2026 FRC ball",
+    "piece": "Fuel: foam ball, 5.91 in diameter",
+    "drive": "One motor swings the arm with 16T to 60T #25 chain. One Kraken X44 for each roller, because the rollers spin in opposite directions. Arm gearbox not chosen yet",
+    "builtFor": "27 x 27 in frame with a 3.5 in thick front bumper",
+    "watch": "Both leveling sprockets must have the same tooth count, and the one on the robot must not turn. A loose chain lets the head droop. Reach is just under 12 in past the frame as the arm swings, so check the limit of the year",
+    "animation": "The two balls, their path and the speed are guesses. The rollers keep turning the same way all the time",
     "animated": true
   },
   {
@@ -299,6 +384,28 @@
     "animated": true
   },
   {
+    "file": "Belt_Floor_7769_2026",
+    "title": "Belt floor",
+    "type": "Indexer",
+    "credit": "Team 7769, 2026",
+    "what": "Ten timing belts across the hopper floor carry balls from the intake to the back of the robot",
+    "steps": [
+      "Balls from the intake land on the front of the floor.",
+      "Ten belts, all on the same two shafts, carry them to the back.",
+      "A low divider in the middle keeps the balls in two rows.",
+      "They roll off the back end to the next stage."
+    ],
+    "source": "FRC Team 7769, The CREW, 2026 robot (Chunk)",
+    "game": "2026 FRC, REBUILT",
+    "piece": "Fuel: foam ball, 5.91 in diameter, about 0.5 lb",
+    "drive": "Kraken X44, one 3:1 MAXPlanetary stage, 18T to 18T on a 45T belt to the front shaft",
+    "builtFor": "29 x 25 in frame with two inner 2x1 rails 18 in apart",
+    "watch": "It bolts to two inner frame rails that most robots do not have. The outer belts hang 2.5 in past the side plates. On a 20 x 20 in frame with mk5n modules it hits the modules. On a 29 x 25 in frame it clears them",
+    "original": "https://ostcse.onshape.com/documents/692fc43a78732f76f6a7fc01/w/68c7f5631809df4361fcb808/e/ae1887b4c2531db24673e5e9",
+    "animation": "The balls and the speed are guesses. The balls move at the speed of the belts",
+    "animated": true
+  },
+  {
     "file": "Dyerotor_1987_2026",
     "title": "Dyerotor",
     "type": "Indexer",
@@ -319,6 +426,28 @@
     "view": "https://a360.co/3WMrsaW",
     "original": "https://cad.onshape.com/documents/7f7a0e7897e017a2df0e247c/w/510b18fb1ae56f683adfc249/e/bf0a353c4f33ce0507c5c152",
     "animation": "Much slower than the real one. The turning direction is a guess from the shape of the arm. Where the balls wait and how many come per turn are made up. The top support plate is hidden",
+    "animated": true
+  },
+  {
+    "file": "Expanding_Hopper_1678_2026",
+    "title": "Expanding hopper",
+    "type": "Indexer",
+    "credit": "Team 1678, 2026",
+    "what": "The front wall and sides are a drawer. As the intake swings down, the drawer slides out over the bumper and the hopper gets about 11 in longer",
+    "steps": [
+      "Closed, the front wall and the intake fit inside the frame.",
+      "The drawer slides out over the bumper while the intake swings down in front.",
+      "The intake rollers lift balls off the floor and push them up into the longer hopper.",
+      "The floor rollers carry them to the back.",
+      "The intake folds up and the drawer slides in again."
+    ],
+    "source": "FRC Team 1678, Citrus Circuits, 2026 robot",
+    "game": "2026 FRC, REBUILT",
+    "piece": "Fuel: foam ball, 5.91 in diameter",
+    "drive": "One Kraken X60 on the intake turns the rollers. How the pivot and the drawer are driven was not found in the CAD",
+    "builtFor": "27 x 27 in frame",
+    "watch": "The drawer has to move first or together with the intake, or the intake hits the front wall. Check that the open size is inside the extension limit of the year",
+    "animation": "The intake opens 130 degrees here, so the main roller presses about 0.8 in into the balls. The balls and how fast it opens are guesses. The side panels are see-through so the balls show",
     "animated": true
   },
   {
@@ -437,6 +566,28 @@
     "animated": true
   },
   {
+    "file": "Vectoring_Roller_7769_2026",
+    "title": "Vectoring roller",
+    "type": "Indexer",
+    "credit": "Team 7769, 2026",
+    "what": "Mecanum wheels on the outer ends of a roller push pieces sideways to the middle while the center wheels push them straight on",
+    "steps": [
+      "Balls come from the wide hopper on the whole width of the roller.",
+      "The mecanum wheels on the outer ends push the outer balls to the middle.",
+      "The plain wheels in the middle push every ball straight on.",
+      "Above a lower roller, the balls go through the narrower opening to the shooter."
+    ],
+    "source": "FRC Team 7769, The CREW, 2026 robot (Chunk)",
+    "game": "2026 FRC, REBUILT",
+    "piece": "Fuel: foam ball, 5.91 in diameter",
+    "drive": "One Kraken X60 to a 42T gear, then 18T to 18T #25 chain to the roller. The gear on the motor is left out, so the ratio is not known",
+    "builtFor": "29 x 25 in frame. Goes from a 24 in wide hopper to a 16.5 in wide shooter feed",
+    "watch": "Left and right mecanum wheels must not be swapped, or they push the pieces out to the sides. This one is inside the robot, not on the intake",
+    "original": "https://ostcse.onshape.com/documents/692fc43a78732f76f6a7fc01/w/68c7f5631809df4361fcb808/e/ae1887b4c2531db24673e5e9",
+    "animation": "The balls and their path are guesses. The outer balls move to the middle just before the roller, so they clear the front edge of the side plates. The side plates are see-through so the balls show",
+    "animated": true
+  },
+  {
     "file": "Cascade_Elevator_Argos",
     "title": "Cascade elevator, two motors outside",
     "type": "Lift",
@@ -483,6 +634,50 @@
     "animated": true
   },
   {
+    "file": "Differential_Elevator_2974_2026",
+    "title": "Differential elevator",
+    "type": "Lift",
+    "credit": "Team 2974, 2026",
+    "what": "Two motors share one long belt. When both pull the belt in, the elevator goes up. When one pulls and the other lets go, the elevator stays still and the arm on the carriage turns",
+    "steps": [
+      "One long belt (red) runs from the two motors through all the tubes and around a pulley on the carriage.",
+      "When both motors pull the belt in from the sides, the elevator goes up.",
+      "When one motor pulls and the other lets go, the elevator stays still and the belt turns the pulley.",
+      "Gears and a chain on the carriage pass that turn on to the arm."
+    ],
+    "source": "FRC Team 2974, Walton Robotics, 2026 public release",
+    "game": "Works for any game that needs height and a turning arm",
+    "piece": "None drawn. Put your own gripper on the arm",
+    "drive": "Two motors, about 10T to 36T gears, 24T pulley, one 15 mm HTD 5M belt. On the carriage: 36T pulley, 18T to 48T gears, 12T to 32T #25 chain to the arm",
+    "builtFor": "28 in wide frame (their base tube is 26 in, between the side rails)",
+    "watch": "Both motors must run together all the time, so it needs good code. If the belt breaks, the lift and the arm both stop. The belt runs inside the tubes, so plan how to get it in",
+    "original": "https://cad.onshape.com/documents/26f7739c2978b821cb0fb324/w/fcc56286025c0e40e4d5603b/e/54e5f99c03c7c286530272fb",
+    "animation": "The motor gears turn slower than they really would, but the right way: opposite each other to lift, the same way to swing the arm. Travel is a guess. The arm is ours. The red belt lengths follow the stages",
+    "animated": true
+  },
+  {
+    "file": "Differential_Wrist_2974_2026",
+    "title": "Differential wrist",
+    "type": "Lift",
+    "credit": "Team 2974, 2026",
+    "what": "Two motors drive the two side bevel gears. Same way tilts the claw, opposite ways twist it",
+    "steps": [
+      "Each motor turns one side gear (red). Both side gears drive the third gear on the claw.",
+      "When the side gears turn the same way, the claw tilts.",
+      "When they turn opposite ways, the claw twists.",
+      "A mix of both does the two moves at once."
+    ],
+    "source": "FRC Team 2974, Walton Robotics, 2026 offseason design",
+    "game": "2025 FRC, REEFSCAPE",
+    "piece": "Coral: 4.5 in PVC pipe, 11.875 in long",
+    "drive": "Two Kraken X44 for the wrist, 42.25:1 at each side gear, the last stage by #25 chain. Two more Kraken X44 turn the rollers, 7.68:1",
+    "builtFor": "The carriage of a three stage lift, between two 2x1 tubes 8.7 in apart inside",
+    "watch": "The team says the bevel gears sit very close together. How far it may tilt and twist is a guess: 90 degrees each way and 180 each way",
+    "original": "https://cad.onshape.com/documents/26f7739c2978b821cb0fb324/w/fcc56286025c0e40e4d5603b/e/83070ecdb932f63e91a43054",
+    "animation": "How far it tilts and twists is a guess. The claw holds the coral the whole time. The robot frame is hidden so the wrist is large. White marks show the bevel gears turning",
+    "animated": true
+  },
+  {
     "file": "Double_Jointed_Arm_971_2018",
     "title": "Double jointed arm",
     "type": "Lift",
@@ -503,6 +698,27 @@
     "view": "https://a360.co/4AXmhD7",
     "original": "https://www.spartanrobotics.org/cad",
     "animation": "The order and speed of the moves are ours. The claw does not open, so the cube stays in it",
+    "animated": true
+  },
+  {
+    "file": "Elevator_Virtual_Four_Bar_Argos_2026",
+    "title": "Elevator with a virtual four-bar arm",
+    "type": "Lift",
+    "credit": "Argos 1756, new idea 2026",
+    "what": "An elevator lifts an arm, and the arm swings the gripper up and out. A chain on the arm keeps the gripper level the whole way, so the piece never tips",
+    "steps": [
+      "The arm reaches down in front of the bumper to the piece.",
+      "The elevator lifts the arm while the arm swings up and out.",
+      "A chain on the arm (red) runs around a sprocket that never turns, so the gripper stays level the whole way.",
+      "It comes back down the same way."
+    ],
+    "source": "Argos, our own simple example, December 2026",
+    "game": "Works for any game that needs reach and height",
+    "piece": "Drawn with a plain 8 in box",
+    "drive": "One motor for the elevator and one for the arm, 16T to 60T #25 chain. Gearboxes not chosen yet",
+    "builtFor": "27 x 27 in frame with a 3.5 in thick front bumper",
+    "watch": "Both leveling sprockets must have the same tooth count, and the one on the carriage must not turn. It reaches about 16 in past the frame with the arm straight out, so check the limit of the year. One post twists more than two",
+    "animation": "The box stays in the gripper the whole time, because the fingers do not move in this simple model. Speeds are guesses",
     "animated": true
   },
   {
@@ -527,6 +743,28 @@
     "original": "https://cad.onshape.com/documents/9ba9c21c35a06156e891cb3f/w/dce427c99c4c237d6c20ed2c/e/5ad5e173df9a364f40c65ca7",
     "link": "https://www.chiefdelphi.com/t/1678-citrus-circuits-2023-cad-and-code-release/437632",
     "animation": "The order of the moves is ours. The intake on the end is not drawn",
+    "animated": true
+  },
+  {
+    "file": "Placer_Elevator_1706_2024",
+    "title": "Placer on an elevator",
+    "type": "Lift",
+    "credit": "Team 1706, 2024",
+    "what": "A small set of rollers takes a note from the indexer, rides up a leaning elevator and rolls the note into the amp",
+    "steps": [
+      "With the elevator down, the rollers take a note from the indexer and hold it.",
+      "The two stages and the carriage slide up along the leaning tubes.",
+      "At the top the rollers push the note out into the amp.",
+      "The elevator comes back down for the next note."
+    ],
+    "source": "FRC Team 1706, Ratchet Rockers, 2024 robot",
+    "game": "2024 FRC, CRESCENDO",
+    "piece": "Note: foam ring, 14 in outside, 2 in thick",
+    "drive": "Two NEOs, one 60T gear and one 36T HTD pulley on each side for the lift. One NEO 550 turns the rollers through a 36T gear and belts",
+    "builtFor": "28 x 26 in frame (taken from the outside of their modules)",
+    "watch": "The elevator uses the full width of the frame. The note has to be handed over while the carriage is all the way down",
+    "original": "https://cad.onshape.com/documents/a41c17fdc034d46f856ebcc7/w/934e52886a6f6873c4be7558/e/a351f37bcb33c52e479db756",
+    "animation": "Travel of 9, 9 and 6 in is a guess. The way the note goes through the rollers and out of the top is worked out from the roller positions, not from the team. The indexer that hands it over is not drawn",
     "animated": true
   },
   {
@@ -596,6 +834,27 @@
     "view": "https://a360.co/3Yamghp",
     "original": "https://grabcad.com/library/robonauts-118-2025-robot-firefly-1",
     "animation": "The order of the moves is ours. The grabber is not drawn",
+    "animated": true
+  },
+  {
+    "file": "Catapult_971_2022",
+    "title": "Catapult",
+    "type": "Shooter",
+    "credit": "Team 971, 2022",
+    "what": "Two motors swing a bucket on an arm and stop it hard, so the ball flies out of the bucket the same way every time",
+    "steps": [
+      "A ball drops into the bucket.",
+      "Two motors swing the arm hard through a gear and a chain.",
+      "The arm stops suddenly and the ball keeps going.",
+      "The arm swings back for the next ball."
+    ],
+    "source": "FRC Team 971, Spartan Robotics, 2022 robot",
+    "game": "2022 FRC, RAPID REACT",
+    "piece": "Cargo: 9.5 in inflated ball",
+    "drive": "Two Falcon 500s on one 72T gear, then 12T to about 40T #35 chain. About 17 to 1 in total if the motor gears are 14T, which is a guess",
+    "builtFor": "27.8 x 31.6 in frame, on a turret",
+    "watch": "It throws only one ball at a time, so it needs something that reloads it fast. The arm stops very suddenly: the frame and pivot have to take that hit",
+    "animation": "The arm stops after 45 degrees and lets the ball go after about 24. Both are guesses. The speed is much slower than real",
     "animated": true
   },
   {
@@ -712,6 +971,28 @@
     "view": "https://a360.co/4g0ra6V",
     "original": "https://orbit1690.onshape.com/documents/d09a47dbfc1b125f63a78ac7/w/d71d2275472653904f9b717a/e/03166dd8363262636c9f6b66",
     "animation": "One side plate and the front shield are hidden to show the ball. Flight is drawn straight. How far the turret can turn is a guess. The feeder below is not shown",
+    "animated": true
+  },
+  {
+    "file": "Barbed_Climber_Everybot_2025",
+    "title": "Barbed climber",
+    "type": "Climber",
+    "credit": "Team 118, 2025",
+    "what": "A sprung barb stabs into the bottom of the deep cage and locks there, then a winch pulls the arm down and lifts the robot",
+    "steps": [
+      "The robot backs up to the hanging cage with the arm up.",
+      "The barb goes in between the bars, and its fingers catch behind them.",
+      "The winch pulls the arm in with a strap, and the bottom of the cage stays under the pins on the post.",
+      "The cage tips over the robot and the robot lifts off the floor."
+    ],
+    "source": "Robonauts Everybot (FRC Team 118), 2025 robot",
+    "game": "2025 FRC, REEFSCAPE",
+    "piece": "None. It climbs the deep cage",
+    "drive": "NEO on a VersaPlanetary, ratchet strap from the winch drum to the arm. The ratio is not in the CAD names",
+    "builtFor": "AndyMark AM14U6 kit chassis, 26.5 x 32.3 in, at the back of the robot",
+    "watch": "Once the barb is in the cage a person has to release it. The cage has to sit under the two pins on the post. The post stands on the end plate of the kit chassis",
+    "link": "https://robonauts-everybot.github.io/Everybot-Docs/manual/the-everybot/",
+    "animation": "How the robot and the cage tilt is worked out from the pins, the barb and the chain, not from a video. The robot ends level and about 2 in off the floor. The cage size and the strap are guesses. The fingers do not fold in when the barb goes in",
     "animated": true
   },
   {
@@ -876,6 +1157,27 @@
     "animated": true
   },
   {
+    "file": "Rope_Climber_1114_2017",
+    "title": "Rope climber",
+    "type": "Climber",
+    "credit": "Team 1114, 2017",
+    "what": "A powered roller at the top of the robot catches a hanging rope and winds it up, so the robot pulls itself up the rope",
+    "steps": [
+      "The robot drives up to the hanging rope.",
+      "Two catches on the roller grab the rope.",
+      "Two motors turn the roller, and the rope winds up on it.",
+      "The robot pulls itself up the rope."
+    ],
+    "source": "FRC Team 1114, Simbotics, 2017 robot",
+    "game": "2017 FRC, STEAMWORKS",
+    "piece": "None. It climbs a rope",
+    "drive": "Two 775 size motors with one stage gearboxes, one on each side, then 1 to 1 gears. The gearbox ratio is not in the CAD",
+    "builtFor": "29.6 x 31.6 in frame, on the back",
+    "watch": "The rope winds over itself, so it gets faster and pulls harder as it fills up. Keep the roller above the rest of the robot so the robot hangs level. It needs something that stops it turning back when power is off",
+    "animation": "The rope, how high it climbs and the speed are guesses. The rope is drawn as one coil that grows on the roller",
+    "animated": true
+  },
+  {
     "file": "Selfie_Stick_Climber_1756_2019",
     "title": "Selfie stick climber",
     "type": "Climber",
@@ -896,6 +1198,28 @@
     "view": "https://a360.co/4kbxY2O",
     "original": "https://a360.co/3C8SPPP",
     "animation": "How far the sticks can travel is a guess. If the robot could tip over was not checked",
+    "animated": true
+  },
+  {
+    "file": "Telescope_Climber_3005_2024",
+    "title": "Telescoping winch climber",
+    "type": "Climber",
+    "credit": "Team 3005, 2024",
+    "what": "Springs push two nested tubes and a hook up, then one winch pulls a rope that brings them back down and lifts the robot",
+    "steps": [
+      "The winch lets the rope out, and springs push the two tubes and the hook up.",
+      "The robot drives until the hook is over the chain.",
+      "The winch pulls the rope in, and the hook comes down on the chain.",
+      "The tubes slide back together and lift the robot."
+    ],
+    "source": "FRC Team 3005, RoboChargers, 2024 robot",
+    "game": "2024 FRC, CRESCENDO",
+    "piece": "None. It climbs the stage chain",
+    "drive": "NEO, 10T to 60T, then 18T to 60T, 20 to 1 in total, onto a 2.5 in drum. The 10T and 18T gears are left out",
+    "builtFor": "26 x 26 in frame, one climber on the left side",
+    "watch": "The constant force springs only push up, so the rope has to be paid out for it to rise. It needs the ratchet to hold the robot when power is off",
+    "original": "https://cad.onshape.com/documents/f1c0c9ce2309b0be3a22a379/w/c8169ca8774f2b499875ab45/e/b1639093afdfd702347929f0",
+    "animation": "Travel of 11 in per stage is a guess. The robot is drawn level: with only one climber on one side it would really hang tilted. The chain is a straight bar. The springs that push it up are not drawn",
     "animated": true
   },
   {

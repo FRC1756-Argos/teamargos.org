@@ -102,7 +102,7 @@ void SetSpeedScale(double scale);
 // Speed scale factor (1.0 = normal, 0.5 = half speed)
 double m_speedScale = 1.0;
 ```
-:::tip Why do we need m_speedScale? 🤔
+:::tip[Why do we need m_speedScale? 🤔]
 Think of `m_speedScale` like the robot's **memory**!
 
 - The robot needs to remember "Am I supposed to go slow or fast?"
@@ -246,7 +246,7 @@ Our command only needs access to the drivetrain since it just sets the speed sca
      Drivetrain* m_drivetrain;  // This stores the ADDRESS of the drivetrain
    ```
 
-:::tip What does `Drivetrain* m_drivetrain;` mean? 🤔
+:::tip[What does `Drivetrain* m_drivetrain;` mean? 🤔]
 Let's break this down:
 - `Drivetrain` = The type of thing we're working with (like "house")
 - `*` = This means "pointer" or "address of" (like "address of the house")  
@@ -337,7 +337,7 @@ Now let's implement the slow speed command behavior. Notice how simple this beco
    }
    ```
 
-:::tip What does the `->` arrow do? 🤔
+:::tip[What does the `->` arrow do? 🤔]
 The arrow `->` is used when you have a **pointer** (an address) and want to call a function on the object at that address.
 
 Think of it like this:

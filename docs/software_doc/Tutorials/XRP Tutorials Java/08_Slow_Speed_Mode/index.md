@@ -87,7 +87,7 @@ Navigate to your `Drivetrain.java` file and add these new pieces.
 private double m_speedScale = 1.0;
 ```
 
-:::tip Why do we need m_speedScale? 🤔
+:::tip[Why do we need m_speedScale? 🤔]
 Think of `m_speedScale` like the robot's **memory**!
 
 - The robot needs to remember "Am I supposed to go slow or fast?"
@@ -192,7 +192,7 @@ Our command needs access to the drivetrain since it just sets the speed scale.
    }
    ```
 
-:::tip How does the command use the drivetrain? 🤔
+:::tip[How does the command use the drivetrain? 🤔]
 When we write `new SlowSpeedCommand(m_drivetrain)`, we hand the command the *same* drivetrain object the rest of the robot uses. In Java, the variable `m_drivetrain` is a **reference** — like a name tag pointing at the real drivetrain.
 
 So when the command calls `m_drivetrain.setSpeedScale(0.5)`, it changes the real drivetrain, not a copy. You always use a dot (`.`) to call a method on an object.
