@@ -1376,6 +1376,10 @@ function swing(pv, d) {
   for (const q of S.items) if (q.t === "pivot" && q !== pv && !how.has(q.id)) { const m = swingSet(q); if (m.size && m.size < how.size && [...m].every((i) => how.has(i))) how.set(q.id, how.get([...m][0])); }
   for (const it of S.items) if (how.has(it.id)) {
     const j = how.get(it.id), e = amount(j, pv.ang + d) - amount(j, pv.ang);
+    if (home(it) !== home(pv)) { // drawn in another view: carried along in the space all views share
+      const H = home(pv), b = bounds(it), w = { ...unplace(home(it), [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]), [AX[home(it)][2]]: it.z }, p = place(H, w), t = e * D2R, x = p[0] - pv.x, y = p[1] - pv.y;
+      moveIn3(it, pv.slide ? vec(H, e * k * Math.cos(pv.rot * D2R), e * k * Math.sin(pv.rot * D2R)) : j.s ? vec(H, j.s[0] * e * k, -j.s[1] * e * k) : vec(H, x * Math.cos(t) + y * Math.sin(t) - x, -x * Math.sin(t) + y * Math.cos(t) - y)); continue;
+    }
     if (pv.slide) { shift(it, e * k * Math.cos(pv.rot * D2R), e * k * Math.sin(pv.rot * D2R)); continue; }
     if (j.s) { shift(it, j.s[0] * e * k, -j.s[1] * e * k); continue; }
     if (j.lv) { const end = (a) => { const t = a * D2R; return [j.lv[0] * Math.cos(t) - j.lv[1] * Math.sin(t), -j.lv[0] * Math.sin(t) - j.lv[1] * Math.cos(t)]; }, p = end(amount(j, pv.ang)), q = end(amount(j, pv.ang + d)); shift(it, (q[0] - p[0]) * k, (q[1] - p[1]) * k); continue; }
@@ -1503,20 +1507,34 @@ const inLine = (a, b) => { // two parts seen from the side on one shaft, touchin
   return Math.abs(Math.sin((a.rot - b.rot) * D2R)) < .03 && Math.abs(d[1] * x - d[0] * y) < .25 * S.ppi && Math.abs(d[0] * x + d[1] * y) < reach;
 };
 const rotor = (it) => (it.t === "motor" ? it.view === "face" : ["gear", "pulley", "sprocket", "wheel", "shaftEnd"].includes(it.t));
+// Which way a part turns, so every view shows the same motion. A part seen edge on turns so that its near side moves "down" across it.
+const near = (v) => ({ front: -1, top: -1, side: S.tri && !S.tri.left ? 1 : -1 })[v];
+const upright = (rot) => { const q = ((rot || 0) % 180 + 180) % 180, w = q > 90.01 ? q - 180 : q; return [w, Math.cos(((rot || 0) - w) * D2R) < 0 ? -1 : 1]; }; // the same bar turned end for end turns the same way
+function sense(v, rot) { // [from axis, to axis, sign] for a part seen face on, or edge on with its shaft along rot
+  const V = AX[v], B = axes(v); if (rot === undefined) return [V[0], V[1], B[V[0]][1] * B[V[1]][1]];
+  const q = upright(rot)[0] * D2R, y = [-Math.sin(q), Math.cos(q)], i = Math.abs(y[1]) > .7 ? 1 : 0; return Math.abs(y[1 - i]) > .03 ? null : [V[2], V[i], near(v) * Math.sign(y[i]) * B[V[i]][1]];
+}
+const alike = (p, q) => (!p || !q ? 0 : p[0] === q[0] && p[1] === q[1] ? p[2] * q[2] : p[0] === q[1] && p[1] === q[0] ? -p[2] * q[2] : 0); // 0: not on shafts that point the same way
+function shaftLine(q) { // where the shaft of something that turns runs, in the space all views share
+  const it = q.it, v = home(it), V = AX[v], w = sense(v, q.at ? undefined : it.rot); if (!w) return null;
+  const at = { ...unplace(v, q.at || [it.x, it.y]), [V[2]]: it.z }, d = q.at && depthSpan(it), along = ["x", "y", "z"].find((a) => a !== w[0] && a !== w[1]);
+  return { w, at, along, half: q.at ? (d ? (d[1] - d[0]) / 2 : 0) : halfBox(it)[0] };
+}
 function driven(m) { // Map of "id" or "id:end" (a belt's or chain's pulley) to turns for each turn of the motor, minus for the other way; jam lists parts that are driven two ways at once
-  const out = new Map(), jam = new Set(), mine = assembly([m.id]), tol = .06 * S.ppi, spots = [], edge = S.items.filter((i) => edgeOn(i) && home(i) === home(m));
-  for (const it of S.items) if (mine.has(it.id) && home(it) === home(m)) { if (rotor(it)) spots.push({ key: String(it.id), it, at: [it.x, it.y] }); else if (it.t === "belt" || it.t === "chain") it.pts.forEach((at, e) => spots.push({ key: it.id + ":" + e, it, at, e })); }
-  const boxes = S.items.filter((i) => i.t === "gearbox" && home(i) === home(m)), into = new Map(), inside = new Map(); // gearboxes, what brings the turning into each one, and how fast its own shafts turn
+  const out = new Map(), jam = new Set(), mine = assembly([m.id]), tol = .06 * S.ppi, spots = [], edge = S.items.filter((i) => edgeOn(i));
+  const list = (it) => { if (rotor(it)) spots.push({ key: String(it.id), it, at: [it.x, it.y] }); else if (it.t === "belt" || it.t === "chain") it.pts.forEach((at, e) => spots.push({ key: it.id + ":" + e, it, at, e })); };
+  for (const it of S.items) if (mine.has(it.id)) list(it);
+  const boxes = S.items.filter((i) => i.t === "gearbox"), into = new Map(), inside = new Map(); // gearboxes, what brings the turning into each one, and how fast its own shafts turn
   const boxAt = (at) => boxes.filter((g) => g.view === "face" && mine.has(g.id) && dist([g.x, g.y], at) < tol);
   const gap = (a, b) => { const q = a.rot * D2R; return (b.x - a.x) * Math.cos(q) + (b.y - a.y) * Math.sin(q); }, sides = boxes.filter((g) => g.view === "side");
-  const next = (a, b) => a !== b && inLine(a, b) && !sides.some((g) => g !== a && g !== b && inLine(g, a) && inLine(g, b) && gap(g, a) * gap(g, b) < 0); // nothing sits between them
+  const next = (a, b) => a !== b && home(a) === home(b) && inLine(a, b) && !sides.some((g) => g !== a && g !== b && inLine(g, a) && inLine(g, b) && gap(g, a) * gap(g, b) < 0); // nothing sits between them
   const pass = (g, from, v) => { // on through a gearbox seen from the side: slower on the far side of it
     if (into.has(g)) return; into.set(g, from); inside.set(g.id, gap(g, from) < 0 ? [v, v * throughBox(g)] : [v * throughBox(g), v]);
     for (const o of [...edge, ...sides]) if (o !== from && o.t !== "motor" && next(g, o)) { const w = gap(g, o) * gap(g, from) < 0 ? v * throughBox(g) : v; if (o.t === "gearbox") pass(o, g, w); else put(spotOf(o), w); }
     turns(g, v * throughBox(g));
   };
-  const bevels = S.items.filter((i) => i.t === "bevel" && home(i) === home(m)), leg = (g, port) => { // one of its shafts, as a bar to line parts up with, or null when it points at you
-    const b = bevelSize(g), a = { face: { in: 0 }, side: { in: 0, out: 90 }, input: { out: 0 } }[g.view][port]; return a === undefined ? null : { t: "gearbox", model: "spur", view: "side", x: g.x, y: g.y, rot: (g.rot || 0) + a, w: port === "in" ? b.l : b.w, h: 1, gw: 1 };
+  const bevels = S.items.filter((i) => i.t === "bevel"), leg = (g, port) => { // one of its shafts, as a bar to line parts up with, or null when it points at you
+    const b = bevelSize(g), a = { face: { in: 0 }, side: { in: 0, out: 90 }, input: { out: 0 } }[g.view][port]; return a === undefined ? null : { t: "gearbox", model: "spur", view: "side", v: g.v, x: g.x, y: g.y, rot: (g.rot || 0) + a, w: port === "in" ? b.l : b.w, h: 1, gw: 1 };
   };
   const corner = (g, from, port, v) => { // in along one shaft of a bevel gearbox and out along the other
     if (into.has(g)) return; into.set(g, from); inside.set(g.id, port === "in" ? [v, v / ratioOf(g)] : [v * ratioOf(g), v]);
@@ -1532,16 +1550,26 @@ function driven(m) { // Map of "id" or "id:end" (a belt's or chain's pulley) to 
   const other = (at) => spots.some((o) => o.it.t === "motor" && o.it !== m && dist(o.at, at) < tol); // what sits on another motor's center belongs to that motor
   const joined = () => { // what is connected by hand to something that turns, when nothing else turns it
     for (const [k, v] of [...out]) if (!k.includes(":")) for (const j of jointsOf(+k)) if (j.k === "fix") {
-      const it = byId(far(j, +k).id), q = it.t !== "motor" && home(it) === home(m) && spotOf(it); if (q && !out.has(q.key) && !(q.at && other(q.at))) put(q, v);
+      const it = byId(far(j, +k).id), q = it.t !== "motor" && spotOf(it); if (q && home(it) === home(byId(+k)) && !out.has(q.key) && !(q.at && other(q.at))) put(q, v);
     }
     return todo.length;
   };
+  const across = (q, v) => { // on to parts on the same shaft that were drawn in another view
+    const a = shaftLine(q); if (!a) return;
+    for (const it of S.items) if (home(it) !== home(q.it) && it.t !== "motor" && (rotor(it) || edgeOn(it) || it.t === "belt" || it.t === "chain")) for (const o of rotor(it) ? [{ key: String(it.id), it, at: [it.x, it.y] }] : it.pts ? it.pts.map((at, e) => ({ key: it.id + ":" + e, it, at, e })) : [{ key: String(it.id), it }]) {
+      const b = shaftLine(o), way = b && alike(a.w, b.w); if (!way || Math.hypot(...a.w.slice(0, 2).map((x) => a.at[x] - b.at[x])) > .25 * S.ppi) continue;
+      if (!(mine.has(it.id) && mine.has(q.it.id)) && Math.abs(a.at[a.along] - b.at[b.along]) > a.half + b.half + (q.it.t === "motor" ? 1 : .3) * S.ppi) continue;
+      for (const id of assembly([it.id])) if (!mine.has(id)) { mine.add(id); list(byId(id)); }
+      put(spots.find((s) => s.key === o.key) || o, v * way);
+    }
+  };
   while (todo.length || joined()) {
     const q = todo.pop(), v = out.get(q.key);
-    if (!q.at) { for (const o of edge) if (o.t !== "motor" && next(q.it, o)) put(spotOf(o), v); for (const g of sides) if (next(q.it, g)) pass(g, q.it, v); turns(q.it, v); continue; }
+    if (!q.at) { for (const o of edge) if (o.t !== "motor" && next(q.it, o)) put(spotOf(o), v); for (const g of sides) if (next(q.it, g)) pass(g, q.it, v); turns(q.it, v); if (S.tri) across(q, v); continue; }
     const alone = q.it !== m && other(q.at), box = boxAt(q.at), first = box.length && !into.has(box[0]); if (first) into.set(box[0], q.key);
     const own = box.length && into.get(box[0]), slow = own === q.key ? box.reduce((a, g) => a * throughBox(g), 1) : 1; // on a gearbox's center, what drives it turns at one speed and everything else there at the other
     if (!alone) for (const g of bevels) if (mine.has(g.id) && dist([g.x, g.y], q.at) < tol) corner(g, q.it, g.view === "input" ? "in" : "out", v);
+    if (S.tri && !alone) across(q, v * slow);
     for (const o of spots) if (o !== q) {
       if (dist(o.at, q.at) < tol) { if (!alone && !(own && o.key === own) && !(o.it.t === "motor") && !(o.e !== undefined && other(o.it.pts[1 - o.e]))) put(o, v * slow); }
       else if (q.it.t === "gear" && o.it.t === "gear" && q.it.dp === o.it.dp && Math.abs(dist(o.at, q.at) / S.ppi - (q.it.n + o.it.n) / 2 / q.it.dp) < .06) put(o, -v * q.it.n / o.it.n);
@@ -1569,8 +1597,9 @@ function motionLines() { // for the list under a copied picture
   return S.items.filter((i) => i.t === "cyl" && i.sort !== "rope").flatMap((i) => { const pv = pushed(i); return pv ? [i.sort === "gas" ? `${i.tag} only pushes: it ${pv.slide ? "slides" : "swings"} everything on ${pv.tag} as it gets longer, and something else has to bring it back` : `${i.tag} ${pv.slide ? "slides" : "swings"} everything on ${pv.tag} as it gets longer and shorter`] : []; }).concat(turners().flatMap((m) => {
     const { out, jam } = driven(m), by = new Map(), R = reached(m), arm = R && R.swings && !jam.size ? [`${m.tag} ${R.pv.slide ? "slides" : "swings"} everything on ${R.pv.tag}`] : [];
     if (edgeOn(m)) { const t = [...out].filter(([k]) => !k.includes(":") && +k !== m.id).map(([k, v]) => byId(+k).tag + (Math.abs(Math.abs(v) - 1) < .005 ? "" : ` (at ${f3(Math.abs(v))} times its speed)`)); return [...(t.length ? [`${m.tag} turns ${t.join(", ")}`] : []), ...arm]; }
-    for (const [k, v] of out) if (!k.includes(":") && +k !== m.id) { const n = Math.abs(v) < .1 ? f3(Math.abs(v)) : f2(Math.abs(v)), key = `the ${v > 0 ? "same way as" : "opposite way from"} ${m.tag}, at ${+n === 1 ? "the same speed" : n + " times its speed"}`; by.set(key, [...(by.get(key) || []), byId(+k).tag]); }
-    return [`${m.tag} turns ${m.spin > 0 ? "clockwise" : "counterclockwise"} in this view`, ...[...by].map(([k, t]) => `${t.join(", ")} turn${t.length > 1 ? "" : "s"} ${k}`), ...(jam.size ? [`${[...jam].map((i) => byId(i).tag).join(", ")}: driven at two different speeds at once, so this cannot turn`] : []), ...arm];
+    const far3 = [...out].filter(([k]) => !k.includes(":") && home(byId(+k)) !== home(m)).map(([k, v]) => byId(+k).tag + (Math.abs(Math.abs(v) - 1) < .005 ? "" : ` (at ${f3(Math.abs(v))} times its speed)`));
+    for (const [k, v] of out) if (!k.includes(":") && +k !== m.id && home(byId(+k)) === home(m)) { const n = Math.abs(v) < .1 ? f3(Math.abs(v)) : f2(Math.abs(v)), key = `the ${v > 0 ? "same way as" : "opposite way from"} ${m.tag}, at ${+n === 1 ? "the same speed" : n + " times its speed"}`; by.set(key, [...(by.get(key) || []), byId(+k).tag]); }
+    return [`${m.tag} turns ${m.spin > 0 ? "clockwise" : "counterclockwise"} in this view`, ...[...by].map(([k, t]) => `${t.join(", ")} turn${t.length > 1 ? "" : "s"} ${k}`), ...(far3.length ? [`${m.tag} also turns ${far3.join(", ")}`] : []), ...(jam.size ? [`${[...jam].map((i) => byId(i).tag).join(", ")}: driven at two different speeds at once, so this cannot turn`] : []), ...arm];
   }));
 }
 function turnStep() { // moves the running motors on by the time since the last frame
@@ -1617,7 +1646,7 @@ function turnedNow(it) { // the part as it is drawn while its motor runs
 function drawTurns(c) { // a curved arrow around everything a motor turns, once its direction has been set
   const u = U(), done = [];
   for (const m of turners()) if (rotor(m) && (exporting || !run.ids.has(m.id))) for (const [k, v] of driven(m).out) {
-    const [id, e] = k.split(":"), it = byId(+id), at = e === undefined ? [it.x, it.y] : it.pts[e], near = [...driven(m).out.keys()].map((q) => { const [i, z] = q.split(":"), o = byId(+i); return z === undefined ? [[o.x, o.y], radius(o)] : [o.pts[z], linkRadii(o)[z]]; }).filter((q) => dist(q[0], at) < .06 * S.ppi);
+    const [id, e] = k.split(":"), it = byId(+id); if (edgeOn(it)) continue; const at = e === undefined ? [it.x, it.y] : it.pts[e], near = [...driven(m).out.keys()].map((q) => { const [i, z] = q.split(":"), o = byId(+i); return z === undefined ? [[o.x, o.y], radius(o)] : [o.pts[z], linkRadii(o)[z]]; }).filter((q) => dist(q[0], at) < .06 * S.ppi);
     if (done.some((q) => dist(q, at) < .06 * S.ppi)) continue; done.push(at);
     const R = Math.max(...near.map((q) => q[1])) + 8 * u, d = v * m.spin > 0 ? 1 : -1, a0 = -Math.PI / 2 - d * .9, a1 = -Math.PI / 2 + d * .9, end = (a) => [at[0] + R * Math.cos(a), at[1] + R * Math.sin(a)];
     c.save(); c.lineCap = "round"; c.beginPath(); c.arc(at[0], at[1], R, a0, a1, d < 0); halo(c, "#c2410c", 3 * u); c.fillStyle = "#c2410c"; arrowHead(c, end(a1 - d * .15), end(a1 + d * Math.min(.3, 9 * u / R)), 13 * u); c.restore();
@@ -1632,10 +1661,10 @@ function wayOf(k, now) { // which way it is turning at this moment
   const was = run.way.get(k) || { now, d: 1 }; if (Math.abs(now - was.now) > 1e-6) { was.d = now > was.now ? 1 : -1; was.now = now; } run.way.set(k, was); return was.d;
 }
 function drawRolling(c, it, a) { // a motor's housing stands still, only its shaft turns
-  const [w, h] = halfBox(it), u = U(), k = S.ppi; c.save(); c.translate(it.x, it.y); c.rotate((it.rot || 0) * D2R); c.setLineDash([]); c.lineCap = "butt";
+  const [w, h] = halfBox(it), u = U(), k = S.ppi; c.save(); c.translate(it.x, it.y); c.rotate((it.rot || 0) * D2R); c.setLineDash([]); c.lineCap = "butt"; a *= upright(it.rot)[1];
   if (it.t !== "motor") rollBands(c, -w, 2 * w, h, a);
   else {
-    const x = w + .4 * k, d = wayOf(String(it.id), a), ry = Math.max(.16 * k + 7 * u, .34 * k), rx = ry * .45, end = (q) => [x + rx * Math.cos(q), ry * Math.sin(q) * d];
+    const x = w + .4 * k, d = wayOf(it.id + (it.g ? it.v : ""), a), ry = Math.max(.16 * k + 7 * u, .34 * k), rx = ry * .45, end = (q) => [x + rx * Math.cos(q), ry * Math.sin(q) * d];
     c.fillStyle = "#fff"; c.fillRect(w, -.16 * k, .8 * k, .32 * k); rollBands(c, w, .8 * k, .16 * k, a, "rgb(124,45,18)"); c.strokeStyle = "rgb(124,45,18)"; c.lineWidth = 1.5 * u; c.strokeRect(w, -.16 * k, .8 * k, .32 * k);
     c.lineCap = "round"; c.beginPath(); for (let i = 0; i <= 16; i++) c.lineTo(...end(-1.9 + 2.9 * i / 16)); halo(c, "#c2410c", 3 * u); c.fillStyle = "#c2410c"; arrowHead(c, end(1), end(1.45), 12 * u); // over the front of the shaft
   }
@@ -1643,17 +1672,53 @@ function drawRolling(c, it, a) { // a motor's housing stands still, only its sha
 }
 function drawInside(c, it, [a, b]) { // the shafts inside a gearbox: a is the input of a bevel one, or the left end of a straight one seen from the side
   const k = S.ppi, [w, h] = halfBox(it), dark = "rgba(124,45,18,.75)"; c.save(); c.translate(it.x, it.y); c.rotate((it.rot || 0) * D2R); c.setLineDash([]); c.fillStyle = dark;
-  if (it.t === "gearbox") { if (it.view === "side") { const r = Math.min(.25 * k, h * .5); rollBands(c, -w, w, r, a, dark); rollBands(c, 0, w, r, b, dark); } }
+  if (it.t === "gearbox") { if (it.view === "side") { const f = upright(it.rot)[1]; a *= f; b *= f; const r = Math.min(.25 * k, h * .5); rollBands(c, -w, w, r, a, dark); rollBands(c, 0, w, r, b, dark); } }
   else {
-    const R = Math.min(w, h) * .72, t = Math.min(w, h) * .3, cone = (x, y, q, v) => { c.save(); c.translate(x, y); c.rotate(q); c.beginPath(); c.moveTo(0, -R); c.lineTo(t, -R + t); c.lineTo(t, R - t); c.lineTo(0, R); c.closePath(); c.clip(); rollBands(c, 0, t, R, v, dark); c.restore(); }; // the same gears as in drawBevel
+    const R = Math.min(w, h) * .72, t = Math.min(w, h) * .3, cone = (x, y, q, v) => { v *= upright((it.rot || 0) + q / D2R)[1]; c.save(); c.translate(x, y); c.rotate(q); c.beginPath(); c.moveTo(0, -R); c.lineTo(t, -R + t); c.lineTo(t, R - t); c.lineTo(0, R); c.closePath(); c.clip(); rollBands(c, 0, t, R, v, dark); c.restore(); }; // the same gears as in drawBevel
     if (it.view === "input") { cone(-R, 0, 0, b); wedges(c, 0, 0, R - t, a * D2R); } else { cone(-R, 0, 0, a); if (it.view === "side") cone(0, R, -Math.PI / 2, b); else wedges(c, 0, 0, R - t, b * D2R); }
   }
   c.restore();
 }
+function drawRun(c, it, g, a) { // a belt or chain in a view that shows its edge: lines that move along the near side of it
+  const [w, h] = halfBox(g), k = S.ppi, u = U(), V = AX[g.v], i = V[0] === AX[home(it)][2] ? 1 : 0, d = alike(sense(home(it)), [V[2], V[i], near(g.v) * axes(g.v)[V[i]][1]]);
+  const every = .5 * k, on = a * D2R * linkRadii(it)[0] * d, [x, y] = i ? [h, w] : [w, h]; c.save(); c.translate(g.x, g.y); c.beginPath(); c.rect(-x, -y, 2 * x, 2 * y); c.clip(); c.setLineDash([]); c.beginPath();
+  const L = i ? y : x; for (let q = -L + (((on % every) + every) % every); q <= L; q += every) i ? (c.moveTo(-x, q), c.lineTo(x, q)) : (c.moveTo(q, -y), c.lineTo(q, y));
+  c.strokeStyle = "rgb(124,45,18)"; c.lineWidth = 3 * u; c.stroke(); c.restore();
+}
+function insideElsewhere(c, it, [a, b]) { // the shafts inside a gearbox, in the other two views
+  if (!S.tri) return; const rot = it.rot || 0, h = home(it);
+  if (it.t === "gearbox" && it.view === "side") { // ends a and b are its left and right, before it was turned
+    const w = sense(h, rot), q = rot * D2R, i = Math.abs(Math.cos(q)) > .7 ? 0 : 1, H = AX[h], axis = H[i], dir = Math.sign(i ? Math.sin(q) : Math.cos(q)) * axes(h)[axis][1]; if (!w) return; // dir: which way along the axis end b is
+    for (const g of viewsOf(it).slice(1)) {
+      const V = AX[g.v];
+      if (V[2] === axis) { const v = (dir === near(g.v) ? b : a) * alike(w, sense(g.v)); c.save(); c.setLineDash([]); c.fillStyle = "rgba(124,45,18,.75)"; wedges(c, g.x, g.y, Math.min(...halfBox(g)) * .5, v * D2R); c.restore(); continue; }
+      const j = V[0] === axis ? 0 : 1, turn = (j ? 90 : 0) + (dir * axes(g.v)[axis][1] < 0 ? 180 : 0), z = boxSize(it), d = alike(w, sense(g.v, turn));
+      drawInside(c, { t: "gearbox", model: "spur", view: "side", x: g.x, y: g.y, rot: turn, w: z.l, h: z.h, gw: z.h, kind: g.kind }, [a * d, b * d]);
+    }
+  }
+  if (it.t === "bevel") for (const g of viewsOf(it).slice(1)) if (g.t === "bevel") {
+    const of = (o, port) => { const face = port === "in" ? o.view === "input" : o.view === "face"; return sense(home(o), face ? undefined : (o.rot || 0) + (port === "out" && o.view === "side" ? -90 : 0)); };
+    drawInside(c, g, [a * alike(of(it, "in"), of(g, "in")), b * alike(of(it, "out"), of(g, "out"))]);
+  }
+}
 function drawMarks(c) { // while a motor runs, dark wedges spin on every wheel and motor shaft, and arrows chase around it
   const u = U(), big = new Map(), dark = "rgba(124,45,18,.62)", motors = new Set();
-  for (const [id, q] of run.inside) if (byId(id)) drawInside(c, byId(id), q);
-  for (const [k, a] of run.map) { const [id, e] = k.split(":"), it = byId(+id); if (!it) continue; if (edgeOn(it)) { drawRolling(c, it, a); continue; } const at = e === undefined ? [it.x, it.y] : it.pts[e], R = it.t === "motor" ? .375 * S.ppi : e === undefined ? radius(it) : linkRadii(it)[e], w = at.map((v) => Math.round(v / S.ppi / .05)).join(); if (it.t === "motor") motors.add(w); const had = big.get(w), geared = had && (had.t === "motor") !== (it.t === "motor") && S.items.some((g) => g.t === "gearbox" && dist([g.x, g.y], at) < .06 * S.ppi); if (!had || (geared ? had.t === "motor" : had.R < R)) big.set(w, { at, R, a: (a + (it.rot || 0)) * D2R, t: it.t, k, now: a }); }
+  for (const [id, q] of run.inside) if (byId(id)) { drawInside(c, byId(id), q); insideElsewhere(c, byId(id), q); }
+  const spin = (it, a, k, at, R) => {
+    const w = at.map((v) => Math.round(v / S.ppi / .05)).join(); if (it.t === "motor") motors.add(w);
+    const had = big.get(w), geared = had && (had.t === "motor") !== (it.t === "motor") && S.items.some((g) => g.t === "gearbox" && dist([g.x, g.y], at) < .06 * S.ppi);
+    if (!had || (geared ? had.t === "motor" : had.R < R)) big.set(w, { at, R, a: (a + (it.rot || 0)) * D2R, t: it.t, k, now: a });
+  };
+  for (const [k, a] of run.map) {
+    const [id, e] = k.split(":"), it = byId(+id); if (!it) continue;
+    if (edgeOn(it)) drawRolling(c, it, a); else spin(it, a, k, e === undefined ? [it.x, it.y] : it.pts[e], it.t === "motor" ? .375 * S.ppi : e === undefined ? radius(it) : linkRadii(it)[e]);
+    const w = S.tri && sense(home(it), edgeOn(it) ? it.rot : undefined); if (!w) continue;
+    for (const g of viewsOf(it).slice(1)) { // the same motion, as the other two views see it
+      if (e !== undefined) { if (e === "0") drawRun(c, it, g, a); continue; }
+      if (edgeOn(g)) { const d = alike(w, sense(g.v, g.rot)); if (d) drawRolling(c, g, a * d); }
+      else if (rotor(g)) { const d = alike(w, sense(g.v)); if (d) spin(g, a * d, k + g.v, [g.x, g.y], g.t === "motor" ? .375 * S.ppi : radius(g)); }
+    }
+  }
   c.save(); c.lineCap = "round"; c.setLineDash([]);
   for (const [w, { at, R, a, t, k, now }] of big) {
     c.fillStyle = dark; wedges(c, ...at, R, a);
