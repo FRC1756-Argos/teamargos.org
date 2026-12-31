@@ -500,6 +500,7 @@
     "drive": "Shoulder: one MiniCIM, 140:1. Elbow: two MiniCIMs, 90:1. The elbow motors stay on the base and turn the elbow through chain and wire rope",
     "builtFor": "971 tank drive, frame 27.75 in wide and 31.9 in long, open at the front so the cube comes inside the bumpers",
     "watch": "With a closed front bumper the pickup position hits the bumper: needs an open front or a longer lower arm. The stand is an Argos idea and is not strength checked. The claw passes the gearbox with only 0.125 in to spare when closed on the cube, so it must not open there. Lift before pulling back over the front rail. Extension and height limits of the new game",
+    "view": "https://a360.co/4AXmhD7",
     "original": "https://www.spartanrobotics.org/cad",
     "animation": "The order and speed of the moves are ours. The claw does not open, so the cube stays in it",
     "animated": true
@@ -846,6 +847,7 @@
     "drive": "Four 775pro size motors, about 439:1 to the arm. A chain from a fixed sprocket at the shoulder keeps the foot level",
     "builtFor": "Six wheel tank drive, 25.75 x 33.75 in frame, open belly, rear frame tube split in the middle",
     "watch": "Needs a 4.9 in gap in the middle of the rear frame tube and the rear bumper, and an open belly under the foot. All robot weight is on one foot while it lifts",
+    "view": "https://a360.co/3WZa1nA",
     "animation": "The path of the robot is worked out from the foot standing still on the floor. How far the arm swings out the back and the last drive forward are guesses",
     "animated": true
   },
