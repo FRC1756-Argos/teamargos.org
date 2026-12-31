@@ -1015,7 +1015,7 @@ function cleanDoc(d) {
   const ground = (q) => (typeof q.floor === "number" ? num(q.floor, 0, 1, 1) : null); if (out.img) { out.floor = ground(d); out.view = d.view === "side" ? "side" : null; }
   if (d.tri && typeof d.tri === "object") {
     const t = d.tri, o = t.o || {}, size = (v) => num(v, 50, 3e4, 1000);
-    out.img = null; out.tri = { X: size(t.X), Y: size(t.Y), Z: size(t.Z), gap: num(t.gap, 0, 2000, 60), left: !!t.left, zero: !!t.zero, o: { x: num(o.x, -1e5, 1e5, 0), y: num(o.y, -1e5, 1e5, 0), z: num(o.z, -1e5, 1e5, 0) }, at: {}, pics: {} };
+    out.img = null; out.tri = { X: size(t.X), Y: size(t.Y), Z: size(t.Z), gap: num(t.gap, 0, 2000, 60), sideFirst: true, left: !!t.left, zero: !!t.zero, o: { x: num(o.x, -1e5, 1e5, 0), y: num(o.y, -1e5, 1e5, 0), z: num(o.z, -1e5, 1e5, 0) }, at: {}, pics: {} };
     for (const a of ["x", "y", "z"]) if (t.at && typeof t.at[a] === "number") out.tri.at[a] = num(t.at[a], -1e5, 1e5, 0);
     for (const v of VIEWS) { const q = t.pics && t.pics[v]; if (q && /^data:image\/(png|jpeg|webp);base64,/.test(q.src)) out.tri.pics[v] = { src: q.src, x: num(q.x, -1e5, 1e5, 0), y: num(q.y, -1e5, 1e5, 0), w: num(q.w, 1, 1e5, 100), h: num(q.h, 1, 1e5, 100), ok: !!q.ok, tie: !!q.tie, floor: ground(q) }; }
     sheetSize(out);
@@ -1063,6 +1063,11 @@ function cleanDoc(d) {
     out.joints.push({ k: j.k, a: ids.get(j.a), b: ids.get(j.b), ap: Math.round(num(j.ap, 0, 2, 0)), bp: Math.round(num(j.bp, 0, j.k === "dim" ? 5000 : 2, 0)), ...(j.k === "swing" ? cleanSwing(j) : {}), ...(j.k === "dim" && out.tri && VIEWS.includes(j.v) ? { v: j.v } : {}) });
   }
   for (const r of d.items) { const it = r && r.t === "motor" && ids.has(r.id) && out.items.find((i) => i.id === ids.get(r.id)); if (it && ids.has(r.to)) it.to = ids.get(r.to); }
+  if (out.tri && !d.tri.sideFirst) { // older files had the side view on the right of the front view
+    const t = out.tri, over = (v) => (v === "side" ? -t.X - t.gap : t.Z + t.gap);
+    for (const it of out.items) shift(it, over(home(it)), 0);
+    for (const v in t.pics) t.pics[v].x += over(v);
+  }
   prune();
   S = old;
   return out;
@@ -2253,7 +2258,7 @@ const ICONS = {
   several: '<rect x="2" y="2" width="20" height="20" stroke-dasharray="3 3"/><rect x="6" y="7" width="5" height="5"/><circle cx="16" cy="15" r="3"/>',
   zoom: '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/>',
   view1: '<rect x="4" y="5" width="16" height="14"/>',
-  view3: '<rect x="2" y="2" width="9" height="8"/><rect x="2" y="13" width="9" height="9"/><rect x="14" y="13" width="8" height="9"/>',
+  view3: '<rect x="13" y="2" width="9" height="8"/><rect x="13" y="13" width="9" height="9"/><rect x="2" y="13" width="8" height="9"/>',
   blank: '<rect x="3" y="4" width="18" height="16" stroke-dasharray="2 2.500"/>',
 };
 const icon = (n) => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`; return t.content.firstChild; };
@@ -2757,7 +2762,7 @@ function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
 for (const [t, name] of TOOLS) { const pick = () => { begin(); setTool(t); }; let b = $("zeroBtn"); if (t === "origin") { b.title = TOOL_HELP[t]; b.onclick = pick; } else { b = picBtn(t === "select" ? "one" : t, { select: "Move", arrow: "Arrow" }[t] || name, t === "select" ? "Drag a part and everything connected to it moves. Double-click a part to move just that one." : TOOL_HELP[t], pick); b.dataset.tool = t; $(["circle", "arrow", "dim", "pivot", "note"].includes(t) ? "marks" : "tools").append(b); } }
 
 // ---------- Top, front and side views ----------
-// S.tri holds three views on one sheet at one scale: top above front (same X), side right of front (same Y), Z is depth.
+// S.tri holds three views on one sheet at one scale: top above front (same X), side left of front (same Y), Z is depth.
 // An item is stored once, in the view it was added to (v), with its depth (z). The other views are worked out by proj().
 // World x, y (down) and z (away from the front) are in sheet pixels, from the top left front corner of the space shown.
 const VIEWS = ["front", "top", "side"], VIEW_NAME = { front: "Front", top: "Top", side: "Side" };
@@ -2768,13 +2773,13 @@ const thick = (it) => it.th ?? TH[it.t];
 const home = (it) => it.v || "front";
 let activeV = "front", picTo = null, known = null; // view that gets the next pasted picture; view a file was asked for; Line up clicks so far
 function axes(v, t = S.tri) { // axis -> [offset, sign], so sheet = offset + sign * world
-  const y0 = t.Z + t.gap, x0 = t.X + t.gap;
-  return v === "front" ? { x: [0, 1], y: [y0, 1] } : v === "top" ? { x: [0, 1], z: [t.Z, -1] } : { z: t.left ? [x0 + t.Z, -1] : [x0, 1], y: [y0, 1] };
+  const y0 = t.Z + t.gap, x0 = t.Z + t.gap;
+  return v === "front" ? { x: [x0, 1], y: [y0, 1] } : v === "top" ? { x: [x0, 1], z: [t.Z, -1] } : { z: t.left ? [t.Z, -1] : [0, 1], y: [y0, 1] };
 }
 const place = (v, w) => AX[v].slice(0, 2).map((a) => { const [o, s] = axes(v)[a]; return o + s * w[a]; });
 const unplace = (v, p) => Object.fromEntries(AX[v].slice(0, 2).map((a, i) => { const [o, s] = axes(v)[a]; return [a, (p[i] - o) / s]; }));
 const vec = (v, dx, dy) => { const A = axes(v), [a, b] = AX[v]; return { [a]: dx * A[a][1], [b]: dy * A[b][1] }; };
-function pane(v) { const { X, Y, Z, gap } = S.tri, x = v === "side" ? X + gap : 0, y = v === "top" ? 0 : Z + gap; return [x, y, x + (v === "side" ? Z : X), y + (v === "top" ? Z : Y)]; }
+function pane(v) { const { X, Y, Z, gap } = S.tri, x = v === "side" ? 0 : Z + gap, y = v === "top" ? 0 : Z + gap; return [x, y, x + (v === "side" ? Z : X), y + (v === "top" ? Z : Y)]; }
 const paneGap = (v, p) => { const [x, y, X, Y] = pane(v); return Math.hypot(Math.max(x - p[0], 0, p[0] - X), Math.max(y - p[1], 0, p[1] - Y)); };
 const paneAt = (p) => VIEWS.reduce((a, b) => (paneGap(b, p) < paneGap(a, p) ? b : a));
 const keepIn = (p, v) => { const [x, y, X, Y] = pane(v), g = S.tri.gap / 2; return [clamp(p[0], x - g, X + g), clamp(p[1], y - g, Y + g)]; };
@@ -2886,8 +2891,8 @@ function roomFor(tight) {
 }
 function toThree() { // the drawing becomes the front view, or the side view when its picture is a side view
   if (S.tri) return; mark();
-  const side = S.view === "side", v = side ? "side" : "front", deep = Math.round(Math.min(S.W, S.H) * .8), gap = Math.round(Math.max(S.W, S.H) * .03), o = origin(), X = side ? Math.round(S.W * .8) : S.W, Z = side ? S.W : deep, dx = side ? X + gap : 0;
-  S.tri = { X, Y: S.H, Z, gap, left: false, zero: !!S.origin, o: side ? { x: X / 2, y: o[1], z: o[0] } : { x: o[0], y: o[1], z: 0 }, at: {}, pics: S.img ? { [v]: { src: S.img, x: dx, y: Z + gap, w: S.W, h: S.H, ok: S.scaled, floor: S.floor } } : {} };
+  const side = S.view === "side", v = side ? "side" : "front", deep = Math.round(Math.min(S.W, S.H) * .8), gap = Math.round(Math.max(S.W, S.H) * .03), o = origin(), X = side ? Math.round(S.W * .8) : S.W, Z = side ? S.W : deep, dx = side ? 0 : Z + gap;
+  S.tri = { X, Y: S.H, Z, gap, sideFirst: true, left: !side, zero: !!S.origin, o: side ? { x: X / 2, y: o[1], z: o[0] } : { x: o[0], y: o[1], z: 0 }, at: {}, pics: S.img ? { [v]: { src: S.img, x: dx, y: Z + gap, w: S.W, h: S.H, ok: S.scaled, floor: S.floor } } : {} };
   for (const it of S.items) { toView(it, v); shift(it, dx, Z + gap); }
   activeV = side ? "front" : S.img ? "top" : "front"; S.img = S.origin = S.floor = S.view = null; sheetSize(S); setTool("select"); changed(); partMenu(); fit();
   toast(`Your drawing is now the ${v} view. Undo goes back to one view.`);
@@ -3014,7 +3019,7 @@ async function addStock(q, how) { // how: "open" when the page opens, "new" for 
     if (!how) mark(); const had = S.items.length > 0;
     if (S.tri) {
       const t = S.tri, [x, y, X, Y] = pane(q.view), old = t.pics[q.view]; if (!S.scaled) { S.ppi = Math.min((X - x) / q.w, (Y - y) / q.h) * .9; S.scaled = true; }
-      const w = q.w * S.ppi, h = q.h * S.ppi; if (q.view === "side") t.left = false; // the front of the robot is on the left, next to the front view
+      const w = q.w * S.ppi, h = q.h * S.ppi; if (q.view === "side") t.left = false; // the front of the robot is on the left in the picture
       t.pics[q.view] = { src: url, x: old ? old.x + (old.w - w) / 2 : (x + X - w) / 2, y: old ? old.y + (old.h - h) / 2 : (y + Y - h) / 2, w, h, ok: true, floor: q.floor / q.h };
       activeV = q.view;
     } else {
