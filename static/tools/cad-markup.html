@@ -899,12 +899,12 @@ const MENU = {
 };
 // The side view of a belt or chain is just the strip, so its choice is named without the pulleys.
 const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", "Outline"], ["rect", "Box"], ["circle", "Circle"],
-  ["arrow", "Move arrow"], ["dim", "Dimension"], ["pivot", "Pivot"], ["note", "Note"], ["origin", "Zero point"]];
+  ["arrow", "Move arrow"], ["dim", "Dimension"], ["pivot", "Motion"], ["note", "Note"], ["origin", "Zero point"]];
 const TOOL_HELP = {
   pen: "Draw freehand.", line: "Drag to draw a straight line.", poly: "Click each corner. Click the first corner again, or press Enter, to close the shape.",
   rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move.",
   dim: "Drag from one part to another. The ends snap to centers, edges and corners. Then type a distance to move the part.", note: "Click where the note should go.",
-  pivot: "Click the point to swing around. The parts you had selected will swing. With nothing selected, click a part and everything connected to it swings.",
+  pivot: "Make parts swing or slide. Click the point to swing around, then choose Swing or Slide on the right. It moves the parts you had selected. With nothing selected, click a part and everything connected to it moves.",
   origin: "Click the point that positions are measured from, such as a frame corner.", lineup: "Click the same spot in each view, such as the center of one wheel. That lines the pictures up and links them.",
   movepic: "Drag a picture. Linked pictures move with it so the views stay lined up.", scale: "Drag along something you know the size of, such as a tube or a motor.",
 };
@@ -1482,12 +1482,12 @@ function addRig(k, p, flip) { // puts a whole moving mechanism on the sheet, cen
 }
 function addPivot(p) {
   const under = pick(p), who = (pivotFor.length ? pivotFor : under ? [...assembly([under.id], false)] : []).filter((i) => byId(i) && byId(i).t !== "pivot" && (!S.tri || home(byId(i)) === paneAt(p)));
-  if (!who.length) { toast(S.tri ? "Click on a part that should swing, in the view you added it to." : "Click on a part that should swing, or select the parts first and then pick Pivot."); return; }
+  if (!who.length) { toast(S.tri ? "Click on a part that should move, in the view you added it to." : "Click on a part that should move, or select the parts first and then pick Motion."); return; }
   mark(); const pv = make("pivot", { x: p[0], y: p[1], rot: 0 }); S.items.push(pv);
   for (const b of who) S.joints.push({ k: "swing", a: pv.id, ap: 0, b, bp: 0 });
   const b = S.items.filter((i) => who.includes(i.id)).map(bounds), c = [0, 1].map((k) => (Math.min(...b.map((q) => q[k])) + Math.max(...b.map((q) => q[k + 2]))) / 2);
   if (dist(c, p) > 1) pv.rot = Math.atan2(c[1] - p[1], c[0] - p[0]) / D2R; // point the handle at the parts
-  setTool("select"); sel = new Set([pv.id]); changed(); toast("Pivot added. Drag the round handle to swing it. Save positions for it, or make it slide, on the right.");
+  setTool("select"); sel = new Set([pv.id]); changed(); toast("Motion added. Drag the round handle to swing it. On the right you can make it slide instead, or save positions for it.");
 }
 function pinSpots() { // one entry per connected spot, with every point that meets there
   const seen = new Set(), out = [];
@@ -3212,7 +3212,7 @@ function guideNow() { // [step, what to do, how, what to light up, dots, whether
   if (!guide.ran && !all("pivot").length) return only(motor.id) ? [8, "Run the motor", "Press Run on the right to see what the motor turns.", "#motion .pic", []] : [8, "Run the motor", "Click the motor.", "", [m], 0, 1];
   if (all("pivot").length) return [9, "Make it swing", "That pivot is not swinging just the arm. Press Undo, then click the arm before you press Pivot.", "#undo", []];
   if (tool === "pivot" && pivotFor.includes(arm) && !pivotFor.includes(guide.post.id)) return [9, "Make it swing", "Click the yellow dot, where the arm meets the post.", "", [top]];
-  return only(arm) && tool === "select" ? [9, "Make it swing", "The arm is picked. Now press Pivot on the left.", "[data-tool=pivot]", []] : [9, "Make it swing", tool === "select" ? "Click the yellow dot to pick the arm." : "Press Move on the left first, then pick the arm.", tool === "select" ? "" : "[data-tool=select]", tool === "select" ? [body] : [], 0, 1];
+  return only(arm) && tool === "select" ? [9, "Make it swing", "The arm is picked. Now press Motion on the left.", "[data-tool=pivot]", []] : [9, "Make it swing", tool === "select" ? "Click the yellow dot to pick the arm." : "Press Move on the left first, then pick the arm.", tool === "select" ? "" : "[data-tool=select]", tool === "select" ? [body] : [], 0, 1];
 }
 function guideGlow() { // also after the parts menu is drawn again
   for (const b of document.querySelectorAll(".show")) b.classList.remove("show");
