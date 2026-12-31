@@ -71,7 +71,10 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 #props label:not(.tall) { display: grid; grid-template-columns: minmax(0, 1fr) 122px; align-items: center; gap: 8px; margin-bottom: 6px; }
 #props label:not(.tall) > * { margin: 0; }
 #props .stops { margin-bottom: 8px; }
-#props .stops button { flex: 1 1 auto; font-size: 13px; }
+#props h3 { margin: 10px 0 6px; font-size: 13px; }
+#props .limit { display: grid; grid-template-columns: minmax(0, 1fr) 56px auto auto; gap: 4px; align-items: center; margin-bottom: 5px; }
+#props .limit > * { margin: 0; min-width: 0; font-size: 13px; }
+#props .limit button { padding: 6px 8px; }
 #props .wide { width: 100%; margin-bottom: 8px; }
 .tip { display: flex; gap: 10px; align-items: center; margin: 0 0 9px; color: var(--muted); font-size: 13px; }
 .tip svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }.hint { color: var(--muted); margin: 0 0 8px; font-size: 13px; }
@@ -653,7 +656,7 @@ const DRIVES = {
 };
 
 // Sizes only show for a bevel gearbox that is not one of the listed ones.
-const SLIDE_FIELD = [["ang", "Slide distance (in)", "deg", 0, -360, 360]];
+const SLIDE_FIELD = [["ang", "Slide distance (in)", "deg", 0, -500, 500]];
 const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : TYPES[it.t].fields.filter(([k]) => (it.t === "bevel" ? it.model === "other" || !/^b[lhw]$/.test(k) : it.t !== "cyl" || it.sort !== "rope" || k !== "body")));
 // Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
 const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
@@ -850,7 +853,7 @@ function cleanDoc(d) {
     if (r.t === "motor" && Array.isArray(r.moves)) it.moves = r.moves.slice(0, 12).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0].slice(0, 40), num(q[1], -100, 100, 1)]);
     if (r.t === "motor" && (typeof r.arm === "boolean" || r.arm === "round")) it.arm = r.arm;
     if (typeof r.name === "string" && r.name) it.name = r.name.slice(0, 40);
-    if (r.t === "pivot" && Array.isArray(r.stops)) it.stops = r.stops.slice(0, 4).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0].slice(0, 20), num(q[1], -360, 360, 0)]);
+    if (r.t === "pivot" && Array.isArray(r.stops)) it.stops = r.stops.slice(0, 8).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0].slice(0, 20), num(q[1], -500, 500, 0)]);
     if (r.t === "pivot" && r.slide === true) it.slide = true;
     if (r.t === "dim") { it.off = num(r.off, -1e5, 1e5, 0); it.mv = r.mv === 0 ? 0 : 1; }
     if (r.t === "rect") { it.pw = num(r.pw, 1, 1e5, 10); it.ph = num(r.ph, 1, 1e5, 10); }
@@ -867,6 +870,7 @@ function cleanDoc(d) {
     if (!j || !["pin", "mesh", "fix", "swing", "dim"].includes(j.k) || !ids.has(j.a) || !ids.has(j.b) || j.a === j.b) continue;
     out.joints.push({ k: j.k, a: ids.get(j.a), b: ids.get(j.b), ap: Math.round(num(j.ap, 0, 2, 0)), bp: Math.round(num(j.bp, 0, j.k === "dim" ? 5000 : 2, 0)), ...(j.k === "swing" ? cleanSwing(j) : {}), ...(j.k === "dim" && out.tri && VIEWS.includes(j.v) ? { v: j.v } : {}) });
   }
+  for (const r of d.items) { const it = r && r.t === "motor" && ids.has(r.id) && out.items.find((i) => i.id === ids.get(r.id)); if (it && ids.has(r.to)) it.to = ids.get(r.to); }
   prune();
   S = old;
   return out;
@@ -1184,9 +1188,26 @@ function swing(pv, d) {
   }
   pv.ang += d; if (!pv.slide) { pv.rot = (pv.rot - d) % 360; if (!(pv.stops && pv.stops.length) && Math.abs(pv.ang) > 180) pv.ang -= 360 * Math.sign(pv.ang); }
 }
-const swingTo = (pv, a) => { // the angle asked for, kept between the stops when it has them
-  if (!pv.stops || !pv.stops.length) return a; const q = pv.stops.map((x) => x[1]); return clamp(a, Math.min(...q), Math.max(...q));
+const swingTo = (pv, a) => { // the angle asked for, kept between the stops of a library mechanism. A drawn one can go anywhere, so more positions can be saved
+  const q = pv.name && stopsOf(pv); return q ? clamp(a, Math.min(...q), Math.max(...q)) : a;
 };
+const stopsOf = (pv) => (pv.stops && pv.stops.length > 1 ? pv.stops.map((x) => x[1]) : null); // one saved position does not limit anything yet
+function savePos(pv, a = Math.round(pv.ang * 10) / 10) { // where it is now, in degrees or inches from where it was drawn; a motor moves it between the farthest two
+  const L = pv.stops || [], had = L.find((q) => Math.abs(q[1] - a) < .05);
+  if (had) return toast(`This spot is already saved as ${had[0]}. ${pv.slide ? "Slide" : "Swing"} it somewhere else first.`);
+  if (L.length >= 8) return toast("Eight positions is the most it can hold. Delete one first.");
+  let n = L.length + 1; while (L.some((q) => q[0] === "Position " + n)) n++;
+  mark(); pv.stops = [...L, ["Position " + n, a]]; run.from.clear(); changed(); toast(`Saved as Position ${n}. ` + (L.length ? "A motor moves it between the farthest two." : "Move it again and save another. A motor moves it between them."));
+}
+function setSlide(pv, on, aim) { // from swinging to sliding or back, or sliding another way; its parts go back to where they were drawn first
+  mark(); const a = pv.ang; swing(pv, -a);
+  if (on && aim === undefined) { // along the longest part on it, upward if it stands up
+    const len = (i) => (i.pts ? 0 : Math.max(...(halfBox(i) || [0]))), it = [...swingSet(pv)].map(byId).sort((p, q) => len(q) - len(p))[0], h = it && halfBox(it);
+    aim = h ? -((it.rot || 0) + (h[1] > h[0] ? 90 : 0)) : 90; aim = ((aim % 180) + 180) % 180; if (aim > 179.5) aim = 0;
+  }
+  if (on && pv.slide) { pv.rot = -aim; swing(pv, a); } else { if (on) { pv.slide = true; pv.rot = -aim; } else delete pv.slide; delete pv.stops; pv.ang = 0; }
+  if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); } run.from.clear(); changed();
+}
 // ---------- Locks ----------
 // A locked item keeps its place whatever is dragged, typed or connected. A locked pivot can still swing its parts.
 const placeOf = (it) => [...(it.pts ? it.pts.flat() : [it.x, it.y]), S.tri ? it.z || 0 : 0, it.pts || it.t === "pivot" || it.t === "gear" ? 0 : it.rot || 0];
@@ -1263,7 +1284,7 @@ function addPivot(p) {
   for (const b of who) S.joints.push({ k: "swing", a: pv.id, ap: 0, b, bp: 0 });
   const b = S.items.filter((i) => who.includes(i.id)).map(bounds), c = [0, 1].map((k) => (Math.min(...b.map((q) => q[k])) + Math.max(...b.map((q) => q[k + 2]))) / 2);
   if (dist(c, p) > 1) pv.rot = Math.atan2(c[1] - p[1], c[0] - p[0]) / D2R; // point the handle at the parts
-  setTool("select"); sel = new Set([pv.id]); changed(); toast("Pivot added. Drag the round handle to swing everything around it.");
+  setTool("select"); sel = new Set([pv.id]); changed(); toast("Pivot added. Drag the round handle to swing it. Save positions for it, or make it slide, on the right.");
 }
 function pinSpots() { // one entry per connected spot, with every point that meets there
   const seen = new Set(), out = [];
@@ -1310,7 +1331,9 @@ function driven(m) { // Map of "id" or "id:end" (a belt's or chain's pulley) to 
   return { out, jam };
 }
 function reached(m, out = driven(m).out) { // the pivot or slide this motor moves: { pv, v: how the arm turns for each turn of the motor }, and more: it also turns something out on the arm
-  const mine = assembly([m.id]), told = (m.moves || []).map(([n]) => S.items.find((i) => i.t === "pivot" && i.name === n && mine.has(i.id))).find(Boolean); if (told) return { pv: told, on: swingMap(told), swings: true };
+  const mine = assembly([m.id]), told = (m.moves || []).map(([n]) => S.items.find((i) => i.t === "pivot" && i.name === n && mine.has(i.id))).find(Boolean) || (m.to && S.items.find((i) => i.id === m.to && i.t === "pivot")); if (told) return { pv: told, on: swingMap(told), swings: true };
+  const alone = ![...out.keys()].some((k) => +k !== m.id && ["wheel", "roller", "wheelSide"].includes(byId(+k.split(":")[0]).t)), line = alone && S.items.filter((i) => i.t === "pivot" && i.slide && !i.name && mine.has(i.id));
+  if (line && line.length === 1) return { pv: line[0], on: swingMap(line[0]), swings: true }; // the only thing it could move is the slide it is connected to
   if (!rotor(m)) return null;
   const items = [...out.keys()].map((k) => [k, byId(+k.split(":")[0])]), tol = .06 * S.ppi; let best = null;
   for (const pv of S.items) if (pv.t === "pivot" && !pv.slide && home(pv) === home(m)) {
@@ -1340,7 +1363,7 @@ function turnStep() { // moves the running motors on by the time since the last 
     const R = reached(m, out); let turned = m.spin * run.at, skip = () => false;
     if (R && R.swings) { // the arm goes back and forth between its stops, and the motor turns as far as that takes
       const { pv, on, v } = R; if (!run.from.has(id)) run.from.set(id, run.at); if (run.arms.has(pv.id)) continue; // two motors on one arm
-      const way = m.spin * (pv.slide ? 1 : v === undefined ? -1 : -Math.sign(v)), t = (run.at - run.from.get(id)) / 200, stops = pv.stops && pv.stops.length ? pv.stops.map((q) => q[1]) : [pv.ang, pv.ang + 90 * way];
+      const way = m.spin * (pv.slide ? 1 : v === undefined ? -1 : -Math.sign(v)), t = (run.at - run.from.get(id)) / 200, one = pv.stops?.[0]?.[1], stops = stopsOf(pv) || [pv.ang, one !== undefined && Math.abs(one - pv.ang) > .05 ? one : pv.ang + (pv.slide ? 12 : 90) * way];
       const lo = Math.min(...stops, pv.ang), hi = Math.max(...stops, pv.ang), half = (hi - lo) / 2 || 1e-6, a = Math.acos(clamp((lo + half - pv.ang) / half, -1, 1)), d = m.arm === "round" ? 45 * t * way : lo + half - half * Math.cos(way * a + Math.PI * t / Math.max(1.4, 2 * half / (pv.slide ? 16 : 50))) - pv.ang;
       run.arms.set(pv.id, d); turned = pv.slide ? 30 * d : v === undefined ? -3 * d : -d / v;
       if (v !== undefined) skip = (it) => (R.rides ? !on.has(it.id) : on.has(it.id) && it !== m); // turned with the arm already
@@ -1389,7 +1412,7 @@ function drawMarks(c) { // while a motor runs, dark wedges spin on every wheel a
 }
 function roomToMove(m) { // zooms out when the arm would go off the screen on its way
   const R = reached(m); if (!R || !R.swings) return;
-  const stops = R.pv.stops && R.pv.stops.length ? R.pv.stops.map((q) => q[1] - R.pv.ang) : [0], was = run.arms, all = [...assembly([m.id])], bs = stops.map((d) => { run.arms = new Map([[R.pv.id, d]]); return posed(() => spread(all.map(byId))); }); run.arms = was;
+  const stops = (stopsOf(R.pv) || [R.pv.ang]).map((q) => q - R.pv.ang), was = run.arms, all = [...assembly([m.id])], bs = stops.map((d) => { run.arms = new Map([[R.pv.id, d]]); return posed(() => spread(all.map(byId))); }); run.arms = was;
   const b = [0, 1].map((k) => Math.min(...bs.map((q) => q[k]))).concat([2, 3].map((k) => Math.max(...bs.map((q) => q[k])))), w = cv.clientWidth, h = cv.clientHeight;
   if (b[0] * view.z + view.x >= 0 && b[1] * view.z + view.y >= 0 && b[2] * view.z + view.x <= w && b[3] * view.z + view.y <= h) return;
   const z = Math.min(view.z, (w - 60) / (b[2] - b[0]), (h - 120) / (b[3] - b[1])); view = { z, x: (w - (b[0] + b[2]) * z) / 2, y: (h - 40 - (b[1] + b[3]) * z) / 2 };
@@ -1681,6 +1704,14 @@ function paintAll() {
     for (const q of guide.dots) { circ(cx, ...q, 11 * z); cx.fillStyle = "#ffd400"; cx.fill(); cx.lineWidth = 2.5 * z; cx.strokeStyle = "#111"; cx.stroke(); }
     cx.restore();
   }
+  const pvt = sel.size === 1 && !run.arms.size && selected()[0], ends = pvt && pvt.t === "pivot" && pvt.stops && pvt.stops.length && [...pvt.stops.map((q) => q[1]), pvt.ang];
+  if (ends) { // every saved position, faintly
+    for (const q of ends) if (Math.abs(q - pvt.ang) > .05) { run.arms = new Map([[pvt.id, q - pvt.ang]]); try { posed(() => { const on = swingSet(byId(pvt.id)); cx.save(); cx.globalAlpha = .28; for (const it of drawn()) if (on.has(it.id) && it.t !== "pivot" && !it.g) drawItem(cx, it); cx.restore(); }); } finally { run.arms = new Map(); } }
+    const a = pvt.rot * D2R, k = S.ppi; cx.save(); cx.strokeStyle = "#0f766e"; cx.lineWidth = 2.5 * z; cx.setLineDash([7 * z, 5 * z]); cx.beginPath();
+    if (pvt.slide) for (const q of [Math.min(...ends), Math.max(...ends)]) cx[q === Math.min(...ends) ? "moveTo" : "lineTo"](pvt.x + (q - pvt.ang) * k * Math.cos(a), pvt.y + (q - pvt.ang) * k * Math.sin(a));
+    else cx.arc(pvt.x, pvt.y, 90 * z, a - (Math.max(...ends) - pvt.ang) * D2R, a - (Math.min(...ends) - pvt.ang) * D2R);
+    cx.stroke(); cx.restore();
+  }
   const lit = tool === "pivot" ? pivotFor.filter(byId) : [...sel];
   if (lit.length && !oneOnly()) { const g = assembly(lit); cx.globalAlpha = .5; cx.setLineDash([2 * z, 4 * z]); for (const it of drawn()) if (g.has(it.id) && !sel.has(it.id)) { const b = bounds(it), p = 5 * z; cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); } cx.setLineDash([]); cx.globalAlpha = 1; }
   if (tool === "dim" && !drag && hover) { circ(cx, ...hover.at, 9 * z); cx.lineWidth = 3 * z; cx.stroke(); cx.lineWidth = 1.5 * z; }
@@ -1751,9 +1782,9 @@ function describe(it, full) {
       d = line ? `Line ${I(dist(...it.pts))} long from ${at(it.pts[0])} to ${at(it.pts[1])}`
         : `${it.free ? "Freehand line" : it.closed ? "Closed outline" : "Open outline"}, ${I(b[2] - b[0])} wide x ${I(b[3] - b[1])} tall` + (full || P.length <= 8 ? `, points ${P.map(at).join(" ")}` : ""); break; }
     case "cyl": { const nm = (i) => { const j = dimEnd(it, i); return (j ? byId(j.b).tag + " " : "") + at(it.pts[i]); }; d = `${CYLS[it.sort].name} from ${nm(0)} to ${nm(1)}, ${I(dist(...it.pts))} long now`; break; }
-    case "pivot": { const n = S.items.filter(((m) => (i) => m.has(i.id))(swingSet(it))).map((i) => i.tag), a = Math.round(it.ang * 10) / 10;
-      if (it.slide) { d = `Slide at ${at(c)}, pointing ${deg} deg. ${n.length ? `${n.join(", ")} slide${n.length > 1 ? "" : "s"} along it` : "Nothing slides along it"}${S.joints.filter((j) => j.k === "swing" && j.a === it.id && (j.f || (j.r ?? 1) !== 1)).map((j) => `, ${byId(j.b).tag} ${j.f ? `only after the first ${f3(j.f[0])} in` : `${f3(j.r)} times as far`}`).join("")}${a ? `, shown moved ${f3(a)} in from the starting position` : ""}`; break; }
-      d = `Pivot point at ${at(c)}. ${n.length ? `${n.join(", ")} swing${n.length > 1 ? "" : "s"} around it` : "Nothing swings around it"}${a ? `, shown swung ${Math.abs(a)} deg ${a > 0 ? "counterclockwise" : "clockwise"} from the starting position` : ""}`; break; }
+    case "pivot": { const lim = stopsOf(it), can = lim ? `, can ${it.slide ? "slide" : "swing"} from ${f3(Math.min(...lim))} to ${f3(Math.max(...lim))} ${it.slide ? "in" : "deg"} from the starting position (${it.stops.map(([n, q]) => `${n} ${f3(q)}`).join(", ")})` : ""; const n = S.items.filter(((m) => (i) => m.has(i.id))(swingSet(it))).map((i) => i.tag), a = Math.round(it.ang * 10) / 10;
+      if (it.slide) { d = `Slide at ${at(c)}, pointing ${deg} deg. ${n.length ? `${n.join(", ")} slide${n.length > 1 ? "" : "s"} along it` : "Nothing slides along it"}${S.joints.filter((j) => j.k === "swing" && j.a === it.id && (j.f || (j.r ?? 1) !== 1)).map((j) => `, ${byId(j.b).tag} ${j.f ? `only after the first ${f3(j.f[0])} in` : `${f3(j.r)} times as far`}`).join("")}${a ? `, shown moved ${f3(a)} in from the starting position` : ""}${can}`; break; }
+      d = `Pivot point at ${at(c)}. ${n.length ? `${n.join(", ")} swing${n.length > 1 ? "" : "s"} around it` : "Nothing swings around it"}${a ? `, shown swung ${Math.abs(a)} deg ${a > 0 ? "counterclockwise" : "clockwise"} from the starting position` : ""}${can}`; break; }
     case "arrow": d = `Move or motion from ${at(it.pts[0])} to ${at(it.pts[1])}, ${I(dist(...it.pts))}`; break;
     case "dim": { const nm = (i) => { const j = dimEnd(it, i); return (j ? anchorName(j) + " " : "") + at(it.pts[i]); }; d = `Distance from ${nm(0)} to ${nm(1)} is ${I(dist(...it.pts))}${it.target ? `. CHANGE IT TO ${f3(it.target)} in` : ""}`; break; }
     case "note": return `${it.tag}  "${it.note}" at ${at(c)}`;
@@ -1944,7 +1975,22 @@ function panels() {
       P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : type, , lo, hi], one[k], (v) => set(k, v), panels));
     }
     if (one && S.tri && TH[one.t] && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
-    for (const pv of ((g) => S.items.filter((i) => g.has(i.id) && i.stops && i.stops.length))(assembly(sel)).slice(0, 8)) { // every way this mechanism moves
+    if (one && one.t === "pivot") {
+      const unit = one.slide ? "in" : "degrees", L = one.stops || [], big = one.slide ? 500 : 360;
+      if (!one.name) {
+        const kind = [["pivot", "Swing", false], ["dim", "Slide", true]].map(([i, t, on]) => { const b = picBtn(i, t, on ? "Move in a straight line" : "Turn around this point", () => { if (!!one.slide !== on) setSlide(one, on); }); b.setAttribute("aria-pressed", !!one.slide === on); return b; }), row = el("div", { className: "pics", id: "how" }, ...kind); row.style.setProperty("--n", 2); P.append(row);
+        if (one.slide) P.append(optionField(["aim", "Direction (90 is up)", "deg", 0, -360, 360], (Math.round(-one.rot * 10) / 10 % 360 + 360) % 360, (v) => setSlide(one, true, v), panels));
+      }
+      P.append(el("h3", { textContent: "Saved positions" }));
+      L.forEach((q, i) => {
+        const name = el("input", { value: q[0], maxLength: 20, title: "Name", onchange: (e) => { mark(); one.stops[i][0] = e.target.value.trim() || q[0]; changed(); } }), go = el("button", { textContent: "Go", title: `Move it to ${q[0]}`, onclick: () => moveTo(one, q[1]) }), bin = el("button", { textContent: "✕", title: `Delete ${q[0]}`, onclick: () => { mark(); one.stops.splice(i, 1); if (!one.stops.length) delete one.stops; run.from.clear(); changed(); } });
+        const f = optionField(["pos" + i, `${q[0]} (${unit})`, "deg", 0, -big, big], q[1], (v) => { mark(); one.stops[i][1] = v; swing(one, swingTo(one, one.ang) - one.ang); run.from.clear(); changed(); }, panels), n = f.querySelector("input"); n.setAttribute("aria-label", `${q[0]} (${unit})`); n.title = unit; name.setAttribute("aria-label", "Name of position " + (i + 1)); go.setAttribute("aria-pressed", Math.abs(one.ang - q[1]) < (one.slide ? .05 : .5)); bin.setAttribute("aria-label", `Delete ${q[0]}`);
+        P.append(el("div", { className: "limit" }, name, n, go, bin));
+      });
+      P.append(el("button", { className: "go wide", id: "savePos", textContent: "Save this position", onclick: () => savePos(one) }));
+      P.append(el("p", { className: "hint", textContent: L.length > 1 ? `A motor moves it between the farthest two, in ${one.slide ? "inches" : unit} from where it was drawn${one.slide ? "" : ". Counterclockwise is more"}.` : `Drag the round handle, then save the spot. Save two or more and a motor moves it between them.` }));
+    }
+    for (const pv of ((g) => S.items.filter((i) => (i !== one || i.name) && g.has(i.id) && i.stops && i.stops.length))(assembly(sel)).slice(0, 8)) { // every way this mechanism moves
       if (pv !== one) { const b = el("div", { className: "hint", textContent: pv.name || pv.tag }); b.style.marginBottom = "3px"; P.append(b); }
       const d = el("div", { className: "row stops" }, ...pv.stops.map(([n, a]) => { const b = el("button", { textContent: n, onclick: () => moveTo(pv, a) }); b.setAttribute("aria-pressed", Math.abs(pv.ang - a) < (pv.slide ? .05 : .5)); return b; })); P.append(d);
     }
@@ -1953,11 +1999,12 @@ function panels() {
     if (one && S.scaled && one.t !== "pivot" && !(one.t === "dim" && movable(one))) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
     let fold = null; // what it is connected to goes under the buttons
     if (one) {
-      if (one.t === "pivot") P.append(el("p", { className: "hint", textContent: `Drag the round handle to ${one.slide ? "slide" : "swing"} it.` }));
+      const rides = one.t !== "pivot" && S.items.filter((i) => i.t === "pivot" && swingSet(i).has(one.id)).sort((a, b) => swingSet(a).size - swingSet(b).size)[0]; // the pivot that moves just this
+      if (rides && !rides.name && one.t !== "motor") P.append(el("button", { className: "wide", id: "savePos", textContent: "Save this position", title: "Remembers where the arm is now", onclick: () => savePos(rides) }));
       if (one.t === "note" || one.note || noteFor === one.id) { const ta = el("textarea", { id: "noteIn", rows: one.t === "note" ? 3 : 2, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }), f = field(one.t === "note" ? "Text" : "Note", ta); f.className = "tall"; P.append(f); }
       const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
       if (near.length) {
-        const D = el("details", { id: "near", open: nearOpen, ontoggle: () => (nearOpen = D.open) }, el("summary", { className: "ico" }, icon("link"), `${one.t === "pivot" && !mounted(one) ? "Swings" : "Connected to"} ${near.length} part${near.length > 1 ? "s" : ""}`), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "✕", title: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || nameOf(o)}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px"; return d; }));
+        const D = el("details", { id: "near", open: nearOpen, ontoggle: () => (nearOpen = D.open) }, el("summary", { className: "ico" }, icon("link"), `${one.t === "pivot" && !mounted(one) ? (one.slide ? "Slides" : "Swings") : "Connected to"} ${near.length} part${near.length > 1 ? "s" : ""}`), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "✕", title: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || nameOf(o)}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px"; return d; }));
         if (near.length > 1) D.append(el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }));
         fold = D;
       }
@@ -1965,6 +2012,10 @@ function panels() {
       const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = pvt ? its.every((i) => i.t === "pivot" || on.has(i.id)) : !apart(its).loose.length;
       const join = el("button", { className: whole ? "wide" : "go wide", textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else { const { first, loose } = apart(its); for (const i of loose) if (apart([first, i]).loose.length) S.joints.push({ k: "fix", a: first.id, ap: 0, b: i.id, bp: 0 }); } changed(); toast("Connected. These now move together."); } });
       P.append(join, ...(tied ? [el("button", { className: "wide", textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || !(sel.has(j.a) && sel.has(j.b))); changed(); } })] : []));
+    }
+    if (one && one.t === "motor" && !(one.moves || []).length) { // for a drive the drawing doesn't show, such as a rack or a rope
+      const pvs = S.items.filter((i) => i.t === "pivot" && home(i) === home(one)), R = reached(one);
+      if (pvs.length && (one.to || !R)) P.append(optionField(["to", "Moves", { "": "What it touches", ...Object.fromEntries(pvs.map((i) => ["p" + i.id, `${i.tag} ${i.name || nameOf(i)}`])) }], one.to ? "p" + one.to : "", (v) => { mark(); if (v) one.to = +v.slice(1); else delete one.to; run.from.delete(one.id); changed(); }, panels));
     }
     if (one && one.t === "motor") {
       const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : "Shows everything this motor moves", () => runMotor(one)), row = el("div", { className: "pics", id: "motion" }, b, picBtn("flip", "Reverse", "Turn the other way", () => { one.spin = -(one.spin || 1); run.from.delete(one.id); if (!run.ids.has(one.id)) runMotor(one); else changed(); }));
@@ -1990,6 +2041,7 @@ function shift(it, dx, dy) { if (it.pts) it.pts = it.pts.map((p) => [p[0] + dx, 
 function duplicate() {
   if (!sel.size) return; mark(); const ids = new Set(), copy = new Map();
   for (const it of selected()) { const { id, tag, lock, ...rest } = structuredClone(it), n = make(it.t, rest); shift(n, 20 * U(), 20 * U()); S.items.push(n); ids.add(n.id); copy.set(id, n.id); }
+  for (const id of ids) { const n = byId(id); if (copy.has(n.to)) n.to = copy.get(n.to); }
   for (const j of [...S.joints]) if (copy.has(j.a) && copy.has(j.b)) S.joints.push({ ...j, a: copy.get(j.a), b: copy.get(j.b) });
   sel = ids; changed();
 }
