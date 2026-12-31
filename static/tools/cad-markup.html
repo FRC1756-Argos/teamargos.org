@@ -66,6 +66,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 #banner { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
 #welcome { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
 #welcome ol { margin: 0 0 12px; padding-left: 20px; }
+select.stock { width: 9.5em; font-weight: 600; cursor: pointer; }
 #zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
 #toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: #1c1e21; color: #fff; padding: 7px 14px; border-radius: var(--radius); max-width: 80%; }
 #toast:empty { display: none; }
@@ -94,6 +95,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 <header id="bar">
   <h1>CAD Markup Sketch</h1>
   <button id="addPic">Add screenshot…</button>
+  <select class="stock" aria-label="Stock picture"></select>
   <input type="file" id="picFile" accept="image/*" hidden>
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
@@ -132,7 +134,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
       <li>Drag parts on and draw the shape you want.</li>
       <li>Press <b>Copy picture</b> and paste it wherever you want to share it.</li>
     </ol>
-    <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button></div>
+    <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><select class="stock" aria-label="Stock picture"></select><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button></div>
   </div>
   <div id="zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key)">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
   <div id="toast" role="status"></div>
@@ -2153,6 +2155,36 @@ async function addPicture(blob, to) {
     started = true; setTool(S.scaled ? "select" : "scale"); fit(); changed();
     toast(same ? "Picture replaced. The scale was kept." : had ? "Picture added behind your marks. Set the scale next." : "Now drag along something you know the size of.");
   } catch (e) { toast("That file could not be opened as a picture."); } finally { URL.revokeObjectURL(src); }
+}
+// Pictures that come with the page, straight on and already to scale. To add one, put its file in stock/ and a line here:
+// its group in the menu, title, file, inches wide and high, which view it shows, and where its zero point is
+// (inches from the left and from the top of the picture).
+const STOCK = [
+  { group: "2026 game", title: "Drive base, side view (2026 robot, Miami)", file: "2026-miami-drive-base-side.png", w: 36, h: 14.5, view: "side", left: true, zero: [4, 14], where: "on the floor under the front of the frame" },
+];
+async function addStock(q) {
+  try {
+    const raw = await loadImg("stock/" + q.file), c = el("canvas", { width: raw.naturalWidth, height: raw.naturalHeight }), g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(raw, 0, 0);
+    const url = c.toDataURL("image/png"); await loadImg(url); // kept inside the drawing, so a saved file opens anywhere
+    mark(); const had = S.items.length > 0;
+    if (S.tri) {
+      const t = S.tri, [x, y, X, Y] = pane(q.view), old = t.pics[q.view]; if (!S.scaled) { S.ppi = Math.min((X - x) / q.w, (Y - y) / q.h) * .9; S.scaled = true; }
+      const w = q.w * S.ppi, h = q.h * S.ppi; if (q.view === "side") t.left = !!q.left;
+      t.pics[q.view] = { src: url, x: old ? old.x + (old.w - w) / 2 : (x + X - w) / 2, y: old ? old.y + (old.h - h) / 2 : (y + Y - h) / 2, w, h, ok: true };
+      activeV = q.view;
+    } else {
+      if (!S.scaled || !had) S.ppi = raw.naturalWidth / q.w; // keep the scale of parts that are already placed
+      S.img = url; S.W = q.w * S.ppi; S.H = q.h * S.ppi; S.scaled = true; S.origin = q.zero.map((v) => v * S.ppi);
+    }
+    started = true; if (had) settleAll(); sel.clear(); setTool("select"); partMenu(); changed(); fit();
+    toast(S.tri ? `${q.title} added at true size.` : `${q.title} added at true size. The zero point is ${q.where}.`);
+  } catch (e) { toast("That stock picture could not be loaded. Check your connection and try again."); }
+}
+for (const pick of document.querySelectorAll("select.stock")) {
+  pick.append(el("option", { value: "", textContent: "Stock picture…" }));
+  for (const name of new Set(STOCK.map((q) => q.group))) { const g = el("optgroup", { label: name }); STOCK.forEach((q, i) => { if (q.group === name) g.append(el("option", { value: i, textContent: q.title })); }); pick.append(g); }
+  pick.onchange = () => { const q = STOCK[pick.value]; pick.value = ""; if (q) addStock(q); };
 }
 function onPaste(e) {
   const f = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
