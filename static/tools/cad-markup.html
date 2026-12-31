@@ -113,6 +113,8 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
 <aside id="parts" aria-label="Drawing tools and parts">
   <h2>Draw</h2>
   <div class="tools" id="tools"></div>
+  <span id="soloLbl" style="display:block;margin-bottom:3px;font-weight:600;font-size:13px">Dragging a part moves</span>
+  <div class="seg" id="soloPick" role="group" aria-labelledby="soloLbl"></div>
   <label>What I draw means
     <select id="act"><option value="add">Add this</option><option value="keep">Already there</option><option value="remove">Remove this</option></select>
   </label>
@@ -681,6 +683,7 @@ let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
 let undoStack = [], redoStack = [], started = false, opening = true;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
+let solo = false; // what a drag moves: false is everything connected, true is one part
 let noText = false; // the Hide text button
 let bigger = 1; // a copied picture of something very large gets larger labels, so they stay readable
 const U = () => Math.max(S.W, S.H) / 1400 * bigger; // annotation size unit
@@ -1644,7 +1647,7 @@ function panels() {
     if (one) { const ta = el("textarea", { id: "noteIn", rows: 3, value: one.note, maxLength: 1000, onchange: (e) => set("note", e.target.value) }); P.append(field(one.t === "note" ? "Text" : "Note", ta)); }
     if (one) {
       const near = [...new Set(jointsOf(one.id).map((j) => far(j, one.id).id))];
-      if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" && mounted(one) ? `Drag the round handle to ${one.slide ? "slide" : "swing"} it. Drag the pivot itself to move the whole mechanism.` : one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. Connected belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" && !mounted(one) ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
+      if (near.length) P.append(el("p", { className: "hint", textContent: one.t === "pivot" && mounted(one) ? `Drag the round handle to ${one.slide ? "slide" : "swing"} it. Drag the pivot itself to move the whole mechanism.` : one.t === "pivot" ? "Drag the round handle to swing everything, or drag the pivot itself to put it somewhere else." : TYPES[one.t].link ? "Drag either pulley to move that end, or the middle to move everything connected." : "Drag to move it. To move one part or everything it is connected to, use the buttons on the left. Belts and chains stretch to follow." }), el("p", { className: "hint", textContent: one.t === "pivot" && !mounted(one) ? "Swings with it:" : "Connected to:" }), ...near.map((id) => { const o = byId(id), b = el("button", { textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => !((j.a === one.id && j.b === id) || (j.b === one.id && j.a === id))); changed(); } }); b.setAttribute("aria-label", `Disconnect ${o.tag}`); const d = el("div", { className: "row" }, el("span", { textContent: `${o.tag} ${o.name || kindOf(o).name}` }), b); d.style.cssText = "justify-content:space-between;align-items:center;margin-bottom:6px"; return d; }));
       if (near.length > 1) { const b = el("button", { textContent: "Disconnect from everything", onclick: () => { mark(); detach(new Set([one.id])); changed(); } }); b.style.marginBottom = "8px"; P.append(b); }
     } else {
       const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = its.every((i) => (pvt ? i.t === "pivot" || on.has(i.id) : assembly([its[0].id]).has(i.id)));
@@ -1681,14 +1684,23 @@ const toDoc = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX 
 
 // ---------- Pointer ----------
 let space = false;
+function alone(work) { // with only the snapped ends connected, so belts still stretch to a part that is moved by itself
+  const all = S.joints; S.joints = all.filter((j) => j.k === "pin"); try { return work(); } finally { S.joints = all; }
+}
+const oneOnly = () => solo && !selected().some((i) => i.t === "cyl"); // a cylinder is held by its parts, so it cannot go anywhere alone
+const unmesh = (ids) => { S.joints = S.joints.filter((j) => j.k !== "mesh" || ids.has(j.a) === ids.has(j.b)); }; // a gear that is moved off its mate
+function setSolo(on) { solo = on; [...$("soloPick").children].forEach((b, i) => b.setAttribute("aria-pressed", !!i === on)); }
+["Everything", "One part"].forEach((n, i) => $("soloPick").append(el("button", { textContent: n, title: i ? "Moves the part by itself. It stays in its mechanism, and its belts stretch to follow." : "Moves everything the part is connected to", onclick: () => { setSolo(!!i); toast(i ? "Now each part moves by itself. It still swings with its mechanism." : "Now everything connected moves together."); } })));
+setSolo(false);
 function grab(e) { // first movement of a drag: work out what comes along. Alt pulls the item off its connections.
   if (drag.moved) return;
   drag.moved = true;
   if (e.altKey && drag.mode === "move" && !selected().some((i) => i.lock)) detach(sel);
   if (e.altKey && drag.mode === "handle" && drag.h.k === "pt") { const id = selected()[0].id, i = drag.h.i; S.joints = S.joints.filter((j) => !(j.k === "pin" && ((j.a === id && j.ap === i) || (j.b === id && j.bp === i)))); }
   const who = new Set(sel), cy = sel.size === 1 && selected()[0]; if (cy && cy.t === "cyl" && drag.mode === "move") for (const i of [0, 1]) if (dimEnd(cy, i)) who.add(dimEnd(cy, i).b); // it takes the parts it holds along
-  const g = assembly(who); drag.orig = structuredClone(S.items.filter((i) => g.has(i.id))); drag.load = carried(who); drag.plan = S.tri && plan(who);
-  const pv = !e.altKey && (drag.mode === "move" || drag.off) && !selected().some((i) => i.lock || i.t === "dim") && pivotHolding(sel);
+  const one = drag.mode === "move" && oneOnly(), take = () => { const g = assembly(who); drag.orig = structuredClone(S.items.filter((i) => g.has(i.id))); drag.load = carried(who); drag.plan = S.tri && plan(who); };
+  if (one) { alone(take); unmesh(new Set(drag.plan ? drag.plan.flatMap((q) => [...q.load.ids]) : drag.load.ids)); } else take();
+  const pv = !e.altKey && !one && (drag.mode === "move" || drag.off) && !selected().some((i) => i.lock || i.t === "dim") && pivotHolding(sel);
   if (pv) { if (S.tri && drag.v !== home(pv)) drag.stuck = true; else drag.swing = pv.id; }
 }
 function moveSelection(e, p) {
@@ -1762,7 +1774,9 @@ cv.addEventListener("pointerdown", (e) => {
     if (!sel.has(it.id)) sel = new Set([it.id]);
     // Grabbing a belt or chain by one pulley moves that pulley; grabbing it between them moves the lot.
     const end = sel.size === 1 && TYPES[it.t].link && pickV === home(it) ? linkRadii(it).findIndex((q, i) => dist(it.pts[i], p) < q) : -1;
-    drag = end >= 0 ? { mode: "handle", h: { k: "pt", i: end }, off: [it.pts[end][0] - p[0], it.pts[end][1] - p[1]], start: p, at: p, before: snap(), v: v && pickV } : { mode: "move", start: p, before: snap(), v: v && pickV }; panels(); redraw();
+    const wheel = end >= 0 && solo && !e.altKey && [...pinned(it.id, end)].map((k) => byId(+k.split(":")[0])).find((o) => !stretchy(o)); // by itself, a pulley goes with the part it sits on
+    if (wheel) sel = new Set([wheel.id]);
+    drag = end >= 0 && !wheel ? { mode: "handle", h: { k: "pt", i: end }, off: [it.pts[end][0] - p[0], it.pts[end][1] - p[1]], start: p, at: p, before: snap(), v: v && pickV } : { mode: "move", start: p, before: snap(), v: v && pickV }; panels(); redraw();
   } else if (tool === "poly") {
     drag = null;
     if (!draft) draft = make("path", { pts: [p], closed: false, act });
@@ -1901,7 +1915,7 @@ $("partPick").onchange = (e) => { menuPart = e.target.value; partMenu(); };
   };
   const hold = (p) => { const ids = fresh(p); sel = new Set(ids); const its = selected(); drag = { mode: "place", start: p, orig: structuredClone(its), load: carried(sel), v: home(its[0]), plan: S.tri && plan(sel), free: ids.length > 1 }; if (drag.free) drag.load = { ids: new Set(ids), ends: [], v: drag.v }; return ids; };
   const drop = (ids) => { S.items = S.items.filter((i) => !ids.includes(i.id)); S.joints = S.joints.filter((j) => !ids.includes(j.a) && !ids.includes(j.b)); };
-  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(many > 1 ? `It moves in ${many} ways. Click a round pivot, then drag its handle or press its buttons.` : `Drag the round handle to ${pv.slide ? "slide" : "swing"} it, or drag any part to move it all.`); } changed(); showAll(ids.map(byId)); };
+  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(many > 1 ? `It moves in ${many} ways. Click a round pivot, then drag its handle or press its buttons.` : `Drag the round handle to ${pv.slide ? "slide" : "swing"} it, or drag any part to move it all. To move one part, press One part on the left.`); } changed(); showAll(ids.map(byId)); };
   const center = () => { begin(); mark(); const ids = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); setTool("select"); sel = new Set(ids); placed(ids); };
   b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
   b.addEventListener("pointerdown", (e) => {
@@ -2291,7 +2305,7 @@ function onKey(e) {
   else if (k === "escape") { draft = null; setTool("select"); sel.clear(); panels(); }
   else if (k === "enter" && draft) { e.preventDefault(); finishPoly(true); }
   else if (k === " " && e.target === cv) { e.preventDefault(); space = true; cv.style.cursor = "grab"; }
-  else if (k.startsWith("arrow") && sel.size && e.target.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mark(); const s = S.ppi * (e.shiftKey ? 1 : 1 / 16); const was = structuredClone(S.items), dx = { arrowleft: -s, arrowright: s }[k] || 0, dy = { arrowup: -s, arrowdown: s }[k] || 0; if (S.tri) slide(plan(sel), pickV, dx, dy); else carry(carried(sel), dx, dy); if (lockMoved(was) || pivotHolding(sel)) { S.items = was; toast(LOCKED); } pruneNote(); changed(); }
+  else if (k.startsWith("arrow") && sel.size && e.target.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) mark(); const s = S.ppi * (e.shiftKey ? 1 : 1 / 16); const was = structuredClone(S.items), dx = { arrowleft: -s, arrowright: s }[k] || 0, dy = { arrowup: -s, arrowdown: s }[k] || 0; const go = () => { if (S.tri) slide(plan(sel), pickV, dx, dy); else carry(carried(sel), dx, dy); }, one = oneOnly(); if (one) { alone(go); unmesh(sel); } else go(); if (lockMoved(was) || (!one && pivotHolding(sel))) { S.items = was; toast(LOCKED); } pruneNote(); changed(); }
 }
 document.addEventListener("keydown", onKey);
 document.addEventListener("keyup", (e) => { if (e.key === " " && space) { space = false; cv.style.cursor = tool === "select" ? "default" : "crosshair"; } });
