@@ -76,6 +76,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 #props .limit > * { margin: 0; min-width: 0; font-size: 13px; }
 #props .limit button { padding: 6px 8px; }
 #props .wide { width: 100%; margin-bottom: 8px; }
+#props .bad { color: #ff8a80; }
 .tip { display: flex; gap: 10px; align-items: center; margin: 0 0 9px; color: var(--muted); font-size: 13px; }
 .tip svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }.hint { color: var(--muted); margin: 0 0 8px; font-size: 13px; }
 /* Picture buttons: a drawing with a word or two under it */
@@ -111,15 +112,16 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .chips button { padding: 3px 5px; font-size: 11px; border-radius: 99px; }
 #stage { grid-area: stage; position: relative; background: #fff; overflow: hidden; min-height: 0; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
-#banner { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
+#banner { position: absolute; left: 10px; right: 10px; top: 52px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
 #welcome { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
 #welcome ol { margin: 0 0 12px; padding-left: 20px; }
 select.stock { width: 10.2em; font-weight: 600; cursor: pointer; }
-#zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
+#zoom { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; gap: 4px; }
 #toast { position: absolute; left: 50%; bottom: 54px; pointer-events: none; transform: translateX(-50%); background: #1c1e21; color: #fff; padding: 7px 14px; border-radius: var(--radius); max-width: 80%; }
 #toast:empty { display: none; }
 #guide { position: absolute; left: 10px; top: 10px; width: 250px; padding: 8px 12px 10px; border-radius: 8px; border-left: 4px solid var(--brand); background: #1c1e21; color: #fff; box-shadow: 0 4px 18px #0006; }
 #guide[hidden] { display: none; }
+@media (max-width: 1100px) { #guide { top: 52px; } }
 #guide div { display: flex; justify-content: space-between; align-items: center; color: #b8bcc4; }
 #guide button { border: 0; background: none; color: inherit; padding: 2px 4px; }
 #guide p { margin: 4px 0 0; font-size: 13px; color: #d0d3d9; }
@@ -283,7 +285,10 @@ const MOTORS = {
   rl775: { name: "775 RedLine", d: 1.744, len: 2.65 },
 };
 // Things that reach between two parts and get longer or shorter: name and how thick to draw them.
-const CYLS = { air: { name: "Air cylinder", d: 1.06 }, gas: { name: "Gas spring", d: .7 }, act: { name: "Linear actuator", d: 1.5 }, rope: { name: "Rope or bungee", d: .2 } };
+// The body is the stroke plus a fixed amount (more), and tip is what sticks out when it is closed. Air: a Bimba 040.5-DP, 0.75 in bore and
+// 0.5 in stroke, has a 4.25 in body. Gas: an 8 x 18 mm spring closes to 3.3 in more than its stroke. Actuator: a Progressive
+// Automations PA-09 closes to 4.53 in more than its stroke, hole to hole. The split between body and tip is a guess.
+const CYLS = { air: { name: "Air cylinder", d: 1.06, more: 3.75, tip: .5 }, gas: { name: "Gas spring", d: .7, more: 3, tip: .3 }, act: { name: "Linear actuator", d: 1.5, more: 4.1, tip: .43 }, rope: { name: "Rope or bungee", d: .2 } };
 const BELTS = { htd5: { name: "HTD 5mm", p: 5 * MM, cut: 1.74 * MM }, gt3: { name: "GT2 3mm", p: 3 * MM, cut: 0.762 * MM } };
 const CHAINS = { c25: { name: "#25", p: 0.25, roller: 0.13, wide: 0.307, hub: 0.375 }, c35: { name: "#35", p: 0.375, roller: 0.2, wide: 0.463, hub: 0.53125 } };
 // The MAXSpline size is from REV's drawing of it (REV-21-2520): 1.37 in over the splines, 1.12 in between them. The round
@@ -402,7 +407,7 @@ const RIGS = {
       { n: "Grip", at: [14, 0], slide: 90, on: [0, "Arm carriage"], stops: [["Open", 0], ["Closed", 2]], parts: [
         TU("Left arm", [1, -10], [22.5, -10], { face: "thin", r: 1 }), WH("Left front wheel", 1.5, -8.6, 4, { r: 1 }), WH("Left rear wheel", 6, -8.6, 4, { r: 1 }), BE("Left wheel belt", "Left front wheel", "Left rear wheel", 24, 24, G.d, { r: 1 }), MS("Left motor", 6, -12.4, 90, "bag", "One motor turns both wheels on this arm", { r: 1 }),
         TU("Right arm", [1, 10], [22.5, 10], { face: "thin", r: -1 }), WH("Right front wheel", 1.5, 8.6, 4, { r: -1 }), WH("Right rear wheel", 6, 8.6, 4, { r: -1 }), BE("Right wheel belt", "Right front wheel", "Right rear wheel", 24, 24, G.d, { r: -1 }), MS("Right motor", 6, 12.4, 270, "bag", "One motor turns both wheels on this arm", { r: -1 })] }],
-    last: [CY("Left reach cylinder", "air", ["Back tube", 31.5, -12.5], ["Arm carriage", 24, -10.5], "10 in stroke"), CY("Right reach cylinder", "air", ["Back tube", 31.5, 12.5], ["Arm carriage", 24, 10.5], "10 in stroke"), CY("Grip cylinder", "air", ["Left arm", 11.75, -9.5], ["Right arm", 11.75, 9.5], "Closes both arms 2 in. Where it holds is a guess")],
+    last: [CY("Left reach cylinder", "air", ["Back tube", 31.5, -12.5], ["Arm carriage", 24, -10.5], "10 in stroke. Held at its front end, so on the robot part of the body sticks out behind, which is not drawn"), CY("Right reach cylinder", "air", ["Back tube", 31.5, 12.5], ["Arm carriage", 24, 10.5], "10 in stroke. Held at its front end, so on the robot part of the body sticks out behind, which is not drawn"), CY("Grip cylinder", "air", ["Left arm", 11.75, -9.5], ["Right arm", 11.75, 9.5], "Closes both arms 2 in. Where it holds is a guess")],
     loose: [BX("Power Cube", -9.5, 0, 13, 13, { act: "keep", th: 11 })],
   },
   Easy_Squeeze_Argos_2023: {
@@ -583,7 +588,7 @@ const RIGS = {
     base: [TU("Frame tube", [0, 4.94], [27, 4.94], { size: "t22", act: "keep" }), PL("Climber plate", [[11, 6], [11, 13], [14, 16], [17, 16], [20, 10], [20, 6]]), PL("Ski plate", [[1.4, 6], [1.4, 11], [4, 11], [7, 6]]), MO("Winch motor", 23.4, 7.4, "x60", "64.5:1, winds the ropes for both arms. A ratchet stops it from rolling back"), WH("Rope drum", 18, 8.4, 1.5), CH("Winch chain", "Winch motor", "Rope drum", 16, 16, G.d), MO("Ski motor", 6.4, 7.6, "x60", "23.3:1, swings the skis and drives their wheels"), CH("Ski chain", "Ski motor", "Ski shaft", 16, 32, G.t)],
     arms: [{ n: "Hook arms", at: [14.6, 14.4], aim: 85, note: "The lowest position, 30 degrees below level, is a guess", stops: [["Folded", 80], ["Up", 0], ["Pulled down", -115]], parts: [BA("Hook arm", [14.6, 14.4], [15.8, 30.6], 1.6), SH("Hook arm shaft", 14.6, 14.4), PL("Hook", [[15, 30.4], [15.4, 34], [18.4, 34], [18.8, 32], [17.8, 32], [17.4, 33], [16.4, 33], [16.4, 30.4]])] },
       { n: "Skis", at: [3, 9.6], aim: 105, stops: [["Out", 0], ["Folded", -90]], parts: [BA("Ski", [3, 9.6], [-1.6, 27], 2), SH("Ski shaft", 3, 9.6), WH("Upper ski wheel", -2, 27, 2.5), WH("Lower ski wheel", -.4, 20, 2.5), BE("Ski belt 1", "Ski shaft", "Lower ski wheel", 18, 18, G.d), BE("Ski belt 2", "Lower ski wheel", "Upper ski wheel", 18, 18, G.d)] }],
-    last: [CY("Winch rope", "rope", ["Rope drum", 18, 8.4], ["Hook arm", 15.5, 26.5], "Where it ties on is a guess"), CY("Ski gas spring", "gas", ["Ski plate", 7, 6], ["Ski", 2.6, 14], G.d)],
+    last: [CY("Winch rope", "rope", ["Rope drum", 18, 8.4], ["Hook arm", 15.5, 26.5], "Where it ties on is a guess"), CY("Ski gas spring", "gas", ["Ski plate", 7, 6], ["Ski", 2.6, 14], G.d + ". A real one is longer than this when closed, so its ends have to be somewhere else")],
     loose: [SH("Stage chain, seen from its end", 17.6, 31.4, "r12", { act: "keep" }), BX("Stage wall", -3.9, 32, 1, 40, { act: "keep", th: 30 })],
   },
   Climber_Hook_Bar_1756_2020: {
@@ -657,7 +662,7 @@ const DRIVES = {
 
 // Sizes only show for a bevel gearbox that is not one of the listed ones.
 const SLIDE_FIELD = [["ang", "Slide distance (in)", "deg", 0, -500, 500]];
-const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : TYPES[it.t].fields.filter(([k]) => (it.t === "bevel" ? it.model === "other" || !/^b[lhw]$/.test(k) : it.t !== "cyl" || it.sort !== "rope" || k !== "body")));
+const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : TYPES[it.t].fields.filter(([k]) => (it.t === "bevel" ? it.model === "other" || !/^b[lhw]$/.test(k) : it.t !== "cyl" || it.sort !== "rope" || k !== "stroke")));
 // Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
 const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
 const TYPES = {
@@ -684,7 +689,7 @@ const TYPES = {
   sprocketSide: { kind: "chain", side: 1, fields: [["pitch", "Chain", names(CHAINS), "c25"], teeth("n", "Teeth", 22)] },
   wheelSide:    { kind: "wheel", side: 1, fields: [["d", "Diameter (in)", "len", 4, .1, 60], ["w", "Width (in)", "len", 1, .1, 60]] },
   bearingSide:  { kind: "bearing", side: 1, fields: [["size", "Bearing", names(BEARINGS), "h12"], ["w", "Width (in)", "len", .313, .05, 5]] },
-  cyl:      { kind: "cyl", fields: [["sort", "Kind", names(CYLS), "air"], ["body", "Body length (in)", "len", 4, .1, 200]] },
+  cyl:      { kind: "cyl", fields: [["sort", "Kind", names(CYLS), "air"], ["stroke", "Stroke (in)", "len", 4, .25, 100]] },
   ball:     { kind: "ball", fields: [["d", "Diameter (in)", "len", 6, .1, 60]] },
   mech:     { kind: "mech", fields: [["mech", "Mechanism", mechNames(), "Four_Bar_Intake_Argos_2026"], ["w", "Picture width (in), estimated", "len", 50, 1, 400]] },
   pivot:    { kind: "pivot", fields: [["ang", "Swing angle (degrees)", "deg", 0, -360, 360]] },
@@ -864,6 +869,7 @@ function cleanDoc(d) {
     if (r.alt && typeof r.alt === "object" && (TWIN[r.t] || FRONT[r.t]) && Object.hasOwn(TYPES, r.alt.t)) { // sizes kept from its other view
       it.alt = { t: r.alt.t }; for (const [k, , type, def, lo, hi] of [...TYPES[r.alt.t].fields, ...T.fields]) if (r.alt[k] !== undefined) it.alt[k] = typeof type === "object" ? (Object.hasOwn(type, r.alt[k]) ? String(r.alt[k]) : def) : num(r.alt[k], lo, hi, def);
     }
+    if (r.t === "cyl" && it.sort !== "rope") { if (typeof r.dead === "number") it.dead = num(r.dead, -100, 200, 0); else if (r.stroke === undefined && typeof r.body === "number") it.stroke = clamp(r.body - CYLS[it.sort].more, .25, 100); } // older files had a body length instead
     if (Number.isInteger(r.id)) ids.set(r.id, it.id);
   }
   for (const j of Array.isArray(d.joints) ? d.joints.slice(0, 4000) : []) {
@@ -1247,14 +1253,14 @@ function setLock(its, on) { mark(); its.forEach((i) => { if (on) i.lock = true; 
 const rigDepth = (R, name, t) => { const w = (R.wide || 24), long = /roller|wheels|shaft|hinge|axle|tube|bar\b|bumper|panel|plate$/i; return (R.seen && R.seen !== "side") ? {} : /^(wheel|shaftEnd|rect)$/.test(t) && long.test(name) ? { th: name === "Bumper" ? w + 6 : w } : t === "motor" ? { dz: 2 - w / 2 } : /^(belt|chain|gear|cyl)$/.test(t) ? { dz: -.8 - w / 2 } : t === "tube" || t === "path" ? { dz: -.2 - w / 2 } : {}; };
 function addRig(k, p, flip) { // puts a whole moving mechanism on the sheet, centered at p; returns the ids of its parts
   const R = RIGS[k]; if (R.back) flip = !flip; // drawn with its back to the left
-  const f = flip ? -1 : 1, i = S.ppi, at = ([x, y]) => [p[0] + x * i * f, p[1] - y * i], turned = (a) => (flip ? a - 180 : -a), made = {}, v = S.tri && paneAt(p), ids = [], pivots = [];
+  const f = flip ? -1 : 1, i = S.ppi, at = ([x, y]) => [p[0] + x * i * f, p[1] - y * i], turned = (a) => (flip ? a - 180 : -a), made = {}, v = S.tri && paneAt(p), ids = [], pivots = [], rods = [];
   const J = (kk, a, b, ap = 0, bp = 0, more) => S.joints.push({ k: kk, a: a.id, ap, b: b.id, bp, ...more });
   const put = (it, dz = 0) => { if (v) { toView(it, v); it.z += dz * i; } S.items.push(it); ids.push(it.id); return it; };
   const all = [...R.base, ...R.arms.flatMap((a) => a.parts), ...(R.last || []), ...(R.loose || [])], spot = Object.fromEntries(all.map(([n, , x, y]) => [n, [x, y]]));
   for (const [name, t, x, y, o] of all) {
     const { pts, ends, hold, dz, w, h, rot = 0, r, c, lv, f: from, ...rest } = { ...rigDepth(R, name, t), ...o };
     if (hold) { // on the nearest corner, edge or center of the part it holds
-      const it = make("cyl", { ...rest, name, pts: hold.map(([, X, Y]) => at([X, Y])) }); it.body = Math.max(.5, Math.round(dist(...it.pts) / i * 5) / 10); put(it, dz);
+      const it = make("cyl", { ...rest, name, pts: hold.map(([, X, Y]) => at([X, Y])) }); put(it, dz); if (it.sort !== "rope") rods.push(it);
       hold.forEach(([n, X, Y], e) => { const q = at([X, Y]), A = anchors(made[n]), m = A.reduce((a, b, z) => (dist(b, q) < dist(A[a], q) ? z : a), 0); J("dim", it, made[n], e, m); });
       made[name] = it; continue;
     }
@@ -1275,6 +1281,7 @@ function addRig(k, p, flip) { // puts a whole moving mechanism on the sheet, cen
     }
   }
   const its = ids.map(byId), b = spread(its), d = [p[0] - (b[0] + b[2]) / 2, p[1] - (b[1] + b[3]) / 2]; its.forEach((it) => shift(it, ...d));
+  for (const it of rods) { const [lo, hi] = reachOf(it), q = +(/([\d.]+) in (?:stroke|of travel)/.exec(it.note)?.[1] || 0); it.stroke = Math.max(q, Math.ceil((hi - lo) * 4 - .2) / 4, .25); it.dead = Math.round((lo - it.stroke) * 100) / 100 - .01; } // as long as the mechanism needs it, since most of these are not standard sizes
   return ids;
 }
 function addPivot(p) {
@@ -1535,10 +1542,28 @@ function drawItem(c, it) {
     const b = bounds(it); c.save(); c.lineCap = "round"; c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(b[2], b[3]); c.moveTo(b[2], b[1]); c.lineTo(b[0], b[3]); halo(c, RED, 3 * u); c.restore();
   }
 }
+function cylInfo(it, reach) { // in inches: closed, open and body length, and whether it is asked to be shorter or longer than it can
+  const q = CYLS[it.sort], shut = it.stroke + (it.dead ?? q.more + q.tip), open = shut + it.stroke, [lo, hi] = reach || [0, 1].map(() => dist(...it.pts) / S.ppi);
+  return { shut, open, body: Math.max(.25, shut - q.tip), lo, hi, off: S.scaled ? (lo < shut - .05 ? "short" : hi > open + .05 ? "long" : "") : "" };
+}
+function reachOf(it) { // the shortest and longest it has to be, as whatever it holds moves between its positions
+  const L = [dist(...it.pts) / S.ppi], held = [0, 1].map((i) => dimEnd(it, i)?.b), was = run.arms;
+  const pvs = S.items.filter((q) => q.t === "pivot" && stopsOf(q)).filter((q) => { const on = swingSet(q); return on.has(held[0]) !== on.has(held[1]) || (on.has(held[0]) && S.joints.some((j) => j.k === "swing" && j.a === q.id && held.includes(j.b) && (j.r ?? 1) !== 1)); }).slice(0, 3);
+  try { for (const q of pvs) { const s = stopsOf(q), a = Math.min(...s), b = Math.max(...s); for (let i = 0; i <= 12; i++) { run.arms = new Map([[q.id, a + (b - a) * i / 12 - q.ang]]); L.push(posed(() => dist(...byId(it.id).pts)) / S.ppi); } } } finally { run.arms = was; }
+  return [Math.min(...L), Math.max(...L)];
+}
+function fitStroke(it) { // a stroke that covers what it has to reach, or 0 when none does
+  const q = CYLS[it.sort], dead = it.dead ?? q.more + q.tip, [lo, hi] = reachOf(it), a = Math.max(.25, (hi - dead) / 2), b = lo - dead; if (a > b + .05) return 0;
+  const up = Math.ceil(a * 4 - .01) / 4, mid = Math.round((hi - lo > .05 ? a : (a + b) / 2) * 2) / 2; return mid >= a && mid <= b ? mid : up <= b + .05 ? up : a;
+}
+function fitCyl(it, out) { // after a new stroke or kind: an end that is not held moves, so the rod is out as far as it was
+  const e = [1, 0].find((i) => !dimEnd(it, i)); if (it.sort === "rope" || e === undefined) return;
+  const { shut } = cylInfo(it), [a, b] = [it.pts[1 - e], it.pts[e]], L = dist(a, b) || 1, n = (shut + out * it.stroke) * S.ppi; it.pts[e] = [a[0] + (b[0] - a[0]) * n / L, a[1] + (b[1] - a[1]) * n / L];
+}
 function drawCyl(c, it, u, k, col) { // a body, then a rod that shows as much as the distance leaves
   const [a, b] = it.pts, L = dist(a, b), w = CYLS[it.sort].d * k, lw = Math.min(2 * u, w / 4);
   if (it.sort === "rope") { c.beginPath(); c.moveTo(...a); c.lineTo(...b); halo(c, col, Math.max(2.5 * u, w)); return; }
-  c.translate(...a); c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); const B = Math.min(it.body * k, L * .92); c.fillStyle = col + "66";
+  c.translate(...a); c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); const Q = cylInfo(it); if (Q.off) col = "#e3141c"; const B = Math.min(Q.body * k, L * .92); c.fillStyle = col + "66";
   c.beginPath(); c.rect(B, -w * .16, Math.max(0, L - B), w * .32); c.fill(); halo(c, col, lw);
   c.beginPath(); c.rect(0, -w / 2, B, w); c.fill(); halo(c, col, lw);
   c.setLineDash([]); for (const x of [0, L]) { circ(c, x, 0, Math.min(w * .3, 5 * u)); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); }
@@ -1781,7 +1806,7 @@ function describe(it, full) {
     case "path": { const b = bounds(it), P = it.free ? simplify(it.pts, 2 * U()) : it.pts, line = it.pts.length === 2 && !it.free;
       d = line ? `Line ${I(dist(...it.pts))} long from ${at(it.pts[0])} to ${at(it.pts[1])}`
         : `${it.free ? "Freehand line" : it.closed ? "Closed outline" : "Open outline"}, ${I(b[2] - b[0])} wide x ${I(b[3] - b[1])} tall` + (full || P.length <= 8 ? `, points ${P.map(at).join(" ")}` : ""); break; }
-    case "cyl": { const nm = (i) => { const j = dimEnd(it, i); return (j ? byId(j.b).tag + " " : "") + at(it.pts[i]); }; d = `${CYLS[it.sort].name} from ${nm(0)} to ${nm(1)}, ${I(dist(...it.pts))} long now`; break; }
+    case "cyl": { const nm = (i) => { const j = dimEnd(it, i); return (j ? byId(j.b).tag + " " : "") + at(it.pts[i]); }; d = `${CYLS[it.sort].name}${it.sort === "rope" ? "" : `, ${f2(it.stroke)} in stroke,`} from ${nm(0)} to ${nm(1)}, ${I(dist(...it.pts))} long now`; if (it.sort !== "rope" && S.scaled) { const q = cylInfo(it); d += `, about ${f2(q.shut)} in closed and ${f2(q.open)} in open${q.off ? `. IT CANNOT REACH: too ${q.off === "short" ? "close together" : "far apart"} for this stroke` : ""}`; } break; }
     case "pivot": { const lim = stopsOf(it), can = lim ? `, can ${it.slide ? "slide" : "swing"} from ${f3(Math.min(...lim))} to ${f3(Math.max(...lim))} ${it.slide ? "in" : "deg"} from the starting position (${it.stops.map(([n, q]) => `${n} ${f3(q)}`).join(", ")})` : ""; const n = S.items.filter(((m) => (i) => m.has(i.id))(swingSet(it))).map((i) => i.tag), a = Math.round(it.ang * 10) / 10;
       if (it.slide) { d = `Slide at ${at(c)}, pointing ${deg} deg. ${n.length ? `${n.join(", ")} slide${n.length > 1 ? "" : "s"} along it` : "Nothing slides along it"}${S.joints.filter((j) => j.k === "swing" && j.a === it.id && (j.f || (j.r ?? 1) !== 1)).map((j) => `, ${byId(j.b).tag} ${j.f ? `only after the first ${f3(j.f[0])} in` : `${f3(j.r)} times as far`}`).join("")}${a ? `, shown moved ${f3(a)} in from the starting position` : ""}${can}`; break; }
       d = `Pivot point at ${at(c)}. ${n.length ? `${n.join(", ")} swing${n.length > 1 ? "" : "s"} around it` : "Nothing swings around it"}${a ? `, shown swung ${Math.abs(a)} deg ${a > 0 ? "counterclockwise" : "clockwise"} from the starting position` : ""}${can}`; break; }
@@ -1954,7 +1979,8 @@ function panels() {
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
-      mark(); its.forEach((i) => { i[k] = v; if (k === "mech") i.w = mechWide(v); });
+      const outs = its.map((i) => { if (i.t !== "cyl" || i.sort === "rope") return .5; const q = cylInfo(i); return clamp((q.lo - q.shut) / i.stroke, 0, 1); });
+      mark(); its.forEach((i, n) => { i[k] = v; if (k === "mech") i.w = mechWide(v); if (i.t === "cyl" && (k === "stroke" || k === "sort")) { if (k === "sort") delete i.dead; fitCyl(i, outs[n]); } });
       if (k === "dp") its.forEach((i) => meshed(i).forEach((g) => (g.dp = v))); // gears that run together have the same pitch
       if (one) keepSize(one, k, v);
       if (one && one.t !== "pivot" && one.t !== "dim" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); pruneNote(); }
@@ -1993,6 +2019,12 @@ function panels() {
     for (const pv of ((g) => S.items.filter((i) => (i !== one || i.name) && g.has(i.id) && i.stops && i.stops.length))(assembly(sel)).slice(0, 8)) { // every way this mechanism moves
       if (pv !== one) { const b = el("div", { className: "hint", textContent: pv.name || pv.tag }); b.style.marginBottom = "3px"; P.append(b); }
       const d = el("div", { className: "row stops" }, ...pv.stops.map(([n, a]) => { const b = el("button", { textContent: n, onclick: () => moveTo(pv, a) }); b.setAttribute("aria-pressed", Math.abs(pv.ang - a) < (pv.slide ? .05 : .5)); return b; })); P.append(d);
+    }
+    if (one && one.t === "cyl" && one.sort !== "rope" && S.scaled) {
+      const reach = reachOf(one), q = cylInfo(one, reach), moves = reach[1] - reach[0] > .05, best = q.off && fitStroke(one);
+      P.append(el("p", { className: "hint", id: "cylSize", textContent: `About ${f2(q.shut)} in closed and ${f2(q.open)} in open. The body follows the stroke.` }));
+      if (q.off) P.append(el("p", { className: "hint bad", id: "cylBad", textContent: (moves ? `It has to go from ${f2(q.lo)} to ${f2(q.hi)} in as the parts move. ` : `Its ends are ${f2(q.lo)} in apart. `) + (best ? "This stroke can't do that." : `No stroke can do that. ${moves ? "Put an end nearer to the pivot, or farther from the other end." : "Move its ends farther apart."}`) }));
+      if (best) P.append(el("button", { className: "go wide", id: "cylFit", textContent: `Use a ${f3(best)} in stroke`, onclick: () => set("stroke", Math.round(best * 1000) / 1000) }));
     }
     if (one && one.t === "cyl") P.append(el("p", { className: "hint", textContent: "Drag each end onto a part. It holds on there and gets longer or shorter as the parts move." }));
     if (one && one.t === "mech") P.append(el("p", { className: "hint", textContent: "One picture taken at an angle, so its size is a guide. Drag a corner to resize it." }));
@@ -2297,7 +2329,7 @@ cv.addEventListener("contextmenu", (e) => {
 // ---------- Palette ----------
 function newPart(t, p, opts = {}) {
   const it = make(t, opts);
-  if (TYPES[t].link || t === "cyl") { const h = (t === "cyl" ? 4 : 3) * S.ppi; it.pts = [[p[0] - h, p[1]], [p[0] + h, p[1]]]; } else Object.assign(it, { x: p[0], y: p[1], rot: 0 });
+  if (TYPES[t].link || t === "cyl") { const h = (t !== "cyl" ? 3 : it.sort === "rope" ? 4 : (cylInfo({ ...it, pts: [p, p] }).shut + it.stroke / 2) / 2) * S.ppi; it.pts = [[p[0] - h, p[1]], [p[0] + h, p[1]]]; } else Object.assign(it, { x: p[0], y: p[1], rot: 0 });
   if (S.tri) toView(it, paneAt(p));
   return it;
 }
@@ -2743,7 +2775,7 @@ function guideNow() { // [step, what to do, how, what to light up, dots, whether
   if (!done) guide.ran = "";
   if (!done) return belts.length ? [7, "Join them with a belt", "Pull one pulley onto the roller and the other onto the motor.", "", [tip, m], 1] : [7, "Join them with a belt", "Drag the glowing Belt onto the drawing.", tile("belt:0"), [tip, m], 1];
   if (run.ids.has(motor.id)) guide.ran = "now"; else if (guide.ran === "now") guide.ran = "done";
-  if (guide.ran === "now") return [8, "Run the motor", "The belt turns the roller along with the motor. Press Stop when you have seen it.", "#stopBtn", []];
+  if (guide.ran === "now") return [8, "Run the motor", "The belt turns the roller along with the motor. Press Stop when you have seen it.", only(motor.id) ? "#motion .pic" : "#stopBtn", []];
   if (!guide.ran && !all("pivot").length) return only(motor.id) ? [8, "Run the motor", "Press Run on the right to see what the motor turns.", "#motion .pic", []] : [8, "Run the motor", "Click the motor.", "", [m], 0, 1];
   if (all("pivot").length) return [9, "Make it swing", "That pivot is not swinging just the arm. Press Undo, then click the arm before you press Pivot.", "#undo", []];
   if (tool === "pivot" && pivotFor.includes(arm) && !pivotFor.includes(guide.post.id)) return [9, "Make it swing", "Click the yellow dot, where the arm meets the post.", "", [top]];
