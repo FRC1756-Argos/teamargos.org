@@ -115,11 +115,11 @@ select.stock { width: 10.2em; font-weight: 600; cursor: pointer; }
 #zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
 #toast { position: absolute; left: 50%; bottom: 54px; pointer-events: none; transform: translateX(-50%); background: #1c1e21; color: #fff; padding: 7px 14px; border-radius: var(--radius); max-width: 80%; }
 #toast:empty { display: none; }
-#try { position: absolute; left: 10px; top: 10px; width: 250px; padding: 8px 12px 10px; border-radius: 8px; border-left: 4px solid var(--brand); background: #1c1e21; color: #fff; box-shadow: 0 4px 18px #0006; }
-#try[hidden] { display: none; }
-#try div { display: flex; justify-content: space-between; align-items: center; color: #b8bcc4; }
-#try button { border: 0; background: none; color: inherit; padding: 2px 4px; }
-#try p { margin: 4px 0 0; font-size: 13px; color: #d0d3d9; }
+#guide { position: absolute; left: 10px; top: 10px; width: 250px; padding: 8px 12px 10px; border-radius: 8px; border-left: 4px solid var(--brand); background: #1c1e21; color: #fff; box-shadow: 0 4px 18px #0006; }
+#guide[hidden] { display: none; }
+#guide div { display: flex; justify-content: space-between; align-items: center; color: #b8bcc4; }
+#guide button { border: 0; background: none; color: inherit; padding: 2px 4px; }
+#guide p { margin: 4px 0 0; font-size: 13px; color: #d0d3d9; }
 .show { animation: show 1.2s ease-in-out infinite alternate; }
 @keyframes show { from { box-shadow: 0 0 0 2px var(--brand); } to { box-shadow: 0 0 0 5px #ffc80066; } }
 @media (prefers-reduced-motion: reduce) { .show { animation: none; box-shadow: 0 0 0 3px var(--brand); } }
@@ -200,7 +200,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
     <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><select class="stock" aria-label="Stock picture"></select><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button><button id="wTutorial">▶ Watch the tutorial</button></div>
   </div>
   <div id="zoom"><button class="ico" data-i="text" id="textBtn" aria-pressed="false" title="Show every name on the screen (H key). Copied pictures always have them.">Names</button><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key). Scroll to zoom. Hold Space and drag to look around.">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
-  <div id="try" hidden><div><small id="tryNo"></small><button id="tryX" title="Close" aria-label="Close">✕</button></div><b id="tryText"></b><p id="tryHint"></p></div>
+  <div id="guide" hidden><div><small id="guideNo"></small><button id="guideX" title="Close" aria-label="Close">✕</button></div><b id="guideText"></b><p id="guideHint" role="status"></p></div>
   <div id="toast" role="status"></div>
 </main>
 
@@ -748,6 +748,7 @@ let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
 let undoStack = [], redoStack = [], started = false, opening = true;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
+const guide = { on: false, dots: [] }; // the "Build a slap down intake" steps
 let solo = 0; // id of the part that was double-clicked, which then moves without the rest of its mechanism
 let allNames = false; // the Names button: every name on the screen, not just the part that is pointed at or clicked
 let over = 0; // id of the part under the pointer
@@ -1436,7 +1437,7 @@ function shortLabel(it) {
 function drawLabel(c, it, used, src = it) {
   if (it.t === "note" || !(exporting || allNames || it.t === "dim" || sel.has(it.id) || over === it.id)) return;
   const u = U(), text = it.g || (exporting && it.t !== "dim") ? it.tag : shortLabel(src), // a copied picture has the full names in the list under it
-    px = 13 * u, dl = it.t === "dim" && dimLine(it), b = dl ? [Math.min(dl[0][0], dl[1][0]), Math.min(dl[0][1], dl[1][1]), Math.max(dl[0][0], dl[1][0]), Math.max(dl[0][1], dl[1][1])] : bounds(it);
+    px = exporting ? 13 * u : Math.max(13 * u, 11.5 / view.z), dl = it.t === "dim" && dimLine(it), b = dl ? [Math.min(dl[0][0], dl[1][0]), Math.min(dl[0][1], dl[1][1]), Math.max(dl[0][0], dl[1][0]), Math.max(dl[0][1], dl[1][1])] : bounds(it);
   c.font = `700 ${px}px system-ui, sans-serif`; c.textBaseline = "middle";
   const w = c.measureText(text).width + px, h = px * 1.5;
   let x = (b[0] + b[2]) / 2 - w / 2, y = b[3] + 6 * u;
@@ -1519,6 +1520,11 @@ function paint() {
   if (S.tri) paintTri(z, blue);
   for (const it of selected().flatMap(viewsOf)) {
     const b = bounds(it), p = 5 * z; cx.setLineDash([5 * z, 4 * z]); cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); cx.setLineDash([]);
+  }
+  if (guide.dots.length) { // where the next part goes
+    cx.save(); if (guide.line) { cx.beginPath(); cx.moveTo(...guide.dots[0]); cx.lineTo(...guide.dots[1]); cx.setLineDash([9 * z, 7 * z]); halo(cx, "#e0a800", 3 * z); cx.setLineDash([]); }
+    for (const q of guide.dots) { circ(cx, ...q, 9 * z); cx.fillStyle = "#ffc800"; cx.fill(); cx.lineWidth = 2.5 * z; cx.strokeStyle = "#111"; cx.stroke(); }
+    cx.restore();
   }
   const lit = tool === "pivot" ? pivotFor.filter(byId) : [...sel];
   if (lit.length && !oneOnly()) { const g = assembly(lit); cx.globalAlpha = .5; cx.setLineDash([2 * z, 4 * z]); for (const it of drawn()) if (g.has(it.id) && !sel.has(it.id)) { const b = bounds(it), p = 5 * z; cx.strokeRect(b[0] - p, b[1] - p, b[2] - b[0] + 2 * p, b[3] - b[1] + 2 * p); } cx.setLineDash([]); cx.globalAlpha = 1; }
@@ -1735,7 +1741,6 @@ function optionField([k, label, type, , lo, hi], val, put, back) {
 function scaleHint() {
   $("scaleInfo").textContent = tool === "scale" && !scaleLine ? TOOL_HELP.scale : S.tri ? (needScale().length ? "Draw along something you know the size of, in each picture." : "All three views share one scale. Parts are true size.") : S.scaled ? (S.img ? `The picture is ${f2(S.W / S.ppi)} in wide. Parts are true size.` : `Each grid square is ${{ 1: "1 inch", 12: "1 foot", 120: "10 feet" }[gridStep] || "100 feet"}.`) : "Not set. Use a straight-on view, because sizes in an angled view don't measure true.";
 }
-let tryAt = 0, tryHad = new Set(); // the "Try it" step, and the parts that were there before it
 let noteFor = null, nearOpen = false, needSetup = false; // part whose empty note box is open; whether its connections are unfolded
 const nameOf = (it) => ({ gear: "Gear", belt: "Belt", pulley: "Pulley", chain: "Chain", sprocket: "Sprocket", wheel: "Wheel", roller: "Roller", bevel: "Bevel gearbox", ball: "Game piece", cyl: CYLS[it.sort]?.name, pivot: it.slide ? "Slide" : "Pivot", rect: "Box", circle: "Circle", path: it.closed ? "Outline" : "Line" }[it.t.replace(/Side$/, "")] || kindOf(it).name);
 function foldSetup() { // unfolds Scale and views while it is needed, and folds it again after; in between it is up to the user
@@ -1756,7 +1761,7 @@ function panels() {
 
   const P = $("props"), its = selected(); P.replaceChildren();
   if (!its.length && tool !== "select") P.append(el("h2", { textContent: TOOLS.find((t) => t[0] === tool)?.[1] || { lineup: "Link pictures", movepic: "Move pictures" }[tool] || "Scale" }), el("p", { className: "hint", textContent: TOOL_HELP[tool] }));
-  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it and everything connected to it."], ["one", "Double-click a part to move just that one."], ["mouse", "Right-click a part to change its view, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["copy", "When you are done, press Copy picture. A screenshot leaves out the sizes."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }), el("button", { className: "wide", id: "tryBtn", textContent: "Try it in 3 steps", hidden: !!tryAt, onclick: () => tryGo(1) }));
+  else if (!its.length) P.append(el("h2", { textContent: "Click a part to change it" }), ...[["click", "Drag a part to move it and everything connected to it."], ["one", "Double-click a part to move just that one."], ["mouse", "Right-click a part to change its view, or mark it already there or to remove."], ["several", "Drag a box around several to pick them together."], ["copy", "When you are done, press Copy picture. A screenshot leaves out the sizes."]].map(([i, t]) => { const p = el("p", { className: "tip" }, t); p.prepend(icon(i)); return p; }), el("button", { className: S.items.length ? "wide" : "go wide", id: "guideBtn", textContent: "Build a slap down intake", title: "Shows you each step on the drawing", hidden: guide.on, onclick: startGuide }));
   else {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
@@ -1812,7 +1817,7 @@ function panels() {
   $("listName").textContent = `Parts list (${S.items.length})`;
   $("list").replaceChildren(...S.items.map((it) => { const b = el("button", { textContent: it.t === "note" ? `${it.tag} ${it.note.slice(0, 40)}` : shortLabel(it) + (it.lock ? " (locked)" : ""), onclick: () => { tool = "select"; sel = new Set([it.id]); panels(); redraw(); } }); b.style.setProperty("--c", kindOf(it).color); b.setAttribute("aria-pressed", sel.has(it.id)); return el("li", {}, b); }));
   if (!S.items.length) $("list").append(el("li", { className: "hint", textContent: "Nothing yet." }));
-  tryLook();
+  guideLook();
 }
 function changed() { if (S.tri && !drag && tool !== "lineup") roomFor(); followDims(); panels(); redraw(); autosave(); }
 function setTool(t) { finishPoly(false); known = null; pivotFor = t === "pivot" ? [...sel] : []; tool = t; draft = scaleLine = null; if (t !== "select") sel.clear(); solo = over = 0; $("err").textContent = ""; cv.style.cursor = t === "select" ? "default" : "crosshair"; panels(); redraw(); }
@@ -1873,6 +1878,7 @@ function moveSelection(e, p) {
   if (drag.free || (pv && mounted(pv))) { drag.snap = null; return; }
   if (pv.t === "pivot") { drag.snap = e.altKey ? null : snapPoint([pv.x, pv.y], new Set()); if (drag.snap) [pv.x, pv.y] = drag.snap; return; }
   drag.snap = e.altKey ? null : snapMoved(drag.load);
+  if (!drag.snap && guide.dots.length && !e.altKey && pv) for (const c of ports(pv)) { const q = guideDot(c); if (q) { carry(drag.load, q[0] - c[0], q[1] - c[1]); break; } }
 }
 function moveHandle(e, p) {
   const it = selected()[0], H = drag.h, o = drag.orig.find((q) => q.id === it.id);
@@ -1893,7 +1899,7 @@ function moveHandle(e, p) {
   else if (H.k === "rad") it.pr = Math.max(1, dist([it.x, it.y], p));
   else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; it.rot = a; }
   else if (H.k === "end") {
-    const w = sizeOf(o).w * S.ppi / 2, a = world(o, [-H.s * w, 0]); p = snapAngle(a, p, e);
+    const w = sizeOf(o).w * S.ppi / 2, a = world(o, [-H.s * w, 0]), q = !e.altKey && guideDot(p); drag.snap = q; p = q && dist(q, a) > S.ppi ? q : snapAngle(a, p, e);
     it.len = clamp(dist(a, p) / S.ppi, .1, 200); it.rot = Math.atan2(H.s * (p[1] - a[1]), H.s * (p[0] - a[0])) / D2R;
     const L = it.len * S.ppi / 2 * H.s; it.x = a[0] + L * Math.cos(it.rot * D2R); it.y = a[1] + L * Math.sin(it.rot * D2R);
   } else {
@@ -1988,7 +1994,7 @@ function pointerEnd(e) {
       if (d.snap && !["dim", "cyl"].includes(selected()[0]?.t)) connect(d.mode === "move" ? d.load.ids : new Set(sel));
       if (lockMoved(d.before.items)) { S = d.before; undoStack.pop(); toast(LOCKED); }
       pruneNote(); changed();
-    } return redraw(); }
+    } else guideLook(); return redraw(); }
   if (d.mode === "box") {
     const a = [Math.min(d.start[0], d.box[0]), Math.min(d.start[1], d.box[1])], b = [Math.max(d.start[0], d.box[0]), Math.max(d.start[1], d.box[1])];
     if (dist(a, b) * view.z > 4) for (const it of drawn()) { const q = bounds(it); if (q[0] >= a[0] && q[1] >= a[1] && q[2] <= b[0] && q[3] <= b[1]) sel.add(it.id); }
@@ -2122,6 +2128,7 @@ function partMenu() { // fills the lower left panel with pictures of what can be
     const own = pics(2, picBtn("shot", "Your screenshot", "You can also paste one with Ctrl+V", () => $("picFile").click()), picBtn("blank", "No picture", "Blank canvas. Your parts stay.", noPicture)); own.lastChild.id = "noPic";
     L.replaceChildren(own, ...[...new Set(STOCK.map((q) => q.group))].flatMap((n) => [el("div", { className: "sub", textContent: n }), pics(1, ...STOCK.filter((q) => q.group === n).map((q) => go(tile("stock:" + STOCK.indexOf(q), q.title, el("img", { alt: "", src: "stock/" + q.file })), () => addStock(q))))]), el("p", { className: "hint", textContent: "Click one to draw on top of it." }));
   }
+  guideGlow();
 }
 [["parts", "parts", "Parts"], ["mech", "mech", "Mechanisms"], ["shots", "pics", "Pictures"]].forEach(([i, k, n]) => { const b = picBtn(i, n, "", () => { libTab = k; partMenu(); $("lib").scrollTop = 0; }); b.dataset.lib = k; $("libTabs").append(b); });
 function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
@@ -2444,7 +2451,7 @@ document.addEventListener("paste", onPaste);
 document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; /\.json$/i.test(f.name) ? openDoc(f) : addPicture(f, S.tri && paneAt(toDoc(e))); });
 const fileText = () => JSON.stringify({ app: "argos-cad-markup", version: 1, ...S });
-async function restore(d) { const doc = cleanDoc(d); for (const u of [doc.img, ...Object.values(doc.tri?.pics || {}).map((q) => q.src)]) if (u) await loadImg(u); S = doc; started = true; sel.clear(); setTool("select"); partMenu(); fit(); }
+async function restore(d) { const doc = cleanDoc(d); for (const u of [doc.img, ...Object.values(doc.tri?.pics || {}).map((q) => q.src)]) if (u) await loadImg(u); guide.on = false; S = doc; started = true; sel.clear(); setTool("select"); partMenu(); fit(); }
 async function openDoc(f) { const old = snap(), was = started; try { await restore(JSON.parse(await f.text())); if (was) { undoStack.push(old); redoStack = []; } changed(); } catch (e) { toast("That is not a CAD Markup Sketch file."); } }
 
 // The current drawing survives a reload. It stays in this browser (IndexedDB, because pictures are too big for localStorage).
@@ -2474,28 +2481,59 @@ $("docFile").onchange = (e) => { if (e.target.files[0]) openDoc(e.target.files[0
 $("save").onclick = () => saveAs(new Blob([fileText()], { type: "application/json" }), "cad-markup.json");
 $("wThree").onclick = () => { begin(); toThree(); };
 $("wBlank").onclick = () => { begin(); changed(); };
-$("clear").onclick = async () => { if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); await addStock(STOCK[0], "new"); toast("New drawing. Undo brings the old drawing back."); };
+$("clear").onclick = async () => { guide.on = false; if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); await addStock(STOCK[0], "new"); toast("New drawing. Undo brings the old drawing back."); };
 $("undo").onclick = () => travel(undoStack, redoStack); $("redo").onclick = () => travel(redoStack, undoStack);
 $("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zHome").onclick = fit;
 function showNames(on) { allNames = on; $("textBtn").setAttribute("aria-pressed", on); redraw(); }
-// "Try it": three steps on the real page, each one ticked off by doing it. Offered once, and again from the tips on the right.
-const TRY_PART = "Slape_Down_Intake_1678_2026", TRY = [["Drag the glowing intake onto the robot", "It is on the left, under Mechanisms."], ["Press Folded on the right", "The whole intake swings. If you don't see the button, click the round pivot on the intake."], ["Press Copy picture at the top right", "It copies the drawing with every size and position. Then paste it with Ctrl+V."], ["That's it!", "Now drag on more parts, or right-click one to change it."]];
-function tryGo(n) { // 1 to 3 are the steps, 4 is done, 0 closes it
-  tryAt = n; $("try").hidden = !n; if (n !== 1) try { localStorage.setItem("cadTry", "done"); } catch (e) {}
-  if (n) { $("tryNo").textContent = n < 4 ? `Try it: step ${n} of 3` : "Done"; $("tryText").textContent = TRY[n - 1][0]; $("tryHint").textContent = TRY[n - 1][1]; }
-  if (n === 1) { tryHad = new Set(S.items.map((i) => i.id)); libTab = "mech"; mechType = MECHS[TRY_PART][0]; if (mechHow === "no") mechHow = "l"; sel.clear(); setTool("select"); partMenu(); const b = document.querySelector(`[data-part="mech:${TRY_PART}"]`); $("lib").scrollTop = b.offsetTop - $("lib").offsetTop - 8; }
-  panels();
+// "Build a slap down intake": the steps are worked out from the drawing itself, so Undo steps back and nothing has to be pressed to go on.
+// Yellow dots on the canvas show where things go, and parts snap to them.
+const spot = (x, y) => { const o = origin(); return [o[0] + x * S.ppi, o[1] - y * S.ppi]; }; // inches from the front of the frame at the floor
+const POST = [[1, 4.4], [1, 9.2]], ROLLER = [-8, 6.4], GUIDE_STEPS = 8;
+async function startGuide() {
+  if (S.items.length || S.tri || S.floor == null || S.img == null) { if (started) mark(); S = blank(); started = true; if (!await addStock(STOCK[0], "new")) return; if (undoStack.length) toast("This is a new drawing. Undo brings the old one back."); }
+  Object.assign(guide, { on: true, step: 0, post: null, arm: null, swung: false }); sel.clear(); setTool("select");
+  const [a, b] = [spot(-18, 15), spot(32, -1)], w = cv.clientWidth, h = cv.clientHeight, z = Math.min(w / (b[0] - a[0]), h / (b[1] - a[1])); view = { z, x: (w - (a[0] + b[0]) * z) / 2, y: (h - (a[1] + b[1]) * z) / 2 }; redraw();
 }
-function tryLook() { // moves on when a step is done, and lights up what to press next
+function stopGuide() { guide.on = false; guide.dots = []; panels(); redraw(); }
+function guideNow() { // [step, what to do, how, what to light up, dots, whether the dots are joined by a line, whether they are only for clicking]
+  const near = (a, b) => dist(a, b) < .35 * S.ppi, all = (t) => S.items.filter((i) => i.t === t), ends = (t) => { const w = halfBox(t)[0]; return [world(t, [-w, 0]), world(t, [w, 0])]; };
+  const spans = (t, a, b) => { const e = ends(t); return near(e[0], a) && near(e[1], b) ? 1 : near(e[1], a) && near(e[0], b) ? 0 : -1; }; // which end is at b
+  const kept = (k) => { const q = guide[k], it = q && byId(q.id); if (it && it.t === "tube" && Math.abs(it.len - q.len) < .8) return ends(it)[q.end]; guide[k] = null; };
+  const find = (k, a, b) => { for (const t of all("tube")) if (t.id !== guide.post?.id) { const end = spans(t, a, b); if (end >= 0) { guide[k] = { id: t.id, end, len: t.len }; return ends(t)[end]; } } };
+  const only = (...ids) => sel.size === ids.length && ids.every((i) => sel.has(i)), tile = (k) => `[data-part="${k}"]`;
+  const [foot, head] = POST.map((q) => spot(...q)), top = kept("post") || find("post", foot, head);
+  if (!top) return all("tube").length ? [1, "Add a post to hold the arm", "Now pull the ends of the tube onto the two yellow dots.", "", [foot, head], 1] : [1, "Add a post to hold the arm", "Drag the glowing Tube onto the drawing.", tile("tube:0"), [foot, head], 1];
+  const out = spot(...ROLLER), tip = kept("arm") || find("arm", top, out);
+  if (!tip) return all("tube").length > 1 ? [2, "Add the arm", "Pull the ends onto the yellow dots: one on the post, one out past the bumper.", "", [top, out], 1] : [2, "Add the arm", "Drag in another Tube and drop it near the yellow dots.", tile("tube:0"), [top, out], 1];
+  const arm = guide.arm.id, pv = all("pivot").find((q) => { const on = swingSet(q); return on.has(arm) && !on.has(guide.post.id); });
+  if (pv) { if (Math.abs(pv.ang) > 45) guide.swung = true; if (guide.swung) return [9, "You built a slap down intake!", "Drag the handle back down and it slaps down. Press Copy picture to share it, or keep adding parts.", "#copyPic", []]; return [8, "Swing it", only(pv.id) ? "Drag the round blue handle up to fold the intake in." : "Click the round pivot. Then drag its handle up to fold the intake in.", "", only(pv.id) ? [] : [[pv.x, pv.y]]]; }
+  guide.swung = false;
+  const roller = all("wheel").find((i) => near([i.x, i.y], tip));
+  if (!roller) return [3, "Put a roller on the end", all("wheel").length ? "Drag the roller onto the yellow dot at the end of the arm." : "Drag the glowing Roller onto the yellow dot. It snaps to the arm.", all("wheel").length ? "" : tile("wheel:1"), [tip]];
+  const body = [tip[0] + (top[0] - tip[0]) / 3, tip[1] + (top[1] - tip[1]) / 3], by = [tip[0] + 6 * S.ppi, tip[1] - 3.6 * S.ppi], motor = all("motor")[0], fast = motor && assembly([motor.id]).has(arm), m = motor && [motor.x, motor.y];
+  if (!motor || (!fast && !near(m, by))) return [4, "Add a motor", motor ? "Drag the motor onto the yellow dot, just above the arm." : "Drag the glowing Motor onto the yellow dot, just above the arm.", motor ? "" : tile("motor:0"), [by]];
+  if (!fast) return only(motor.id, arm) ? [5, "Fasten the motor to the arm", "Press Connect together on the right. Now they move as one.", "#props .wide", []] : [5, "Fasten the motor to the arm", only(motor.id) ? "Hold Shift and click the yellow dot on the arm." : "Click the motor. Then hold Shift and click the arm.", "", only(motor.id) ? [body] : [m], 0, 1];
+  const belts = all("belt"), done = belts.some((b) => (near(b.pts[0], tip) && near(b.pts[1], m)) || (near(b.pts[1], tip) && near(b.pts[0], m)));
+  if (!done) return belts.length ? [6, "Join them with a belt", "Pull one pulley onto the roller and the other onto the motor.", "", [tip, m], 1] : [6, "Join them with a belt", "Drag the glowing Belt onto the drawing.", tile("belt:0"), [tip, m], 1];
+  if (all("pivot").length) return [7, "Make it swing", "That pivot is not swinging just the arm. Press Undo, then click the arm before you press Pivot.", "#undo", []];
+  if (tool === "pivot" && pivotFor.includes(arm) && !pivotFor.includes(guide.post.id)) return [7, "Make it swing", "Click the yellow dot, where the arm meets the post.", "", [top]];
+  return only(arm) && tool === "select" ? [7, "Make it swing", "The arm is picked. Now press Pivot on the left.", "[data-tool=pivot]", []] : [7, "Make it swing", tool === "select" ? "Click the yellow dot to pick the arm." : "Press Move on the left first, then pick the arm.", tool === "select" ? "" : "[data-tool=select]", tool === "select" ? [body] : [], 0, 1];
+}
+function guideGlow() { // also after the parts menu is drawn again
   for (const b of document.querySelectorAll(".show")) b.classList.remove("show");
-  if (!tryAt) return;
-  const pv = S.items.find((i) => i.t === "pivot" && i.stops && !tryHad.has(i.id)), folded = pv && pv.stops.some((q) => /Fold/.test(q[0]) && Math.abs(pv.ang - q[1]) < .5);
-  if (tryAt === 1 && pv && !drag) return tryGo(2);
-  if (tryAt === 2 && folded && !drag) return tryGo(3);
-  const glow = tryAt === 1 ? document.querySelector(`[data-part="mech:${TRY_PART}"]`) : tryAt === 2 ? [...document.querySelectorAll("#props .stops button")].find((b) => /Fold/.test(b.textContent)) : tryAt === 3 ? $("copyPic") : null;
-  if (glow) glow.classList.add("show");
+  if (guide.on && guide.glow) (document.querySelector(guide.glow) || document.querySelector("[data-lib=parts]")).classList.add("show");
 }
-$("tryX").onclick = () => tryGo(0);
+function guideLook() { // shows the step the drawing is at
+  if (guide.on && (S.tri || !S.scaled)) guide.on = false;
+  $("guide").hidden = !guide.on; if (!guide.on) { guide.dots = []; return guideGlow(); }
+  if (drag) return;
+  const [n, title, how, glow, dots, line, click] = guideNow();
+  $("guideNo").textContent = n > GUIDE_STEPS ? "Done" : `Step ${n} of ${GUIDE_STEPS}`; $("guideText").textContent = title; if ($("guideHint").textContent !== how) $("guideHint").textContent = how;
+  if (guide.step !== n) { guide.step = n; if (/data-part/.test(glow)) { libTab = "parts"; menuSide = n < 3 ? 1 : 0; partMenu(); document.querySelector(glow)?.scrollIntoView({ block: "nearest" }); } }
+  guide.dots = dots; guide.line = !!line; guide.click = !!click; guide.glow = glow; guideGlow(); redraw();
+}
+const guideDot = (p) => guide.click ? null : guide.dots.reduce((b, q) => (dist(p, q) < (b ? dist(p, b) : 16 / view.z) ? q : b), null);
+$("guideX").onclick = stopGuide;
 $("scaleBtn").onclick = () => setTool("scale");
 $("textBtn").onclick = () => showNames(!allNames);
 $("bannerScale").onclick = () => setTool("scale");
@@ -2522,11 +2560,11 @@ $("tutClose").onclick = () => $("tut").close();
 $("tut").addEventListener("close", () => $("tutVideo").pause());
 let shownUrl = null;
 $("copyPic").onclick = async () => {
-  try { await copyImage(); if (tryAt === 3) tryGo(4); toast(S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
+  try { await copyImage(); toast(S.scaled ? "Picture copied. Paste it wherever you need it." : "Picture copied, but the scale is not set, so sizes are not true."); }
   catch (e) { // never save a file nobody asked for: show the picture so it can be copied by hand
     try {
       const b = await toBlob(); if (shownUrl) URL.revokeObjectURL(shownUrl); shownUrl = URL.createObjectURL(b);
-      $("shotImg").src = shownUrl; $("shotWhy").textContent = `(${e && e.name || "Clipboard not available"})`; $("shot").showModal(); if (tryAt === 3) tryGo(4);
+      $("shotImg").src = shownUrl; $("shotWhy").textContent = `(${e && e.name || "Clipboard not available"})`; $("shot").showModal();
     } catch (e2) { toast("The picture could not be made."); }
   }
 };
@@ -2574,8 +2612,6 @@ panels(); fit();
   } catch (e) {}
   if (!started) await addStock(STOCK[0], "open");
   opening = false; panels();
-  let seen = true; try { seen = !!localStorage.getItem("cadTry"); } catch (e) {}
-  if (!seen && started && !S.items.length && innerWidth > 860) tryGo(1);
 })();
 </script>
 </body>
