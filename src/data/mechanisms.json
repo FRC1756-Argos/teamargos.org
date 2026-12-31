@@ -881,6 +881,28 @@
     "animated": true
   },
   {
+    "file": "Double_Wheel_Shooter_1756_2026",
+    "title": "Double wheel turret shooter",
+    "type": "Shooter",
+    "credit": "Argos 1756, 2026",
+    "what": "Squeezes a ball between a 4 in flywheel and a 2.5 in wheel on the hood. Belts lift the ball up from the middle of the turret, the turret aims it left and right, and the hood tilts to change the shot angle",
+    "steps": [
+      "Two belts roll the ball up along a back wall, through the hole in the middle of the turret.",
+      "The ball gets squeezed about 1 in between a big flywheel and a small wheel on the hood.",
+      "Both wheels have almost the same edge speed, so they throw the ball without much spin.",
+      "A chain pushes the back of the hood up and down. Hood down is a steep shot, hood up is a flatter one.",
+      "The turret turns the whole shooter to aim left and right."
+    ],
+    "source": "FRC Team 1756, Argos, 2026 robot",
+    "game": "2026 FRC, REBUILT",
+    "piece": "Fuel: foam ball, 5.91 in diameter, about 0.5 lb",
+    "drive": "Two Kraken X60s turn the 4 in flywheel 1:1 with a 60T belt, and the feed belts with 25T to 30T. A 38T to 24T belt and two equal gears turn the small wheel the other way. Kraken X44 for the hood, gearbox ratio not in the CAD. Kraken X44 for the turret, close to 9.6:1",
+    "builtFor": "26 x 28 in frame, turret bearing on two 1x2 rails with their top 7.5 in above the bottom of the frame",
+    "watch": "The CAD has no 2.5 in wheel in it, only a hidden 4 in one. The size comes from the file name, the 1 in squeeze and the belt ratio. Nothing in the CAD stops the turret, so wires need a real limit",
+    "animation": "Two steep shots with the hood down, then flatter ones with the hood up, then the turret turns. All speeds are guesses and much slower than real. Flight is drawn straight. The back sheet is drawn stiff, the real one bends. What feeds the balls from below is not shown. The turn range of the turret is a guess",
+    "animated": true
+  },
+  {
     "file": "Note_Shooter_1706_2024",
     "title": "Note shooter, separate left and right wheels",
     "type": "Shooter",
