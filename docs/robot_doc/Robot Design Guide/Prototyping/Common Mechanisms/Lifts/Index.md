@@ -96,7 +96,7 @@ A rack and pinion arm uses a gear (pinion) that rotates and meshes with a linear
 
 #### Ball Screw
 
-A ball screw converts rotational motion into linear motion using a threaded shaft and a nut with recirculating ball bearings. This mechanism provides very smooth, precise, and efficient linear extension with minimal friction and high load capacity. Because friction is so low, ball screws can usually be back driven, meaning the load can push the screw backward when the motor is off. Use a brake or keep the motor powered to hold a position. If you need a screw that holds by itself, see [Lead Screw](#lead-screw).
+A ball screw converts rotational motion into linear motion using a threaded shaft and a nut with recirculating ball bearings. This mechanism provides very smooth, precise, and efficient linear extension with minimal friction and high load capacity. Because friction is so low, ball screws can usually be back driven, meaning the load can push the screw backward when the motor is off. Use a brake or keep the motor powered to hold a position. If you need a screw that holds by itself, use a lead screw.
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/VhLPZ1cpXkA" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
