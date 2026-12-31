@@ -194,7 +194,7 @@ label > input, label > select, label > textarea { margin-top: 3px; font-weight: 
     </ol>
     <div class="row"><button id="wPic" class="go">Choose a screenshot…</button><select class="stock" aria-label="Stock picture"></select><button id="wThree">Top, front and side views</button><button id="wBlank">Start with a blank canvas</button><button id="wTutorial">Build a slap down intake</button></div>
   </div>
-  <div id="zoom"><button class="ico" data-i="text" id="textBtn" aria-pressed="false" title="Show every name on the screen (H key). Copied pictures always have them.">Names</button><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key). Scroll to zoom. Hold Space and drag to look around.">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
+  <div id="zoom"><button class="ico" data-i="stop" id="stopBtn" hidden title="Stop every motor">Stop</button><button class="ico" data-i="text" id="textBtn" aria-pressed="false" title="Show every name on the screen (H key). Copied pictures always have them.">Names</button><button id="zOut" aria-label="Zoom out">−</button><button id="zHome" title="Back to your drawing (Home key). Scroll to zoom. Hold Space and drag to look around.">⌂ Home</button><button id="zIn" aria-label="Zoom in">+</button></div>
   <div id="guide" hidden><div><small id="guideNo"></small><button id="guideX" title="Close" aria-label="Close">✕</button></div><b id="guideText"></b><p id="guideHint" role="status"></p></div>
   <div id="toast" role="status"></div>
 </main>
@@ -739,6 +739,7 @@ let pivotFor = []; // parts that were selected when the Pivot tool was picked
 let hover = null; // part point under the pointer while the Dimension tool is active
 let undoStack = [], redoStack = [], started = false, opening = true;
 const images = new Map(); // data URL -> Image; undo snapshots share the URL string
+const run = { ids: new Set(), at: 0, last: 0, map: new Map() }; // motors that are turning on the screen, and how far they have turned in degrees
 const guide = { on: false, dots: [] }; // the "Build a slap down intake" steps
 let solo = 0; // id of the part that was double-clicked, which then moves without the rest of its mechanism
 let allNames = false; // the Names button: every name on the screen, not just the part that is pointed at or clicked
@@ -814,6 +815,7 @@ function cleanDoc(d) {
       if (r.t === "path") { it.closed = !!r.closed; it.free = !!r.free; }
     } else { [it.x, it.y] = pt([r.x, r.y]); it.rot = num(r.rot, -3600, 3600, 0); }
     if (r.lock === true) it.lock = true;
+    if (r.t === "motor" && (r.spin === 1 || r.spin === -1)) it.spin = r.spin;
     if (typeof r.name === "string" && r.name) it.name = r.name.slice(0, 40);
     if (r.t === "pivot" && Array.isArray(r.stops)) it.stops = r.stops.slice(0, 4).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0].slice(0, 20), num(q[1], -360, 360, 0)]);
     if (r.t === "pivot" && r.slide === true) it.slide = true;
@@ -1238,6 +1240,61 @@ function pinSpots() { // one entry per connected spot, with every point that mee
   return out;
 }
 function meshSpots() { return S.joints.filter((j) => j.k === "mesh").map((j) => { const a = byId(j.a), b = byId(j.b), t = a.n / (a.n + b.n); return { a, b, it: a, at: [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t] }; }); }
+// ---------- Turning ----------
+// A motor turns what is on its center, what is geared to that, and what its belts and chains reach. Seen from the front only.
+const rotor = (it) => (it.t === "motor" ? it.view === "face" : ["gear", "pulley", "sprocket", "wheel", "shaftEnd"].includes(it.t));
+function driven(m) { // Map of "id" or "id:end" (a belt's or chain's pulley) to turns for each turn of the motor, minus for the other way; jam lists parts that are driven two ways at once
+  const out = new Map(), jam = new Set(), mine = assembly([m.id]), tol = .06 * S.ppi, spots = [];
+  for (const it of S.items) if (mine.has(it.id) && home(it) === home(m)) { if (rotor(it)) spots.push({ key: String(it.id), it, at: [it.x, it.y] }); else if (it.t === "belt" || it.t === "chain") it.pts.forEach((at, e) => spots.push({ key: it.id + ":" + e, it, at, e })); }
+  const todo = [], put = (q, v) => { const had = out.get(q.key); if (had === undefined) { out.set(q.key, v); todo.push(q); } else if (Math.abs(had - v) > .005 * Math.abs(v)) jam.add(q.it.id); };
+  const first = spots.find((q) => q.it === m); if (first) put(first, 1);
+  const other = (at) => spots.some((o) => o.it.t === "motor" && o.it !== m && dist(o.at, at) < tol); // what sits on another motor's center belongs to that motor
+  while (todo.length) {
+    const q = todo.pop(), alone = q.it !== m && other(q.at), v = out.get(q.key);
+    for (const o of spots) if (o !== q) {
+      if (dist(o.at, q.at) < tol) { if (!alone && !(o.it.t === "motor") && !(o.e !== undefined && other(o.it.pts[1 - o.e]))) put(o, v); }
+      else if (q.it.t === "gear" && o.it.t === "gear" && q.it.dp === o.it.dp && Math.abs(dist(o.at, q.at) / S.ppi - (q.it.n + o.it.n) / 2 / q.it.dp) < .06) put(o, -v * q.it.n / o.it.n);
+    }
+    if (q.e !== undefined) put(spots.find((o) => o.it === q.it && o.e !== q.e), v * (q.e ? q.it.nb / q.it.na : q.it.na / q.it.nb));
+  }
+  return { out, jam };
+}
+const turners = () => S.items.filter((i) => i.t === "motor" && i.spin && rotor(i));
+function motionLines() { // for the list under a copied picture
+  return turners().flatMap((m) => {
+    const { out, jam } = driven(m), by = new Map();
+    for (const [k, v] of out) if (!k.includes(":") && +k !== m.id) { const n = f2(Math.abs(v)), key = `the ${v > 0 ? "same way as" : "opposite way from"} ${m.tag}, at ${+n === 1 ? "the same speed" : n + " times its speed"}`; by.set(key, [...(by.get(key) || []), byId(+k).tag]); }
+    return [`${m.tag} turns ${m.spin > 0 ? "clockwise" : "counterclockwise"} in this view`, ...[...by].map(([k, t]) => `${t.join(", ")} turn${t.length > 1 ? "" : "s"} ${k}`), ...(jam.size ? [`${[...jam].map((i) => byId(i).tag).join(", ")}: driven at two different speeds at once, so this cannot turn`] : [])];
+  });
+}
+function turnStep() { // moves the running motors on by the time since the last frame
+  for (const id of run.ids) { const m = byId(id); if (!m || !m.spin || !rotor(m)) run.ids.delete(id); }
+  $("stopBtn").hidden = !run.ids.size; run.map = new Map(); if (!run.ids.size) return;
+  const now = performance.now(); run.at += Math.min(100, now - run.last) * .1; run.last = now; // 100 degrees a second, slow enough to follow
+  for (const id of run.ids) { const m = byId(id), { out, jam } = driven(m); if (!jam.size) for (const [k, v] of out) if (!run.map.has(k)) run.map.set(k, v * m.spin * run.at); }
+}
+function turnedNow(it) { // the part as it is drawn while its motor runs
+  if (it.g || exporting) return it;
+  if (it.t === "belt" || it.t === "chain") return run.map.has(it.id + ":0") ? { ...it, go: [run.map.get(it.id + ":0"), run.map.get(it.id + ":1")] } : it;
+  return run.map.has(String(it.id)) ? { ...it, rot: (it.rot || 0) + run.map.get(String(it.id)) } : it;
+}
+function drawTurns(c) { // a curved arrow around everything a motor turns, once its direction has been set
+  const u = U(), done = [];
+  for (const m of turners()) if (exporting || !run.ids.has(m.id)) for (const [k, v] of driven(m).out) {
+    const [id, e] = k.split(":"), it = byId(+id), at = e === undefined ? [it.x, it.y] : it.pts[e], near = [...driven(m).out.keys()].map((q) => { const [i, z] = q.split(":"), o = byId(+i); return z === undefined ? [[o.x, o.y], radius(o)] : [o.pts[z], linkRadii(o)[z]]; }).filter((q) => dist(q[0], at) < .06 * S.ppi);
+    if (done.some((q) => dist(q, at) < .06 * S.ppi)) continue; done.push(at);
+    const R = Math.max(...near.map((q) => q[1])) + 8 * u, d = v * m.spin > 0 ? 1 : -1, a0 = -Math.PI / 2 - d * .9, a1 = -Math.PI / 2 + d * .9, end = (a) => [at[0] + R * Math.cos(a), at[1] + R * Math.sin(a)];
+    c.save(); c.lineCap = "round"; c.beginPath(); c.arc(at[0], at[1], R, a0, a1, d < 0); halo(c, "#c2410c", 3 * u); c.fillStyle = "#c2410c"; arrowHead(c, end(a1 - d * .15), end(a1 + d * Math.min(.3, 9 * u / R)), 13 * u); c.restore();
+  }
+}
+function drawMarks(c) { // while a motor runs, a spoke on top of every round part shows that it turns
+  const u = U(), big = new Map();
+  for (const [k, a] of run.map) { const [id, e] = k.split(":"), it = byId(+id); if (!it) continue; const at = e === undefined ? [it.x, it.y] : it.pts[e], R = e === undefined ? radius(it) : linkRadii(it)[e], w = at.map((v) => Math.round(v / S.ppi / .05)).join(); if (!big.has(w) || big.get(w).R < R) big.set(w, { at, R, a: (a + (it.rot || 0)) * D2R }); }
+  c.save(); c.lineCap = "round"; c.setLineDash([]);
+  for (const { at, R, a } of big.values()) { const q = [at[0] + R * .8 * Math.cos(a), at[1] + R * .8 * Math.sin(a)]; c.beginPath(); c.moveTo(...at); c.lineTo(...q); halo(c, "#c2410c", 3 * u); circ(c, ...q, 5 * u); c.fillStyle = "#c2410c"; c.fill(); c.lineWidth = u; c.strokeStyle = "#fff"; c.stroke(); }
+  c.restore();
+}
+function runMotor(m) { if (run.ids.has(m.id)) run.ids.delete(m.id); else { const { out, jam } = driven(m); m.spin ||= 1; if (jam.size) toast(`${[...jam].map((i) => byId(i).tag).join(", ")} is being turned at two different speeds at once, so nothing can move. Check the gear and pulley teeth.`); else { run.ids.add(m.id); run.last = performance.now(); if (out.size === 1) toast("Only the motor turns. Put a gear or the end of a belt on its center to turn something."); } } changed(); }
 function connectionLines() {
     const seen = new Set(), fixed = [];
   for (const j of S.joints) if (j.k === "fix" && !seen.has(j.a)) {
@@ -1402,8 +1459,8 @@ const mechsReady = () => Promise.all(S.items.filter((i) => i.t === "mech").map((
 function drawLink(c, it, u, k, col) {
   const [a, b] = it.pts, [ra, rb] = linkRadii(it), d = dist(a, b), lw = 2.5 * u, th = Math.atan2(b[1] - a[1], b[0] - a[0]);
   c.fillStyle = col + "66";
-  [[a, ra, it.na], [b, rb, it.nb]].forEach(([p, r, n]) => {
-    c.save(); c.translate(...p); gearPath(c, n, r, r - .07 * k); c.fill(); halo(c, col, lw * .7);
+  [[a, ra, it.na], [b, rb, it.nb]].forEach(([p, r, n], e) => {
+    c.save(); c.translate(...p); if (it.go) c.rotate(it.go[e] * D2R); gearPath(c, n, r, r - .07 * k); c.fill(); halo(c, col, lw * .7);
     c.setLineDash([]); c.lineWidth = lw / 2; const q = Math.min(6 * u, r / 3); c.beginPath(); c.moveTo(-q, 0); c.lineTo(q, 0); c.moveTo(0, -q); c.lineTo(0, q); c.stroke(); c.restore();
   });
   if (d <= Math.abs(ra - rb)) return;
@@ -1411,6 +1468,7 @@ function drawLink(c, it, u, k, col) {
   c.beginPath(); c.arc(a[0], a[1], ra, th + s, th - s + 2 * Math.PI); c.arc(b[0], b[1], rb, th - s, th + s); c.closePath();
   if (it.t === "chain" && it.act !== "keep") { const p = CHAINS[it.pitch].p * k; c.setLineDash([p * .7, p * .3]); c.lineCap = "butt"; }
   halo(c, col, Math.max(4 * u, .1 * k));
+  if (it.go) { c.setLineDash([.18 * k, .57 * k]); c.lineDashOffset = -it.go[0] * D2R * ra; c.lineCap = "butt"; c.strokeStyle = "#fff"; c.lineWidth = Math.max(2 * u, .05 * k); c.stroke(); c.lineDashOffset = 0; } // marks that run along the belt
 }
 // Label carried on the picture itself, so even a cropped screenshot says what each part is.
 function shortLabel(it) {
@@ -1479,10 +1537,11 @@ function drawScene(c, see, step) { // see is the part of the canvas in sight
     c.beginPath(); for (let x = from(see[0], 0); x <= see[2]; x += g) { c.moveTo(x, see[1]); c.lineTo(x, see[3]); } for (let y = from(see[1], S.H); y <= see[3]; y += g) { c.moveTo(see[0], y); c.lineTo(see[2], y); }
     c.strokeStyle = "#e4e8ee"; c.lineWidth = 1 / c.getTransform().a * (c === cx ? devicePixelRatio || 1 : 1); c.stroke();
   }
-  all.forEach((it) => { if (it.t !== "pivot") drawItem(c, it); });
+  all.forEach((it) => { if (it.t !== "pivot") drawItem(c, c === cx ? turnedNow(it) : it); });
   c.lineWidth = 2 * u; c.strokeStyle = c.fillStyle = "#111"; // connection marks
   for (const p of [...pinSpots(), ...meshSpots()]) { circ(c, ...p.at, 7 * u); c.fillStyle = "#fff"; c.fill(); c.stroke(); circ(c, ...p.at, 3 * u); c.fillStyle = "#111"; c.fill(); }
   all.forEach((it) => { if (it.t === "pivot") drawItem(c, it); });
+  drawTurns(c); if (c === cx && run.ids.size) drawMarks(c);
   const used = [];
   all.forEach((it) => drawLabel(c, it, used, it.g ? byId(it.id) : it));
   const L = 34 * u; // zero point, X right and Y up
@@ -1497,7 +1556,7 @@ const cv = $("cv"), cx = cv.getContext("2d");
 let queued = false;
 function redraw() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
 function paint() {
-  queued = false; followDims();
+  queued = false; followDims(); turnStep(); if (run.ids.size) redraw();
   const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
@@ -1610,7 +1669,7 @@ function intro(ppi) {
 }
 function asText() {
   return ["CAD markup made with the Argos CAD Markup Sketch.", S.scaled && S.tri ? `Units are inches. Top, front and side views of the same parts. ${axesText()}` : S.scaled ? `Units are inches. Positions are (X right, Y up) from the zero point${S.origin || !S.img ? " marked with black corner arrows" : " at the bottom left of the background picture"}.` : "SCALE NOT SET: positions are picture pixels from the zero point, X right and Y up.",
-    actText + floorText(), "", "Color key: " + usedKinds().map((k) => `${k.name} = ${k.color}`).join(", "), "", ...S.items.map((i) => "- " + describe(i, true)), ...(connectionLines().length ? ["", "Connections:", ...connectionLines().map((l) => "- " + l)] : [])].join("\n");
+    actText + floorText(), "", "Color key: " + usedKinds().map((k) => `${k.name} = ${k.color}`).join(", "), "", ...S.items.map((i) => "- " + describe(i, true)), ...(connectionLines().length ? ["", "Connections:", ...connectionLines().map((l) => "- " + l)] : []), ...(motionLines().length ? ["", "Motion:", ...motionLines().map((l) => "- " + l)] : [])].join("\n");
 }
 const usedKinds = () => Object.values(KINDS).filter((k) => S.items.some((i) => kindOf(i) === k));
 
@@ -1648,6 +1707,7 @@ function pictureOf(b) {
   const keyH = keys.length ? (row + 1) * lh + pad / 2 : 0;
   S.items.forEach((i) => wrap(describe(i, false)));
   if (connectionLines().length) { wrap("Connections (white circle with a black dot = connected here)", 700); connectionLines().forEach((l) => wrap(l)); }
+  if (motionLines().length) { wrap("Motion (curved orange arrows)", 700); motionLines().forEach((l) => wrap(l)); }
   const top = Math.round(h * k), out = document.createElement("canvas");
   out.width = W; out.height = top + pad * 2 + lines.length * lh + keyH;
   const c = out.getContext("2d");
@@ -1696,6 +1756,8 @@ const ICONS = {
   fresh: '<path d="M5 2h9l5 5v15H5zM14 2v5h5M12 11v7M8.500 14.500h7"/>',
   save: '<path d="M3 3h14l4 4v14H3zM7 3v6h9V3M7 21v-7h10v7"/>',
   open: '<path d="M2 20V4h7l2 3h9v3M2 20l4-10h17l-4 10z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+  flip: '<path d="M4 9a8.500 8.500 0 0 1 15-1M20 15a8.500 8.500 0 0 1-15 1M20 3v5.500h-5.500M4 21v-5.500h5.500"/>',
   play: '<circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z" fill="currentColor"/>',
   text: '<path d="M4 6V3.500h16V6M12 3.500v17M8.500 20.500h7"/>',
   list: '<path d="M8 5h13M8 12h13M8 19h13M3.500 5h.01M3.500 12h.01M3.500 19h.01"/>',
@@ -1801,6 +1863,13 @@ function panels() {
       const tied = S.joints.some((j) => j.k !== "dim" && sel.has(j.a) && sel.has(j.b)), pvt = its.find((i) => i.t === "pivot"), on = pvt && swingSet(pvt), whole = pvt ? its.every((i) => i.t === "pivot" || on.has(i.id)) : !apart(its).loose.length;
       const join = el("button", { className: whole ? "wide" : "go wide", textContent: "Connect together", disabled: whole, onclick: () => { mark(); const pv = its.find((i) => i.t === "pivot"); if (pv) { const on = swingSet(pv); for (const i of its) if (i.t !== "pivot" && !on.has(i.id)) S.joints.push({ k: "swing", a: pv.id, ap: 0, b: i.id, bp: 0 }); } else { const { first, loose } = apart(its); for (const i of loose) if (apart([first, i]).loose.length) S.joints.push({ k: "fix", a: first.id, ap: 0, b: i.id, bp: 0 }); } changed(); toast("Connected. These now move together."); } });
       P.append(join, ...(tied ? [el("button", { className: "wide", textContent: "Disconnect", onclick: () => { mark(); S.joints = S.joints.filter((j) => j.k === "dim" || !(sel.has(j.a) && sel.has(j.b))); changed(); } })] : []));
+    }
+    if (one && one.t === "motor") {
+      if (one.view === "face") {
+        const on = run.ids.has(one.id), b = picBtn(on ? "stop" : "play", on ? "Stop" : "Run", on ? "" : "Shows everything this motor turns", () => runMotor(one)), row = el("div", { className: "pics", id: "motion" }, b, picBtn("flip", "Reverse", "Turn the other way", () => { one.spin = -(one.spin || 1); if (!run.ids.has(one.id)) runMotor(one); else changed(); }));
+        b.setAttribute("aria-pressed", on); if (one.spin && !on) row.append(picBtn("blank", "No arrows", "Take the turning arrows off the drawing and the copied picture", () => { delete one.spin; changed(); }));
+        row.style.setProperty("--n", row.childElementCount); P.append(row);
+      } else P.append(el("p", { className: "hint", textContent: "Right-click it and pick Front view to see what it turns." }));
     }
     const locked = can.length && can.every((i) => i.lock), acts = [];
     if (can.length) { const b = picBtn(locked ? "unlock" : "lock", locked ? "Unlock" : "Lock", locked ? "Let it move again" : "Lock in place", () => setLock(can, !locked)); b.setAttribute("aria-pressed", !!locked); acts.push(b); }
@@ -2445,7 +2514,7 @@ document.addEventListener("paste", onPaste);
 document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; /\.json$/i.test(f.name) ? openDoc(f) : addPicture(f, S.tri && paneAt(toDoc(e))); });
 const fileText = () => JSON.stringify({ app: "argos-cad-markup", version: 1, ...S });
-async function restore(d) { const doc = cleanDoc(d); for (const u of [doc.img, ...Object.values(doc.tri?.pics || {}).map((q) => q.src)]) if (u) await loadImg(u); guide.on = false; S = doc; started = true; sel.clear(); setTool("select"); partMenu(); fit(); }
+async function restore(d) { const doc = cleanDoc(d); for (const u of [doc.img, ...Object.values(doc.tri?.pics || {}).map((q) => q.src)]) if (u) await loadImg(u); guide.on = false; run.ids.clear(); S = doc; started = true; sel.clear(); setTool("select"); partMenu(); fit(); }
 async function openDoc(f) { const old = snap(), was = started; try { await restore(JSON.parse(await f.text())); if (was) { undoStack.push(old); redoStack = []; } changed(); } catch (e) { toast("That is not a CAD Markup Sketch file."); } }
 
 // The current drawing survives a reload. It stays in this browser (IndexedDB, because pictures are too big for localStorage).
@@ -2475,7 +2544,7 @@ $("docFile").onchange = (e) => { if (e.target.files[0]) openDoc(e.target.files[0
 $("save").onclick = () => saveAs(new Blob([fileText()], { type: "application/json" }), "cad-markup.json");
 $("wThree").onclick = () => { begin(); toThree(); };
 $("wBlank").onclick = () => { begin(); changed(); };
-$("clear").onclick = async () => { guide.on = false; if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); await addStock(STOCK[0], "new"); toast("New drawing. Undo brings the old drawing back."); };
+$("clear").onclick = async () => { guide.on = false; run.ids.clear(); if (started) mark(); S = blank(); started = true; partMenu(); sel.clear(); setTool("select"); fit(); changed(); await addStock(STOCK[0], "new"); toast("New drawing. Undo brings the old drawing back."); };
 $("undo").onclick = () => travel(undoStack, redoStack); $("redo").onclick = () => travel(redoStack, undoStack);
 $("zIn").onclick = () => zoomAt(1.25); $("zOut").onclick = () => zoomAt(.8); $("zHome").onclick = fit;
 function showNames(on) { allNames = on; $("textBtn").setAttribute("aria-pressed", on); redraw(); }
@@ -2532,6 +2601,7 @@ function guideLook() { // shows the step the drawing is at
 const guideDot = (p) => guide.click ? null : guide.dots.reduce((b, q) => (dist(p, q) < (b ? dist(p, b) : 16 / view.z) ? q : b), null);
 $("guideX").onclick = stopGuide;
 $("scaleBtn").onclick = () => setTool("scale");
+$("stopBtn").onclick = () => { run.ids.clear(); panels(); redraw(); };
 $("textBtn").onclick = () => showNames(!allNames);
 $("bannerScale").onclick = () => setTool("scale");
 $("scaleForm").onsubmit = (e) => {
