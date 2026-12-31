@@ -79,6 +79,7 @@ function Mechanism({m, folder, shown, playing, onPlay}) {
 function linkText(link) {
   if (/youtu/.test(link)) return 'Watch a video of the original robot';
   if (/\.pdf$/.test(link)) return "Read the original team's technical binder";
+  if (/\/manual\//.test(link)) return "Read the original team's manual";
   return "Read the original team's release post";
 }
 
