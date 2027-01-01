@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Turret Control Theory — FRC 1756 REBUILT 2026</title>
+  <title>Shoot on the Move · FRC 1756 REBUILT 2026</title>
   <style>
     * {
       margin: 0;
@@ -422,15 +422,34 @@
         display: flex
       }
     }
+  :focus-visible{outline:3px solid #ffdc60!important;outline-offset:3px}
+button,summary{cursor:pointer;min-height:42px}
+button{border:1px solid #888aca;background:#353166;color:white;border-radius:10px;padding:8px 12px;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+input[type=range]{min-width:0;min-height:36px;accent-color:#51e0ff}
+.motion{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px auto}
+.motion label{display:flex;align-items:center;gap:6px}
+.reduced *,.paused *{animation:none!important;transition:none!important}
+
+    .slider-row,.check-row,.btn,.section h3{font-size:.86rem}
+    .slider-row label{width:110px;color:#ddd}
+    .slider-row .val{font-size:.85rem}
+    .controls-wrap{max-height:calc(100vh - 145px)}
+    .touch-btn{touch-action:none;user-select:none;color:white}
+    .canvas-wrap,.controls-wrap{min-width:0}
+    .highscore-list{overflow-wrap:anywhere}
+    #summary,.model{font:15px/1.5 system-ui;color:#ddd;margin:10px 0}
+    @media(max-width:700px){.controls-wrap{max-height:none}.slider-row input{min-width:0}.canvas-wrap,.controls-wrap{width:100%}}
   </style>
 </head>
 
 <body>
 
-  <h1>Turret Control Theory — FRC 1756</h1>
-  <p class="subtitle">2026 REBUILT · Tune the SOTM pipeline · Score points!</p>
+  <h1>Shoot on the Move · FRC 1756</h1>
+  <p class="subtitle">2026 REBUILT · Tune the turret · Predict where the ball will land</p>
 
-  <!-- Score bar -->
+  <div class="motion"><button id="pause">Pause</button><button id="step">Step once</button><label><input id="reduced" type="checkbox"> Reduced motion</label></div>
+
   <div class="score-bar" id="score-bar">
     <span class="score-label">Score</span> <span class="score-val" id="score-val">0</span>
     <span style="margin:0 12px">|</span>
@@ -443,26 +462,30 @@
 
   <div class="main">
     <div class="canvas-wrap">
-      <canvas id="fieldCanvas" width="780" height="380"></canvas>
+      <canvas id="fieldCanvas" tabindex="0" aria-label="Overhead field with robot, turret and balls in flight" width="780" height="380"></canvas>
       <!-- Mobile touch controls -->
       <div class="touch-controls" id="touch-controls">
         <div>
           <div class="touch-row">
-            <div class="touch-btn" data-key="q">↶</div>
-            <div class="touch-btn" data-key="w">▲</div>
-            <div class="touch-btn" data-key="e">↷</div>
+            <button class="touch-btn" data-key="q">↶</button>
+            <button class="touch-btn" data-key="w">▲</button>
+            <button class="touch-btn" data-key="e">↷</button>
           </div>
           <div class="touch-row">
-            <div class="touch-btn" data-key="a">◀</div>
-            <div class="touch-btn" data-key="s">▼</div>
-            <div class="touch-btn" data-key="d">▶</div>
+            <button class="touch-btn" data-key="a">◀</button>
+            <button class="touch-btn" data-key="s">▼</button>
+            <button class="touch-btn" data-key="d">▶</button>
           </div>
           <div class="touch-row">
-            <div class="touch-btn fire" data-key=" ">SHOOT</div>
+            <button class="touch-btn fire" data-key=" ">SHOOT</button>
           </div>
         </div>
       </div>
-      <canvas id="graphCanvas" width="780" height="140" style="margin-top:4px"></canvas>
+      <canvas id="graphCanvas" aria-label="Turret tracking over time. Current readings follow." width="780" height="140" style="margin-top:4px"></canvas>
+      <p id="summary"></p>
+      <details class="model"><summary>Why aim away from the hub?</summary>
+      A ball inherits the robot’s motion. Try changing drag while driving sideways. At zero drag, a robot moving at 40 inches/s adds 48 inches of drift over 1.2 seconds. Higher drag reduces that drift, so the virtual target moves closer to the hub. This teaching model applies exponential decay only to inherited speed. The launcher uses a flight-time table and ideal gravity. A point ball scores when it crosses the 96-inch plane going down within 20 inches of center. Rim collisions and spin are omitted.
+      <p>Turret PID uses turns, seconds and volts. The simulated friction slider adds 0.3 V of resistance per step. Static compensation is in volts. Here kV scales each 100°/s and kA each 1000°/s². The separate velocity correction uses turns/s. These scaled settings are specific to this simulator.</p></details>
     </div>
     <div class="controls-wrap">
 
@@ -481,7 +504,7 @@
             <input type="checkbox" id="chk-limits"><label for="chk-limits">Enable turret angle limits (±270°)</label>
           </div>
           <div class="check-row"
-            data-tip="When enabled, holding spacebar (shoot trigger) reduces drive speed to 45% and rotation to 60%, matching the real robot's shootDriveSpeed and shootDriveRotSpeed interpolation maps.&#10;&#10;Source: controllerMap::shootDriveSpeed / shootDriveRotSpeed">
+            data-tip="When enabled, holding spacebar (shoot trigger) reduces drive speed to 50% and rotation to 60%, matching the real robot's shootDriveSpeed and shootDriveRotSpeed interpolation maps.&#10;&#10;Source: controllerMap::shootDriveSpeed / shootDriveRotSpeed">
             <input type="checkbox" id="chk-shotspeed" checked><label for="chk-shotspeed">Enforce shooting speed
               limits</label>
           </div>
@@ -622,7 +645,7 @@
         <div class="section-body">
           <div class="slider-row"
             data-tip="Drag decay constant for the ball's inherited robot velocity during flight. Higher = more decay = less SOTM compensation. Real robot value: 0.5 s⁻¹.&#10;&#10;Source: shooting::kDragConstant">
-            <label>💨 Drag k</label><input type="range" id="sl-drag" min="0" max="100" value="50" step="1"><span
+            <label>💨 Drag k (s⁻¹)</label><input type="range" id="sl-drag" min="0" max="100" value="50" step="1"><span
               class="val" id="sl-drag-v">0.50</span>
           </div>
         </div>
@@ -687,6 +710,30 @@
   </div>
 
   <script>
+const byId = id => document.getElementById(id);
+const reduced = byId('reduced');
+reduced.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let paused = reduced.checked;
+function setPause(value) {
+  paused = value;
+  document.body.classList.toggle('paused', paused);
+  document.body.classList.toggle('reduced', reduced.checked);
+  byId('pause').textContent = paused ? 'Resume' : 'Pause';
+}
+setPause(paused);
+byId('pause').onclick = () => setPause(!paused);
+reduced.onchange = () => setPause(reduced.checked);
+byId('step').onclick = () => { setPause(true); singleStep(); };
+function labelSliders(){
+  document.querySelectorAll('.slider-row input[type=range]').forEach(input=>{
+    const row = input.closest('.slider-row');
+    row.querySelector('label').htmlFor = input.id;
+    const sync = () => input.setAttribute('aria-valuetext',row.querySelector('span').textContent.trim()+' '+(unitsBySlider[input.id]||''));
+    input.addEventListener('input',sync);
+    sync();
+  });
+}
+
     // ══════════ CONSTANTS ══════════
     const FIELD = { w: 650.12, h: 316.64 };
     const BLUE_HUB = { x: 181.56, y: 158.32 };
@@ -818,7 +865,11 @@
     let mode = 'demo'; // 'demo','manual','trial'
     let groundBalls = []; // {x,y} — balls on the field floor
     let trialState = { active: false, score: 0, timer: 0, cycle: 0, phase: 'idle'/*idle,collect,shoot,return*/, pathT: 0 };
-    let highScores = JSON.parse(localStorage.getItem('frc1756_turret_hs') || '[]');
+    let highScores = [];
+    try {
+      highScores = JSON.parse(localStorage.getItem('frc1756_turret_hs') || '[]')
+        .filter(h => typeof h?.name === 'string' && Number.isFinite(h.score)).slice(0,5);
+    } catch { /* Storage may be unavailable. Keep scores for this session. */ }
 
     function resetRobot(r, x, y, h) {
       r.robot = { x: x, y: y, heading: h, vx: 0, vy: 0, omega: 0 };
@@ -835,6 +886,7 @@
     // ══════════ INPUT ══════════
     const keys = {};
     window.addEventListener('keydown', e => {
+      if(e.target.closest('input,select,textarea,summary,[role=button]') || (e.target.closest('button') && ['Enter',' '].includes(e.key))) return;
       keys[e.key.toLowerCase()] = true; keys[e.key] = true;
       if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
     });
@@ -842,12 +894,19 @@
     // Touch controls
     document.querySelectorAll('.touch-btn').forEach(btn => {
       const k = btn.dataset.key;
-      btn.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; btn.classList.add('pressed') }, { passive: false });
-      btn.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; btn.classList.remove('pressed') }, { passive: false });
-      btn.addEventListener('mousedown', () => { keys[k] = true; btn.classList.add('pressed') });
-      btn.addEventListener('mouseup', () => { keys[k] = false; btn.classList.remove('pressed') });
-      btn.addEventListener('mouseleave', () => { keys[k] = false; btn.classList.remove('pressed') });
+      btn.setAttribute('aria-label',({q:'Turn left',e:'Turn right',w:'Forward',s:'Reverse',a:'Strafe left',d:'Strafe right',' ':'Shoot'})[k]);
+      const press = value => {keys[k]=value;btn.classList.toggle('pressed',value)};
+      btn.onpointerdown = e => {btn.setPointerCapture(e.pointerId);press(true)};
+      btn.onpointerup = btn.onlostpointercapture = btn.onpointercancel = btn.onblur = () => press(false);
+      btn.onkeydown = e => {if(['Enter',' '].includes(e.key)){e.preventDefault();press(true)}};
+      btn.onkeyup = () => press(false);
+      btn.oncontextmenu = e => e.preventDefault();
     });
+    function releaseControls(){
+      for(const key in keys) keys[key]=false;
+      document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'));
+    }
+    window.addEventListener('blur',releaseControls);
 
     function getInput() { return { forward: (keys['w'] ? 1 : 0) - (keys['s'] ? 1 : 0), strafe: (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0), rotate: (keys['e'] ? 1 : 0) - (keys['q'] ? 1 : 0) } }
     function getInput2() { return { forward: (keys['arrowup'] ? 1 : 0) - (keys['arrowdown'] ? 1 : 0), strafe: (keys['arrowright'] ? 1 : 0) - (keys['arrowleft'] ? 1 : 0), rotate: (keys['pagedown'] ? 1 : 0) - (keys['pageup'] ? 1 : 0) } }
@@ -897,10 +956,12 @@
       r.turret.prevTarget = r.turret.target; r.turret.target = best;
     }
 
+    // Integral of exp(-k*t) from launch to t, including the zero-drag limit.
+    function driftTime(k,t){return k ? -Math.expm1(-k*t)/k : t}
     function stepSOTM(r, hub) {
       const p = getPivotPos(r); const rangeFt = dist(p, hub) / 12; const ft = interpLUT(FLIGHT_LUT, rangeFt);
       r.sotm.flightTime = ft; const k = r.sotm.dragK;
-      const alpha = k > 0.001 ? (1 - Math.exp(-k * ft)) / k : ft;
+      const alpha = driftTime(k,ft);
       r.virtualHub = { x: hub.x - r.robot.vx * alpha, y: hub.y - r.robot.vy * alpha };
       stepTurretTarget(r, r.virtualHub);
     }
@@ -1015,13 +1076,30 @@
       r.ammo--;
       const p = getPivotPos(r); const hr = deg2rad(r.robot.heading); const turretWorld = hr + deg2rad(r.turret.angle);
       const target = r.virtualHub || hub; const rangeIn = dist(p, target);
-      const lutRangeIn = Math.max(rangeIn - 44, 12); const lutRangeFt = lutRangeIn / 12;
-      const flightTime = interpLUT(FLIGHT_LUT, lutRangeFt);
+      const flightTime = r.sotm.flightTime;
       const horizSpeed = rangeIn / flightTime;
       const vertSpeed = (HUB_TARGET_HEIGHT - MUZZLE_HEIGHT + 0.5 * GRAVITY * flightTime * flightTime) / flightTime;
-      const vx = horizSpeed * Math.cos(turretWorld) + r.robot.vx;
-      const vy = horizSpeed * Math.sin(turretWorld) + r.robot.vy;
-      r.balls.push({ x: p.x, y: p.y, z: MUZZLE_HEIGHT, vx, vy, vz: vertSpeed, age: 0 });
+      r.balls.push({ x:p.x, y:p.y, z:MUZZLE_HEIGHT, age:0,
+        vx:horizSpeed*Math.cos(turretWorld), vy:horizSpeed*Math.sin(turretWorld),
+        carryX:r.robot.vx, carryY:r.robot.vy, k:r.sotm.dragK, vz:vertSpeed });
+    }
+
+    function advanceBall(b,dt,hub){
+      // Sample exactly at the descending root, even between rendering ticks.
+      const discriminant = b.vz*b.vz + 2*GRAVITY*(b.z-HUB_TARGET_HEIGHT);
+      const crossing = discriminant>0 ? (b.vz+Math.sqrt(discriminant))/GRAVITY : -1;
+      function point(t){
+        const drift=driftTime(b.k,t);
+        return {x:b.x+b.vx*t+b.carryX*drift, y:b.y+b.vy*t+b.carryY*drift};
+      }
+      if(crossing>0 && crossing<=dt && dist(point(crossing),hub)<=20) return true;
+      Object.assign(b,point(dt));
+      const decay=Math.exp(-b.k*dt);
+      b.carryX*=decay; b.carryY*=decay;
+      b.z+=b.vz*dt-GRAVITY*dt*dt/2;
+      b.vz-=GRAVITY*dt;
+      b.age+=dt;
+      return false;
     }
 
     function stepBalls(r, dt, hub, shootKey) {
@@ -1031,17 +1109,17 @@
       const shooting = (autoShoot || (keys[shootKey || ' '] && !r.demoActive)) && inAllianceZone;
       if (shooting && r.shotTimer >= SHOT_INTERVAL && r.readiness.ready) { spawnBall(r, hub); r.shotTimer = 0 }
       for (let i = r.balls.length - 1; i >= 0; i--) {
-        const b = r.balls[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.vz -= GRAVITY * dt; b.z += b.vz * dt; b.age += dt;
+        const b = r.balls[i];
+        if (advanceBall(b,dt,hub)) {
+          r.balls.splice(i,1);
+          if(trialState.active && r===sim) trialState.score++;
+          continue;
+        }
         if (b.z <= 0) {
           // Ball hit the ground — becomes a ground ball (can be picked up)
           groundBalls.push({ x: b.x, y: b.y }); r.balls.splice(i, 1); continue;
         }
         if (b.age > 4) { r.balls.splice(i, 1); continue }
-        if (dist(b, hub) < 20) {
-          r.balls.splice(i, 1);
-          if (trialState.active) trialState.score++;
-          continue;
-        }
       }
     }
 
@@ -1181,7 +1259,7 @@
         highScores.push({ name, score, date: new Date().toLocaleDateString() });
         highScores.sort((a, b) => b.score - a.score);
         highScores = highScores.slice(0, 5);
-        localStorage.setItem('frc1756_turret_hs', JSON.stringify(highScores));
+        try { localStorage.setItem('frc1756_turret_hs', JSON.stringify(highScores)); } catch { /* Session only */ }
       }
       renderHighScores();
       setMode('demo');
@@ -1189,9 +1267,17 @@
 
     function renderHighScores() {
       const el = document.getElementById('hs-list');
-      if (!highScores.length) { el.innerHTML = ''; return }
-      el.innerHTML = '<div style="color:#ff0;font-size:.75rem;margin-bottom:2px">🏆 High Scores</div>' +
-        highScores.map((h, i) => `<div><span>${i + 1}. <span class="hs-name">${h.name}</span></span><span>${h.score} pts</span></div>`).join('');
+      el.replaceChildren();
+      if (!highScores.length) return;
+      el.textContent = '🏆 High Scores';
+      highScores.forEach((h,i) => {
+        const row = document.createElement('div');
+        const name = document.createElement('span');
+        name.className = 'hs-name';
+        name.textContent = (i+1)+'. '+h.name;
+        row.append(name, h.score+' pts');
+        el.append(row);
+      });
     }
 
     // ══════════ MAIN UPDATE ══════════
@@ -1331,12 +1417,19 @@
     // ══════════ GRAPH ══════════
     const graphCanvas = document.getElementById('graphCanvas');
     const gctx = graphCanvas.getContext('2d');
-    const GW = graphCanvas.width, GH = graphCanvas.height;
+    let GW, GH;
+    function sizeGraph(){
+      GW=graphCanvas.width=Math.max(300,graphCanvas.clientWidth);
+      GH=graphCanvas.height=170;
+    }
+    sizeGraph();
+    window.addEventListener('resize',()=>{sizeGraph();renderGraph()});
 
     function renderGraph() {
+      byId('summary').textContent='Solid · turret '+sim.turret.angle.toFixed(1)+'°   /   dashed · target '+sim.turret.target.toFixed(1)+'°   /   dotted · error '+sim.turret.error.toFixed(1)+'°   /   in flight '+sim.balls.length;
       const g = sim.graph; if (g.angle.length < 2) return;
       gctx.fillStyle = '#0d0d1a'; gctx.fillRect(0, 0, GW, GH);
-      const pad = { l: 42, r: 42, t: 14, b: 16 }, pw = GW - pad.l - pad.r, ph = GH - pad.t - pad.b, n = g.angle.length;
+      const pad = { l: 48, r: 48, t: 15, b: 18 }, pw = GW - pad.l - pad.r, ph = GH - pad.t - pad.b, n = g.angle.length;
       let yMin = Infinity, yMax = -Infinity;
       for (let i = 0; i < n; i++) { const a = g.angle[i], t = g.target[i]; if (a < yMin) yMin = a; if (a > yMax) yMax = a; if (t < yMin) yMin = t; if (t > yMax) yMax = t }
       const range = Math.max(yMax - yMin, 40), mid = (yMax + yMin) / 2; yMin = mid - range * 0.55; yMax = mid + range * 0.55;
@@ -1349,37 +1442,37 @@
       const niceStep = range > 200 ? 90 : range > 80 ? 30 : range > 30 ? 10 : 5;
       for (let v = Math.ceil(yMin / niceStep) * niceStep; v <= yMax; v += niceStep) {
         const y = yPos(v); gctx.beginPath(); gctx.moveTo(pad.l, y); gctx.lineTo(pad.l + pw, y); gctx.stroke();
-        gctx.fillStyle = '#888'; gctx.font = '8px system-ui'; gctx.textAlign = 'right'; gctx.fillText(v.toFixed(0) + '°', pad.l - 3, y + 3);
+        gctx.fillStyle = '#ddd'; gctx.font = '12px system-ui'; gctx.textAlign = 'right'; gctx.fillText(v.toFixed(0) + '°', pad.l - 3, y + 3);
       }
       const eStep = eMax > 40 ? 20 : eMax > 15 ? 10 : eMax > 5 ? 5 : 2;
       for (let v = -eMax; v <= eMax; v += eStep) {
         const y = ePos(v); if (y > pad.t + 2 && y < pad.t + ph - 2) {
           gctx.strokeStyle = v === 0 ? '#333' : '#1a1a2e'; gctx.lineWidth = v === 0 ? 1 : 0.5; gctx.setLineDash(v === 0 ? [4, 4] : []);
           gctx.beginPath(); gctx.moveTo(pad.l, y); gctx.lineTo(pad.l + pw, y); gctx.stroke(); gctx.setLineDash([]);
-          gctx.fillStyle = 'rgba(255,140,50,0.6)'; gctx.font = '8px system-ui'; gctx.textAlign = 'left';
+          gctx.fillStyle = 'rgba(255,140,50,0.6)'; gctx.font = '12px system-ui'; gctx.textAlign = 'left';
           gctx.fillText((v >= 0 ? '+' : '') + v + '°', pad.l + pw + 3, y + 3);
         }
       }
-      gctx.save(); gctx.fillStyle = '#888'; gctx.font = '8px system-ui'; gctx.textAlign = 'center'; gctx.translate(8, pad.t + ph / 2); gctx.rotate(-Math.PI / 2); gctx.fillText('Turret Angle', 0, 0); gctx.restore();
-      gctx.save(); gctx.fillStyle = 'rgba(255,140,50,0.7)'; gctx.font = '8px system-ui'; gctx.textAlign = 'center'; gctx.translate(GW - 6, pad.t + ph / 2); gctx.rotate(Math.PI / 2); gctx.fillText('Error', 0, 0); gctx.restore();
+      gctx.save(); gctx.fillStyle = '#ddd'; gctx.font = '12px system-ui'; gctx.textAlign = 'center'; gctx.translate(8, pad.t + ph / 2); gctx.rotate(-Math.PI / 2); gctx.fillText('Turret Angle', 0, 0); gctx.restore();
+      gctx.save(); gctx.fillStyle = 'rgba(255,140,50,0.7)'; gctx.font = '12px system-ui'; gctx.textAlign = 'center'; gctx.translate(GW - 6, pad.t + ph / 2); gctx.rotate(Math.PI / 2); gctx.fillText('Error', 0, 0); gctx.restore();
       const zeroEY = ePos(0); gctx.fillStyle = 'rgba(255,140,50,0.12)'; gctx.beginPath(); gctx.moveTo(xPos(0), zeroEY);
       for (let i = 0; i < n; i++)gctx.lineTo(xPos(i), ePos(g.error[i])); gctx.lineTo(xPos(n - 1), zeroEY); gctx.closePath(); gctx.fill();
-      gctx.strokeStyle = 'rgba(255,140,50,0.7)'; gctx.lineWidth = 1.5; gctx.beginPath();
+      gctx.setLineDash([2,3]); gctx.strokeStyle = 'rgba(255,140,50,0.9)'; gctx.lineWidth = 1.5; gctx.beginPath();
       for (let i = 0; i < n; i++) { const x = xPos(i), y = ePos(g.error[i]); if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y) } gctx.stroke();
       gctx.strokeStyle = 'rgba(0,200,0,0.5)'; gctx.lineWidth = 1.5; gctx.setLineDash([4, 3]); gctx.beginPath();
       for (let i = 0; i < n; i++) { const x = xPos(i), y = yPos(g.target[i]); if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y) } gctx.stroke(); gctx.setLineDash([]);
       gctx.strokeStyle = '#fff'; gctx.lineWidth = 1.5; gctx.beginPath();
       for (let i = 0; i < n; i++) { const x = xPos(i), y = yPos(g.angle[i]); if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y) } gctx.stroke();
       gctx.strokeStyle = '#333'; gctx.lineWidth = 1; gctx.strokeRect(pad.l, pad.t, pw, ph);
-      gctx.fillStyle = '#555'; gctx.font = '8px system-ui'; gctx.textAlign = 'center'; gctx.fillText('5s ago', pad.l, GH - 3); gctx.fillText('now', pad.l + pw, GH - 3);
-      gctx.textAlign = 'left'; gctx.font = '9px system-ui'; const lx = pad.l + pw / 2 - 50, ly = pad.t + 10;
-      gctx.fillStyle = '#0d0d1a'; gctx.fillRect(lx - 3, ly - 9, 140, 16);
+      gctx.fillStyle = '#ccc'; gctx.font = '12px system-ui'; gctx.textAlign = 'center'; gctx.fillText('5s ago', pad.l, GH - 3); gctx.fillText('now', pad.l + pw, GH - 3);
+      gctx.textAlign = 'left'; gctx.font = '12px system-ui'; const lx = pad.l + pw / 2 - 78, ly = pad.t + 10;
+      gctx.fillStyle = '#0d0d1a'; gctx.fillRect(lx - 3, ly - 9, 166, 16);
       gctx.strokeStyle = '#fff'; gctx.lineWidth = 2; gctx.beginPath(); gctx.moveTo(lx, ly); gctx.lineTo(lx + 12, ly); gctx.stroke();
       gctx.fillStyle = '#ccc'; gctx.fillText('Actual', lx + 15, ly + 3);
       gctx.strokeStyle = 'rgba(0,200,0,0.7)'; gctx.setLineDash([4, 3]); gctx.beginPath(); gctx.moveTo(lx + 52, ly); gctx.lineTo(lx + 64, ly); gctx.stroke(); gctx.setLineDash([]);
       gctx.fillStyle = 'rgba(0,200,0,0.8)'; gctx.fillText('Target', lx + 67, ly + 3);
-      gctx.fillStyle = 'rgba(255,140,50,0.6)'; gctx.fillRect(lx + 106, ly - 3, 12, 6);
-      gctx.fillStyle = 'rgba(255,140,50,0.8)'; gctx.fillText('Err', lx + 121, ly + 3);
+      gctx.fillStyle = 'rgba(255,140,50,0.6)'; gctx.fillRect(lx + 119, ly - 3, 12, 6);
+      gctx.fillStyle = 'rgba(255,140,50,0.8)'; gctx.fillText('Err', lx + 134, ly + 3);
     }
 
     function updateGauges() {
@@ -1415,10 +1508,18 @@
       ['sl-rdy-tol', 'sl-rdy-tol-v', v => v + '°'], ['sl-rdy-scale', 'sl-rdy-scale-v', v => (v / 100).toFixed(2)], ['sl-rdy-cycles', 'sl-rdy-cycles-v', v => v],
     ];
     sliderMap.forEach(([sid, lid, fmt]) => { const sl = document.getElementById(sid), lb = document.getElementById(lid); if (sl && lb) sl.oninput = () => { lb.textContent = fmt(+sl.value) } });
-    document.querySelectorAll('.section h3').forEach(h => { h.addEventListener('click', () => h.parentElement.classList.toggle('open')) });
+    document.querySelectorAll('.section h3').forEach(h => {
+      h.tabIndex=0;
+      h.setAttribute('role','button');
+      h.setAttribute('aria-expanded',h.parentElement.classList.contains('open'));
+      h.onclick=()=>h.setAttribute('aria-expanded',h.parentElement.classList.toggle('open'));
+      h.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();h.click()}};
+    });
 
     // ══════════ MODE MANAGEMENT ══════════
     function setMode(m) {
+      releaseControls();
+      if(sim2)sim2.demoActive=m!=='manual';
       mode = m;
       if (m === 'demo') {
         sim.demoActive = true; sim.demoPath = DEMO_PATHS.full; sim.demoT = 0; sim.ammo = Infinity;
@@ -1441,6 +1542,7 @@
     }
 
     function updateModeButtons() {
+      for(const m of ['manual','demo','trial']) byId('btn-'+m).setAttribute('aria-pressed',mode===m);
       document.getElementById('btn-demo').classList.toggle('active', mode === 'demo');
       document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
       document.getElementById('btn-trial').classList.toggle('active', mode === 'trial');
@@ -1451,23 +1553,34 @@
     document.getElementById('btn-reset').onclick = () => {
       for (const [id, val] of Object.entries(SLIDER_DEFAULTS)) { const el = document.getElementById(id); if (el) { el.value = val; el.dispatchEvent(new Event('input')) } }
       document.getElementById('chk-limits').checked = false; document.getElementById('chk-shotspeed').checked = true;
-      resetRobot(sim, 400, 220, -30); sim.ammo = mode === 'trial' ? 0 : Infinity; groundBalls = [];
+      resetRobot(sim, 400, 220, -30); setMode(mode);render();
     };
     document.getElementById('btn-demo').onclick = () => setMode('demo');
-    document.getElementById('btn-manual').onclick = () => setMode('manual');
+    byId('btn-manual').onclick = () => {
+      setMode('manual');
+      byId('fieldCanvas').focus({preventScroll:true});
+      if(innerWidth<=700) byId('fieldCanvas').scrollIntoView({block:'start'});
+    };
     document.getElementById('btn-trial').onclick = () => setMode('trial');
 
     // Player 2 toggle
     document.getElementById('chk-p2').addEventListener('change', e => {
-      if (e.target.checked) { sim2 = createRobot(FIELD.w - 80, 158, 180); sim2.demoActive = true; sim2.demoPath = DEMO_PATHS.full; sim2.demoT = 7 }
+      if (e.target.checked) { sim2 = createRobot(FIELD.w - 80, 158, 180); sim2.demoActive = mode!=='manual'; sim2.demoPath = DEMO_PATHS.full; sim2.demoT = 7 }
       else { sim2 = null }
     });
 
     // ══════════ INIT ══════════
     setMode('demo');
     renderHighScores();
-    sim.running = true;
-    const simTimer = setInterval(() => { update(); render() }, DT * 1000);
+    const unitsBySlider = {
+      'sl-kp':'V/turn','sl-ki':'V/(turn·s)','sl-kd':'V·s/turn',
+      'sl-friction':'steps of 0.3 V','sl-ks':'V','sl-kv':'V per 100 degrees/s',
+      'sl-ka':'V per 1000 degrees/s²','sl-drag':'per second',
+      'sl-vff-kv':'V·s/turn','sl-vff-db':'turns/s','sl-rdy-scale':'degrees/m','sl-rdy-cycles':'cycles'
+    };
+    labelSliders();
+    function singleStep(){update();render()}
+    const simTimer = setInterval(() => { if(!paused) singleStep() }, DT * 1000);
     render();
   </script>
 </body>
