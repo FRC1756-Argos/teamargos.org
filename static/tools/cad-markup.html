@@ -112,6 +112,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 8px; }
 .chips button { padding: 3px 5px; font-size: 11px; border-radius: 99px; }
 #stage { grid-area: stage; position: relative; background: #fff; overflow: hidden; min-height: 0; }
+#typeIn { position: absolute; z-index: 1; margin: 0; resize: none; overflow: hidden; background: #fffbe0; color: #111; border: 2px solid #0a84ff; border-radius: 4px; font-family: system-ui, sans-serif; font-weight: 600; line-height: 1.25; outline: none; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
 #banner { position: absolute; left: 10px; right: 10px; top: 52px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
 #welcome { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
@@ -253,6 +254,8 @@ const KINDS = {
   shaft:   { name: "Shaft", color: "#c79600", tag: "H" },
   bearing: { name: "Bearing", color: "#0a9fbd", tag: "K" },
   tube:    { name: "Tube", color: "#8b5a2b", tag: "T" },
+  plate:   { name: "Plate", color: "#4f8fc0", tag: "E" },
+  hardware: { name: "Bolt or nut", color: "#3a1d8a", tag: "F" },
   ball:    { name: "Game piece", color: "#7fae12", tag: "P" },
   cyl:     { name: "Cylinder or rope", color: "#57606a", tag: "Y" },
   pivot:   { name: "Pivot or slide", color: "#0f766e", tag: "V" },
@@ -302,8 +305,30 @@ const CHAINS = { c25: { name: "#25", p: 0.25, roller: 0.13, wide: 0.307, hub: 0.
 const SHAFTS = { h12: { name: "1/2 in hex", w: 0.5, hex: 1 }, h38: { name: "3/8 in hex", w: 0.375, hex: 1 }, spl: { name: "MAXSpline", w: 1.375, root: 1.125 }, r12: { name: "1/2 in round", w: 0.5, only: 1 }, tt: { name: "7/8 in round", w: 0.875, only: 1 } };
 const BEARINGS = { h12: { name: "1/2 in hex", d: 1.125, bore: 0.5 }, h38: { name: "3/8 in hex", d: 0.875, bore: 0.375 } };
 const TUBES = { t11: { name: "1x1", w: 1, h: 1 }, t21: { name: "2x1", w: 2, h: 1 }, t22: { name: "2x2", w: 2, h: 2 } };
+// Flat sheet, by material and thickness. A drawn box, circle or closed outline can be made of one too.
+const PLATES = { al8: { name: "1/8 in aluminum", t: .125 }, al4: { name: "1/4 in aluminum", t: .25 }, sr8: { name: "1/8 in SRPP", t: .125 }, sr4: { name: "1/4 in SRPP", t: .25 }, pc16: { name: "1/16 in polycarb", t: .0625 }, pc8: { name: "1/8 in polycarb", t: .125 }, pc4: { name: "1/4 in polycarb", t: .25 }, pc2: { name: "1/2 in polycarb", t: .5 } };
+const SHEETS = Object.fromEntries(Object.entries(PLATES).map(([k, v]) => [k, v.name.replace(" in ", " ")])), SHEET = ["mat", "Material", { no: "Just a shape", ...SHEETS }, "no"]; // for drawn shapes
+// Standard inch hardware (ASME B18.3 heads at their largest). Each head is [diameter, height, hex key]. sh is a shoulder bolt: 10-32 comes with a
+// 1/4 in shoulder and 1/4-20 with a 5/16 in one, and tip is the thread past it. nut is across the flats; lock and plain are how tall each nut is.
+const THREADS = {
+  t10: { name: "10-32", d: .19, p: 1 / 32, btn: [.361, .101, .125], cap: [.312, .19, .156], flat: [.411, .127, .125], sh: [.375, .188, .125], shoulder: .25, tip: .156, nut: .375, lock: .234, plain: .125 },
+  t14: { name: "1/4-20", d: .25, p: 1 / 20, btn: [.437, .132, .156], cap: [.375, .25, .188], flat: [.531, .161, .156], sh: [.438, .219, .156], shoulder: .3125, tip: .4375, nut: .4375, lock: .3125, plain: .219 },
+};
+const HEADS = { btn: { name: "Button head" }, cap: { name: "Cap head" }, flat: { name: "Flat head" }, sh: { name: "Shoulder" } }, NUTS = { lock: { name: "Locknut" }, plain: { name: "Plain nut" }, riv: { name: "Rivnut" } };
+const RIVNUT = { d: .415, flange: .03, body: .296, len: .475 }; // the 10-32 one on the site's 10-32 page; it only comes in 10-32
+function hardType(it, v) { // changes which one it is, and keeps its thread and what it is on
+  const nut = Object.hasOwn(NUTS, v), t = nut ? "nut" : "bolt", old = it.t;
+  if (old !== t) { for (const [k] of TYPES[old].fields) if (k !== "size" && k !== "view") delete it[k]; it.t = t; for (const [k, , , d] of TYPES[t].fields) it[k] ??= d; if (it.view === "side") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== it.id && j.b !== it.id)); }
+  it[nut ? "nut" : "head"] = v; if (v === "riv") it.size = "t10";
+}
+function boltSize(it) { // d and h: the head. all: end to end. seat: where the face under the head is, from the middle. A flat head sits flush, so its length is all of it.
+  const T = THREADS[it.size], [d, h, hex] = T[it.head], all = it.len + (it.head === "flat" ? 0 : h) + (it.head === "sh" ? T.tip : 0);
+  return { d, h, hex, all, seat: (it.head === "flat" ? 0 : h) - all / 2 };
+}
+const seatOf = (it) => (it.t === "bolt" ? boltSize(it).seat : it.nut === "riv" ? RIVNUT.flange - RIVNUT.len / 2 : null); // what goes against the near side of a plate, or null for a nut, which goes on the far side
 const VIEW = { face: { name: "Front view" }, side: { name: "Side view" } };
 const names = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.name]));
+const HARDWARE = { ...names(HEADS), ...names(NUTS) }; // one list for all of it
 
 // The site's mechanism library (src/data/mechanisms.json, pictures in static/mechanisms/), as [type, title, credit,
 // inches across the whole 720 px picture, then the part of the picture that isn't empty: x, y, w, h].
@@ -908,7 +933,7 @@ function makeRack(it) { // a gearbox becomes the pinion, and gets a rack under i
 }
 // Sizes only show for a bevel gearbox that is not one of the listed ones.
 const SLIDE_FIELD = [["ang", "Slide distance (in)", "deg", 0, -500, 500]];
-const fieldsOf = (it) => (it.slide ? SLIDE_FIELD : isPinion(it) ? [["model", "Type", BOX_TYPES], ["n", "Pinion teeth", "int", 20, 8, 200], TYPES.gear.fields[1]] : it.t === "rack" ? TYPES.rack.fields.slice(0, 2) : TYPES[it.t].fields.filter(([k]) => (it.t === "gearbox" ? it.model === "spur" || k === "model" || k === "view" || (k === "ratio" && it.model === "maxp") : it.t !== "cyl" || it.sort !== "rope" || k !== "stroke")));
+const fieldsOf = (it) => (it.t === "path" && (!it.closed || it.free) ? [] : it.t === "plate" ? TYPES.plate.fields.filter(([k]) => k !== "w" || it.view === "face" || S.tri) : isHard(it) ? [["hw", "Type", HARDWARE], ...TYPES[it.t].fields.slice(1).filter(([k]) => it.nut !== "riv" || k !== "size").map((f) => (f[0] === "len" && it.head === "sh" ? ["len", "Shoulder length (in)", ...f.slice(2)] : f))] : it.slide ? SLIDE_FIELD : isPinion(it) ? [["model", "Type", BOX_TYPES], ["n", "Pinion teeth", "int", 20, 8, 200], TYPES.gear.fields[1]] : it.t === "rack" ? TYPES.rack.fields.slice(0, 2) : TYPES[it.t].fields.filter(([k]) => (it.t === "gearbox" ? it.model === "spur" || k === "model" || k === "view" || (k === "ratio" && it.model === "maxp") : it.t !== "cyl" || it.sort !== "rope" || k !== "stroke")));
 // Field: [key, label, type, default, min, max]; type is an options object, "len" (inches) or "int".
 const teeth = (k, label, d, min = 8, max = 200) => [k, label, "int", d, min, max];
 const TYPES = {
@@ -928,6 +953,9 @@ const TYPES = {
   bearing:  { kind: "bearing", fields: [["size", "Bearing", names(BEARINGS), "h12"]] },
   tube:     { kind: "tube", bar: 1, fields: [["size", "Tube", names(TUBES), "t21"], ["face", "Side you see", { wide: "Wide side", thin: "Thin side" }, "wide"], ["len", "Length (in)", "len", 12, .1, 200]] },
   tubeEnd:  { kind: "tube", fields: [["size", "Tube", names(TUBES), "t21"]] },
+  plate:    { kind: "plate", fields: [["mat", "Material", SHEETS, "al8"], ["view", "View", names(VIEW), "face"], ["w", "Width (in)", "len", 6, .1, 120], ["h", "Height (in)", "len", 4, .1, 120]] },
+  bolt:     { kind: "hardware", fields: [["head", "Type", names(HEADS), "btn"], ["size", "Thread", names(THREADS), "t10"], ["len", "Length (in)", "len", .5, .125, 12], ["view", "View", names(VIEW), "face"]] },
+  nut:      { kind: "hardware", fields: [["nut", "Type", names(NUTS), "lock"], ["size", "Thread", names(THREADS), "t10"], ["view", "View", names(VIEW), "face"]] },
   // Side views: length runs along the shaft, so these line up with a shaft drawn from the side.
   gearSide:     { kind: "gear", side: 1, fields: [teeth("n", "Teeth", 40), ["dp", "Pitch", { 10: "10 DP", 20: "20 DP", 32: "32 DP" }, "20"]] },
   beltSide:     { kind: "belt", bar: 1, fields: [["pitch", "Belt", names(BELTS), "htd5"], ["wide", "Belt width", { 9: "9 mm", 15: "15 mm" }, "15"], ["len", "Length (in)", "len", 8, .1, 200]] },
@@ -940,9 +968,9 @@ const TYPES = {
   ball:     { kind: "ball", fields: [["d", "Diameter (in)", "len", 6, .1, 60]] },
   mech:     { kind: "mech", fields: [["mech", "Mechanism", mechNames(), "Four_Bar_Intake_Argos_2026"], ["w", "Picture width (in), estimated", "len", 50, 1, 400]] },
   pivot:    { kind: "pivot", fields: [["ang", "Swing angle (degrees)", "deg", 0, -360, 360]] },
-  rect:     { kind: "shape", fields: [] },
-  circle:   { kind: "shape", fields: [] },
-  path:     { kind: "shape", fields: [] },
+  rect:     { kind: "shape", fields: [SHEET] },
+  circle:   { kind: "shape", fields: [SHEET] },
+  path:     { kind: "shape", fields: [SHEET] },
   arrow:    { kind: "arrow", fields: [] },
   dim:      { kind: "dim", fields: [["target", "Change it to (in), if different", "optlen", ""]] },
   note:     { kind: "note", fields: [["size", "Text size", { s: "Small", m: "Medium", l: "Large" }, "m"]] },
@@ -956,6 +984,8 @@ const MENU = {
   wheel: ["Wheel and roller", ["Wheel", ["wheel", {}], ["wheelSide", {}]], ["Roller", ["wheel", { d: 2, alt: { t: "roller" } }], ["roller", {}]]],
   shaft: ["Shaft and bearing", ["Shaft", ["shaftEnd", {}], ["shaft", {}]], ["Bearing", ["bearing", {}], ["bearingSide", {}]]],
   tube: ["Tube", ["Tube", ["tube", {}], ["tubeEnd", {}]]],
+  plate: ["Plate", ["Plate", ["plate", {}], ["plate", { view: "side" }], "Aluminum, SRPP or polycarb. Pick the material and thickness on the right after you drop it."]],
+  hardware: ["Hardware", ["Hardware", ["bolt", { view: "side" }], ["bolt", { view: "side" }], "Bolts, shoulder bolts, nuts and rivnuts, in 10-32 or 1/4-20. Pick which one on the right after you drop it. On a plate or tube, it moves with it. It starts from the side. Right-click it to see its end."]],
   cyl: ["Cylinder, spring and rope", ["Linear motion", ["cyl", {}], ["cyl", {}], "Air cylinder, gas spring or linear actuator. Pick which one on the right after you drop it."], ["Rope or bungee", ["cyl", { sort: "rope" }], ["cyl", { sort: "rope" }]]],
   ball: ["Game piece", ["Game piece", ["ball", {}], ["ball", {}]]],
 };
@@ -965,13 +995,14 @@ const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", 
 const TOOL_HELP = {
   pen: "Draw freehand.", line: "Drag to draw a straight line.", poly: "Click each corner. Click the first corner again, or press Enter, to close the shape.",
   rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move.",
-  dim: "Drag from one part to another. The ends snap to centers, edges and corners. Then type a distance to move the part.", note: "Click where the note should go.",
+  dim: "Drag from one part to another. The ends snap to centers, edges and corners. Then type a distance to move the part.", note: "Click where the note should go, then type. Click a note to change what it says.",
   pivot: "Make parts swing or slide. Click the point to swing around, then choose Swing or Slide on the right. It moves the parts you had selected. With nothing selected, click a part and everything connected to it moves.",
   origin: "Click the point that positions are measured from, such as a frame corner.", lineup: "Click the same spot in each view, such as the center of one wheel. That lines the pictures up and links them.",
   movepic: "Drag a picture. Linked pictures move with it so the views stay lined up.", scale: "Drag along something you know the size of, such as a tube or a motor.",
 };
 const ACT = { add: "Add this", keep: "Already there", remove: "Remove this" };
-const kindOf = (it) => KINDS[it.kind || (isPinion(it) ? "gearbox" : TYPES[it.t].kind)];
+const isPlate = (it) => it.t === "plate" || (!!it.mat && it.mat !== "no"), isHard = (it) => it.t === "bolt" || it.t === "nut";
+const kindOf = (it) => KINDS[it.kind || (isPlate(it) ? "plate" : 0) || (isPinion(it) ? "gearbox" : TYPES[it.t].kind)];
 
 const pitchDia = {
   gear: (n, dp) => n / dp,
@@ -1003,6 +1034,9 @@ function sizeOf(it) {
     case "shaftEnd": return { d: SHAFTS[it.size].w * (SHAFTS[it.size].hex ? 2 / Math.sqrt(3) : 1) };
     case "bearing": return { d: BEARINGS[it.size].d };
     case "tube": { const t = TUBES[it.size]; return { w: it.len, h: it.face === "wide" ? t.w : t.h }; }
+    case "plate": return { w: it.view === "face" ? it.w : PLATES[it.mat].t, h: it.h };
+    case "bolt": { const b = boltSize(it); return it.view === "face" ? { d: b.d } : { w: b.all, h: b.d }; }
+    case "nut": { const T = THREADS[it.size]; if (it.nut === "riv") return it.view === "face" ? { d: RIVNUT.d } : { w: RIVNUT.len, h: RIVNUT.d }; return it.view === "face" ? { d: T.nut * 2 / Math.sqrt(3) } : { w: T[it.nut], h: T.nut }; }
     case "tubeEnd": return { w: TUBES[it.size].w, h: TUBES[it.size].h };
   }
   return null;
@@ -1046,11 +1080,12 @@ function travel(from, to) {
 }
 const selected = () => S.items.filter((i) => sel.has(i.id));
 let nextId = 1;
+function giveTag(it) { const p = kindOf(it).tag; it.tag = p + (1 + Math.max(0, ...S.items.filter((i) => i !== it && i.tag[0] === p).map((i) => +i.tag.slice(1)))); }
 function make(t, props) {
   const it = { id: nextId++, t, act: "add", note: "" };
   for (const [k, , , d] of TYPES[t].fields) it[k] = d;
-  if (props.model) it.model = props.model; const p = kindOf(it).tag;
-  it.tag = p + (1 + Math.max(0, ...S.items.filter((i) => i.tag[0] === p).map((i) => +i.tag.slice(1))));
+  for (const k of ["model", "mat"]) if (props[k]) it[k] = props[k];
+  giveTag(it);
   if (S.tri && (props.pts || props.x !== undefined)) toView(it, paneAt(props.pts ? props.pts[0] : [props.x, props.y]));
   return Object.assign(it, props);
 }
@@ -1086,7 +1121,7 @@ function cleanDoc(d) {
   const ids = new Map(), old = S; S = out; // make() numbers tags from S.items
   for (const r of d.items.slice(0, 2000)) {
     if (!r || !Object.hasOwn(TYPES, r.t)) continue;
-    const T = TYPES[r.t], it = make(r.t, r.t === "gear" && r.model === "rack" ? { model: "rack" } : {}), was = r.t === "bevel" && Object.hasOwn(OLD_BEVELS, r.model) && OLD_BEVELS[r.model]; if (was) { [r.bl, r.bh, r.bw] = was; if (r.model === "lj") r.ratio = 1; }
+    const T = TYPES[r.t], it = make(r.t, r.t === "gear" && r.model === "rack" ? { model: "rack" } : T.kind === "shape" && Object.hasOwn(PLATES, r.mat) && (r.t !== "path" || (r.closed && !r.free)) ? { mat: r.mat } : {}), was = r.t === "bevel" && Object.hasOwn(OLD_BEVELS, r.model) && OLD_BEVELS[r.model]; if (was) { [r.bl, r.bh, r.bw] = was; if (r.model === "lj") r.ratio = 1; }
     if (Object.hasOwn(ACT, r.act)) it.act = r.act;
     if (typeof r.note === "string") it.note = r.note.slice(0, 1000);
     if (typeof r.tag === "string" && r.tag[0] === it.tag[0] && /^[A-Z]\d{1,4}$/.test(r.tag) && !out.items.some((i) => i.tag === r.tag)) it.tag = r.tag;
@@ -1099,7 +1134,7 @@ function cleanDoc(d) {
     if (n !== undefined) {
       if (!Array.isArray(r.pts) || r.pts.length < 2) continue;
       it.pts = r.pts.slice(0, n || 5000).map(pt);
-      if (r.t === "path") { it.closed = !!r.closed; it.free = !!r.free; }
+      if (r.t === "path") { it.closed = !!r.closed; it.free = !!r.free; if (!it.closed || it.free) it.mat = "no"; }
     } else { [it.x, it.y] = pt([r.x, r.y]); it.rot = num(r.rot, -3600, 3600, 0); }
     if (r.lock === true) it.lock = true;
     if (r.t === "motor" && (r.spin === 1 || r.spin === -1)) it.spin = r.spin;
@@ -1119,10 +1154,11 @@ function cleanDoc(d) {
       it.alt = { t: r.alt.t }; for (const [k, , type, def, lo, hi] of [...TYPES[r.alt.t].fields, ...T.fields]) if (r.alt[k] !== undefined) it.alt[k] = typeof type === "object" ? (Object.hasOwn(type, r.alt[k]) ? String(r.alt[k]) : def) : num(r.alt[k], lo, hi, def);
     }
     if (r.t === "cyl" && it.sort !== "rope") { if (typeof r.dead === "number") it.dead = num(r.dead, -100, 200, 0); else if (r.stroke === undefined && typeof r.body === "number") it.stroke = clamp(r.body - CYLS[it.sort].more, .25, 100); } // older files had a body length instead
+    if (it.nut === "riv") it.size = "t10";
     if (Number.isInteger(r.id)) ids.set(r.id, it.id);
   }
   for (const j of Array.isArray(d.joints) ? d.joints.slice(0, 4000) : []) {
-    if (!j || !["pin", "mesh", "fix", "swing", "dim", "rack"].includes(j.k) || !ids.has(j.a) || !ids.has(j.b) || j.a === j.b) continue;
+    if (!j || !["pin", "mesh", "fix", "swing", "dim", "rack", "on"].includes(j.k) || !ids.has(j.a) || !ids.has(j.b) || j.a === j.b) continue;
     out.joints.push({ k: j.k, a: ids.get(j.a), b: ids.get(j.b), ap: Math.round(num(j.ap, 0, 2, 0)), bp: Math.round(num(j.bp, 0, j.k === "dim" ? 5000 : 2, 0)), ...(j.k === "swing" ? cleanSwing(j) : {}), ...(j.k === "dim" && out.tri && VIEWS.includes(j.v) ? { v: j.v } : {}) });
   }
   for (const r of d.items) { const it = r && r.t === "motor" && ids.has(r.id) && out.items.find((i) => i.id === ids.get(r.id)); if (it && ids.has(r.to)) it.to = ids.get(r.to); }
@@ -1183,7 +1219,7 @@ function hits(it, p, tol, inside) {
     for (let i = 1; i < it.pts.length; i++) if (segDist(p, it.pts[i - 1], it.pts[i]).d < tol) return true;
     return !!it.closed && (segDist(p, it.pts.at(-1), it.pts[0]).d < tol || (inside && inPoly(p, it.pts)));
   }
-  const l = local(it, p), hb = halfBox(it), shape = TYPES[it.t].kind === "shape";
+  const l = local(it, p), hb = halfBox(it), shape = TYPES[it.t].kind === "shape" || (it.t === "plate" && it.view === "face"); // what lies on a plate can be picked too
   const over = hb ? Math.max(Math.abs(l[0]) - hb[0], Math.abs(l[1]) - hb[1]) : Math.hypot(...l) - radius(it);
   return over < tol && (!shape || inside || over > -tol);
 }
@@ -1207,6 +1243,10 @@ function handles(it) {
   const T3 = isPinion(it) && rackOf(it.id); if (T3) it = { ...it, rot: T3.pv.rot }; // its handle turns the rack around it
   const top = hb ? hb[1] : radius(it), H = [{ p: world(it, [0, -top - 24 / view.z]), k: "rot", from: world(it, [0, -top]) }];
   if (it.t === "rect") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "corner", a, b });
+  if (it.t === "bolt") for (const g of it.view === "side" ? [it] : S.tri ? VIEWS.filter((v) => v !== home(it)).map((v) => proj(it, v)) : []) { // past its tip, so that a short bolt can still be picked up
+    const w = halfBox(g)[0]; H.push({ p: world(g, [w + 16 / view.z, 0]), from: world(g, [w, 0]), k: "tip", ...(g === it ? {} : { v: g.v }) });
+  }
+  if (it.t === "plate") for (const [a, b] of it.view === "face" ? [[-1, -1], [1, -1], [1, 1], [-1, 1]] : [[0, -1], [0, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "size", a, b });
   if (it.t === "mech") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "grow" });
   return H;
 }
@@ -1215,13 +1255,15 @@ function handles(it) {
 // S.joints entries: pin = two connection points at the same spot, mesh = two gears at their center distance,
 // fix = joined by hand and simply moved together, swing = item b turns with pivot point a.
 // swing can say that the item moves differently from the rest: see swing().
+// on = bolt or nut a goes through plate b (or nut a is on bolt b, or plate a was snapped to tube b): it goes along with b, but can be moved by itself.
 // dim = end ap of a dimension, cylinder or rope a sits on anchor bp of item b; it follows the item and never carries it. ap and bp pick which connection point of items a and b.
 const byId = (id) => S.items.find((i) => i.id === id);
 const isLine = (it) => it.t === "path" && !it.free && !it.closed && it.pts.length === 2;
 const stretchy = (it) => !!TYPES[it.t].link || isLine(it); // each end can move on its own
 function ports(it) {
   if (stretchy(it)) return it.pts;
-  if (it.pts || it.t === "pivot" || it.t === "rect" || it.t === "note" || it.t === "mech") return [];
+  if (it.pts || it.t === "pivot" || it.t === "rect" || it.t === "note" || it.t === "mech" || it.t === "plate" || (it.t === "nut" && it.view === "side")) return [];
+  if (it.t === "bolt" && it.view === "side") { const b = boltSize(it); return [world(it, [b.seat * S.ppi, 0]), world(it, [b.all / 2 * S.ppi, 0])]; } // under the head, and the tip
   if (it.t === "tubeEnd" || radius(it) || (it.t === "gearbox" && it.view === "face")) return [[it.x, it.y]];
   if (it.t === "bevel") { // where the input goes in and the output comes out
     const [w, h] = halfBox(it); return ({ face: [[0, 0], [-w, 0]], side: [[-w, 0], [0, -h], [0, h]], input: [[0, 0], [-w, 0], [w, 0]] })[it.view].map((p) => world(it, p));
@@ -1252,7 +1294,7 @@ function carried(sel) {
   while (todo.length) {
     const id = todo.pop();
     ports(byId(id)).forEach((_, i) => { for (const k of pinned(id, i)) { const [o, p] = k.split(":").map(Number); if (stretchy(byId(o))) ends.set(k, [o, p]); else take(o); } });
-    for (const j of jointsOf(id)) if (j.k === "swing" ? mounted(byId(j.a)) : j.k !== "pin") take(far(j, id).id);
+    for (const j of jointsOf(id)) if (j.k === "swing" ? mounted(byId(j.a)) : j.k === "on" ? j.b === id : j.k !== "pin") take(far(j, id).id);
   }
   return { ids, ends: [...ends.values()].filter(([o]) => !ids.has(o)), v: sel.size || sel.length ? home(byId([...sel][0])) : "front" };
 }
@@ -1264,6 +1306,9 @@ function apart(its) {
 function carry({ ids, ends, v }, dx, dy) {
   for (const it of S.items) if (ids.has(it.id)) { if (S.tri && home(it) !== v) moveIn3(it, vec(v, dx, dy)); else shift(it, dx, dy); }
   for (const [id, p] of ends) { const it = byId(id); it.pts[p] = [it.pts[p][0] + dx, it.pts[p][1] + dy]; }
+}
+function reseat(it, was) { // after its size changed: the face under the head stays where it was
+  const d = (was - boltSize(it).seat) * S.ppi, a = it.rot * D2R; if (it.view === "side") shift(it, d * Math.cos(a), d * Math.sin(a)); else if (S.tri) it.z += home(it) === "side" && !S.tri.left ? -d : d;
 }
 const meshDist = (a, b) => (a.n + b.n) / 2 / a.dp * S.ppi;
 function meshTurn(g, it) { // turn gear `it` so its teeth sit in the gaps of gear g
@@ -1282,7 +1327,7 @@ function settle(root) {
     }
     const it = todo.shift(), d0 = moved.get(it.id);
     for (const j of jointsOf(it.id)) {
-      if (j.k === "swing") continue;
+      if (j.k === "swing" || (j.k === "on" && j.a === it.id)) continue;
       const o = far(j, it.id), b = byId(o.id), key = o.id + ":" + o.port; let d = d0;
       if (j.k === "pin") {
         // A stretchy item only passes on the end that was placed.
@@ -1302,10 +1347,11 @@ function settle(root) {
   }
 }
 function prune() { // drop connections that no longer hold; returns how many
-  const n = S.joints.length, tol = .01 * S.ppi + .01;
+  let n = S.joints.length; const tol = .01 * S.ppi + .01;
   S.joints = S.joints.filter((j) => {
     const a = byId(j.a), b = byId(j.b); if (!a || !b) return false;
     if (j.k === "fix") return true;
+    if (j.k === "on") { const ok = isHard(a) ? (isPlate(b) || isTube(b) || b.t === "bolt") && through(a, b) : isPlate(a) && isTube(b) && touching(a, b); if (!ok) n--; return ok; } // taken off the plate on purpose, so it is not counted
     if (j.k === "rack") return isPinion(a) && b.t === "rack";
     if (j.k === "dim") return (a.t === "dim" || a.t === "cyl") && !!anchorsOf(j)[j.bp];
     if (j.k === "swing") return a.t === "pivot" && b.t !== "pivot";
@@ -1322,8 +1368,104 @@ function snapPoint(p, skip) { // nearest connection point that is not in skip ("
   for (const it of S.items) if (!v || home(it) === v) ports(it).forEach((c, i) => { const d = dist(p, c); if (d < bd && !skip.has(it.id + ":" + i)) { bd = d; best = c; } });
   return best && [...best];
 }
+// ---------- Bolts and nuts on plates ----------
+const seenIn = (it, v) => (home(it) === v ? it : S.tri ? proj(it, v) : null);
+function through(h, o) { // whether bolt or nut h goes through plate o, or nut h is on bolt o
+  if (o.t === "bolt") { if (h.t !== "nut" || h.view !== "side" || o.view !== "side" || home(h) !== home(o)) return false; const [x, y] = local(o, [h.x, h.y]), w = halfBox(o)[0]; return Math.abs(y) < .03 * S.ppi && Math.abs(x) < w + .1 * S.ppi; }
+  const g = seenIn(o, home(h)); if (!g) return false;
+  const hb = halfBox(g), e = .005 * S.ppi, inside = (p) => { if (g.pts) return inPoly(p, g.pts); const q = local(g, p); return hb ? Math.abs(q[0]) < hb[0] + e && Math.abs(q[1]) < hb[1] + e : Math.hypot(...q) < radius(g); };
+  if (h.view === "face") return inside([h.x, h.y]);
+  const w = halfBox(h)[0] + .01 * S.ppi, n = Math.min(400, Math.ceil(2 * w / (.02 * S.ppi))); for (let i = 0; i <= n; i++) if (inside(world(h, [w * (2 * i / n - 1), 0]))) return true;
+  return false;
+}
+const ridesOn = (h) => S.joints.filter((j) => j.k === "on" && j.a === h.id).map((j) => byId(j.b));
+function seatDepth(h) { // in three views: a head or a rivnut's flange goes against the near side of what it is on, and a nut on the far side
+  const L = S.tri && h.view === "face" && !h.lock ? ridesOn(h).filter((o) => home(o) === home(h) && o.view !== "side" && !isHard(o)).map(depthSpan).filter(Boolean) : []; if (!L.length) return;
+  const a = home(h) === "side" && !S.tri.left ? -1 : 1, seat = seatOf(h), near = L.map((q) => (a > 0 ? q[0] : -q[1])), far = L.map((q) => (a > 0 ? q[1] : -q[0]));
+  h.z = a * (seat === null ? Math.max(...far) + THREADS[h.size][h.nut] * S.ppi / 2 : Math.min(...near) - seat * S.ppi);
+}
+function ride(ids) { // after these were moved or added: bolts and nuts go along with the plates and tubes they are on
+  let n = 0;
+  for (const h of S.items.filter(isHard)) {
+    const had = ridesOn(h), before = had.length;
+    for (const o of S.items) if (o !== h && (isPlate(o) || isTube(o) || o.t === "bolt") && (ids.has(h.id) || (ids.has(o.id) && !before)) && !had.includes(o) && through(h, o)) { S.joints.push({ k: "on", a: h.id, ap: 0, b: o.id, bp: 0 }); had.push(o); n++; }
+    if (!before && had.length) seatDepth(h);
+  }
+  return n;
+}
+function seatHard(load) { // a bolt or nut seen from the side lines up with the other one, and sits against a plate; returns the spot, or null
+  const m = sel.size === 1 && selected()[0]; if (!m || !isHard(m) || m.view !== "side" || !load.ids.has(m.id)) return null;
+  const near = 10 / view.z, k = S.ppi, a = m.rot * D2R, u = [Math.cos(a), Math.sin(a)], go = (d, q) => carry(load, d * q[0], d * q[1]); let at = null;
+  for (const o of S.items) if (isHard(o) && o.t !== m.t && o.view === "side" && home(o) === home(m) && !load.ids.has(o.id) && Math.abs(Math.sin((o.rot - m.rot) * D2R)) < .03) {
+    const d = [o.x - m.x, o.y - m.y], off = -d[0] * u[1] + d[1] * u[0]; if (Math.abs(off) > near || Math.abs(d[0] * u[0] + d[1] * u[1]) > halfBox(o)[0] + halfBox(m)[0]) continue;
+    go(off, [-u[1], u[0]]); at = [m.x, m.y]; break;
+  }
+  let best = null;
+  for (const o of S.items) if ((isPlate(o) || isTube(o)) && !load.ids.has(o.id)) {
+    const g = seenIn(o, home(m)), hb = g && halfBox(g); if (!hb) continue;
+    const t = (m.rot - (g.rot || 0)) * D2R, i = Math.abs(Math.cos(t)) > .999 ? 0 : Math.abs(Math.sin(t)) > .999 ? 1 : -1; if (i < 0 || (isPlate(o) && hb[i] > .55 * k)) continue; // only across a thin edge
+    const w = Math.sign(i ? Math.sin(t) : Math.cos(t)), q = local(g, [m.x, m.y]); if (Math.abs(q[1 - i]) > hb[1 - i]) continue;
+    for (const d of seatOf(m) !== null ? [-w * hb[i] - q[i] - w * seatOf(m) * k] : [1, -1].map((s) => s * (hb[i] + halfBox(m)[0]) - q[i])) if (Math.abs(d) < Math.abs(best ?? near)) best = d * w;
+  }
+  if (best !== null) { go(best, u); at = m.t === "bolt" ? ports(m)[0] : [m.x, m.y]; }
+  return at;
+}
+// ---------- Plates on tubes ----------
+const isTube = (it) => it.t === "tube" || it.t === "tubeEnd";
+function edges(g) { // the straight edges of a plate or tube, as pairs of points
+  const hb = !g.pts && halfBox(g), P = g.pts || (hb ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => world(g, [a * hb[0], b * hb[1]])) : []);
+  return P.map((p, i) => [p, P[(i + 1) % P.length]]).filter(([a, b]) => dist(a, b) > .01 * S.ppi);
+}
+function edgeGap([a, b], [c, d], room) { // how far edge ab has to go to be in line with edge cd: { by, n, at }; null when they are not parallel or not next to each other
+  const L = dist(c, d), u = [(d[0] - c[0]) / L, (d[1] - c[1]) / L], n = [-u[1], u[0]], M = dist(a, b); if (Math.abs((b[0] - a[0]) * n[0] + (b[1] - a[1]) * n[1]) > .01 * M) return null;
+  const along = (p) => (p[0] - c[0]) * u[0] + (p[1] - c[1]) * u[1], [s, t] = [along(a), along(b)].sort((x, y) => x - y), lo = Math.max(0, s), hi = Math.min(L, t); if (lo - hi > room) return null;
+  const by = -(((a[0] + b[0]) / 2 - c[0]) * n[0] + ((a[1] + b[1]) / 2 - c[1]) * n[1]), m = (lo + hi) / 2; return { by, n, at: [c[0] + u[0] * m, c[1] + u[1] * m] };
+}
+const pairUp = (a, b) => (isPlate(a) && isTube(b)) || (isTube(a) && isPlate(b));
+function edgeShift(ids, v) { // how to move these in view v so that a plate and a tube line up, along one direction or two
+  const tol = 10 / view.z, see = (L) => L.map((i) => [i, seenIn(i, v)]).filter(([, g]) => g).map(([i, g]) => [i, edges(g)]), mine = see(S.items.filter((i) => ids.has(i.id) && (isPlate(i) || isTube(i)))), rest = see(S.items.filter((i) => !ids.has(i.id) && (isPlate(i) || isTube(i))));
+  let move = [0, 0], at = null, first = null;
+  for (let turn = 0; turn < 2; turn++) {
+    let best = null;
+    for (const [m, E] of mine) for (const [o, F] of rest) if (pairUp(m, o)) for (const e of E) for (const f of F) {
+      const g = edgeGap(e.map((p) => [p[0] + move[0], p[1] + move[1]]), f, tol); if (!g || Math.abs(g.by) > tol || (first && Math.abs(g.n[0] * first[0] + g.n[1] * first[1]) > .01)) continue;
+      if (!best || Math.abs(g.by) < Math.abs(best.by) - 1e-6) best = g;
+    }
+    if (!best) break; move = [move[0] + best.by * best.n[0], move[1] + best.by * best.n[1]]; at = best.at; first = best.n;
+  }
+  return at && { move, at };
+}
+const flush = (a, b, v) => { const g = seenIn(a, v), h = seenIn(b, v); return !!g && !!h && edges(g).some((e) => edges(h).some((f) => { const q = edgeGap(e, f, .001 * S.ppi); return q && Math.abs(q.by) < .005 * S.ppi; })); };
+function overlap(a, b) { // in inches: how far plate a and tube b reach into each other through the depth, less than 0 when there is room between them
+  if (!S.tri || home(a) !== home(b)) return 0; const p = depthSpan(a), q = depthSpan(b); return p && q ? (Math.min(p[1], q[1]) - Math.max(p[0], q[0])) / S.ppi : 0;
+}
+function meets(a, b, e = .01 * S.ppi) { // whether plate a and tube b touch or cross in the view plate a was drawn in
+  const h = seenIn(b, home(a)); if (!h) return false; const E = edges(a), F = edges(h), C = E.length ? null : a; // C: a round plate
+  const inBox = (p, o = 0) => { const q = local(h, p), hb = halfBox(h); return Math.abs(q[0]) < hb[0] + o && Math.abs(q[1]) < hb[1] + o; };
+  if (C) return inBox([C.x, C.y]) || F.some((f) => segDist([C.x, C.y], ...f).d < radius(C) + e);
+  const P = E.map((q) => q[0]), side = (p, q, w) => (q[0] - p[0]) * (w[1] - p[1]) - (q[1] - p[1]) * (w[0] - p[0]), cross = ([p, q], [w, z]) => side(p, q, w) * side(p, q, z) < 0 && side(w, z, p) * side(w, z, q) < 0;
+  return P.some((p) => inBox(p, e)) || F.some(([p]) => inPoly(p, P)) || E.some((q) => F.some((f) => cross(q, f) || segDist(f[0], ...q).d < e));
+}
+const touching = (a, b) => meets(a, b) && overlap(a, b) > -.01;
+function rideTubes(ids, v) { // after a drag in view v: a plate that was lined up with a tube goes along with it from now on
+  let n = 0;
+  for (const a of S.items.filter(isPlate)) {
+    const had = S.joints.filter((j) => j.k === "on" && j.a === a.id && isTube(byId(j.b))).map((j) => j.b), before = had.length, here = !S.tri || !v || v === home(a);
+    for (const b of S.items.filter(isTube)) {
+      if (had.includes(b.id) || !(ids.has(a.id) ? !ids.has(b.id) : ids.has(b.id) && !before) || !flush(a, b, v || home(a)) || !meets(a, b)) continue;
+      if (S.tri && here && !had.length && home(a) === home(b) && !a.lock) { // lying on the tube it goes against the near side of it, and beside the tube it stays in line with it
+        const o = overlap(a, b), p = depthSpan(a), q = depthSpan(b), on = meets(a, b, -.01 * S.ppi), far = home(a) === "side" && !S.tri.left, d = on && (o > .01 || o < -.01) ? (far ? q[1] - p[0] : q[0] - p[1]) : !on && o < .01 ? (q[0] + q[1] - p[0] - p[1]) / 2 : 0;
+        if (d) for (const i of depthSet([a.id])) moveIn3(byId(i), { [AX[home(a)][2]]: d });
+      }
+      if (!touching(a, b)) continue;
+      S.joints.push({ k: "on", a: a.id, ap: 0, b: b.id, bp: 0 }); had.push(b.id); n++;
+    }
+  }
+  return n;
+}
 // Slide the moved items so the closest connection point or gear mesh lines up. Returns the spot, or null.
 function snapMoved(load) {
+  const seat = seatHard(load); if (seat) return seat;
   const { ids, ends } = load, pulled = new Set(ends.map((e) => e[0])); // not onto the belts being stretched
   const mine = S.items.filter((i) => ids.has(i.id)), rest = S.items.filter((i) => !ids.has(i.id));
   let bd = 10 / view.z, best = null;
@@ -1338,7 +1480,7 @@ function snapMoved(load) {
     const r = o.n / o.dp / 2 * S.ppi;
     best = { d: [o.x + w * Math.cos(a) - m.x, o.y + w * Math.sin(a) - m.y], at: [o.x + r * Math.cos(a), o.y + r * Math.sin(a)], g: o, m };
   }
-  if (!best) return null;
+  if (!best) { const q = edgeShift(ids, home(mine[0] || {})); if (q) carry(load, ...q.move); return q && q.at; }
   carry(load, ...best.d);
   if (best.g && !jointsOf(best.m.id).some((j) => j.k === "mesh")) meshTurn(best.g, best.m);
   return best.at;
@@ -1425,7 +1567,7 @@ function swingMap(pv) { // id -> the swing connection that says how it moves
   while (todo.length) {
     const id = todo.pop();
     for (const j of jointsOf(id)) {
-      const o = far(j, id); if (j.k === "swing" || j.k === "rack" || out.has(o.id) || home(byId(o.id)) !== home(pv)) continue;
+      const o = far(j, id); if (j.k === "swing" || j.k === "rack" || (j.k === "on" && j.a === id) || out.has(o.id) || home(byId(o.id)) !== home(pv)) continue;
       if (j.k === "pin" && !pv.slide && dist(ports(byId(id))[o.mine], [pv.x, pv.y]) < .01 * S.ppi + .01) continue;
       out.set(o.id, out.get(id)); todo.push(o.id);
     }
@@ -1831,7 +1973,8 @@ function connectionLines() {
     const g = new Set([j.a]), todo = [j.a]; while (todo.length) { const i = todo.pop(); for (const q of jointsOf(i)) if (q.k === "fix" && !inRack(q) && !g.has(far(q, i).id)) { g.add(far(q, i).id); todo.push(far(q, i).id); } }
     g.forEach((i) => seen.add(i)); fixed.push([...g].map((i) => byId(i).tag).join(" + ") + " are attached and move as one");
   }
-  return [...pinSpots().map((s) => `${s.who.join(" + ")} are connected at ${posText(s.at, s.it)}`), ...meshSpots().map((m) => `${m.a.tag} + ${m.b.tag} are meshed gears${S.scaled ? `, ${f2(dist([m.a.x, m.a.y], [m.b.x, m.b.y]) / S.ppi)} in center to center` : ""}`), ...fixed];
+  return [...pinSpots().map((s) => `${s.who.join(" + ")} are connected at ${posText(s.at, s.it)}`), ...meshSpots().map((m) => `${m.a.tag} + ${m.b.tag} are meshed gears${S.scaled ? `, ${f2(dist([m.a.x, m.a.y], [m.b.x, m.b.y]) / S.ppi)} in center to center` : ""}`), ...fixed,
+    ...S.items.flatMap((o) => { const on = S.joints.filter((j) => j.k === "on" && j.b === o.id).map((j) => byId(j.a).tag); return on.length ? [`${on.join(", ")} ${on.length > 1 ? "go" : "goes"} on ${o.tag} and move${on.length > 1 ? "" : "s"} with it`] : []; })];
 }
 function snapAngle(a, p, e) { // 15 degree steps with Shift; otherwise settles on level and plumb
   const d = Math.atan2(p[1] - a[1], p[0] - a[0]) / D2R, L = dist(a, p), step = e.shiftKey ? 15 : 90, near = Math.round(d / step) * step;
@@ -1885,7 +2028,7 @@ function drawItem(c, it) {
       else { for (const p of it.pts || [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => world(it, [a * it.pw / 2, b * it.ph / 2]))) c.lineTo(...p); if (!it.pts || it.closed) c.closePath(); }
     };
     trace();
-    if (!it.pts || it.closed) { if (it.act === "remove") { hatch(c, bounds(it), u); trace(); } else { c.fillStyle = "rgba(17,17,17,.08)"; c.fill(); } }
+    if (!it.pts || it.closed) { if (it.act === "remove") { hatch(c, bounds(it), u); trace(); } else { c.fillStyle = isPlate(it) ? col + "33" : "rgba(17,17,17,.08)"; c.fill(); } }
     halo(c, color, 3 * u);
   } else if (it.t === "arrow") {
     c.setLineDash([10 * u, 7 * u]); c.beginPath(); c.moveTo(...it.pts[0]); c.lineTo(...it.pts[1]); halo(c, col, 4 * u);
@@ -1916,9 +2059,9 @@ function drawItem(c, it) {
   else {
     c.translate(it.x, it.y); c.rotate(it.rot * D2R);
     const s = sizeOf(it), lw = Math.min(2.5 * u, Math.min(s.d || s.h, s.w || 99) * k / 5);
-    c.fillStyle = col + "66"; const line = () => { c.fill(); halo(c, col, lw); };
+    c.fillStyle = col + (it.t === "plate" && it.view === "face" ? "33" : "66"); const line = () => { c.fill(); halo(c, col, lw); };
     const cross = () => { c.setLineDash([]); c.strokeStyle = col; c.lineWidth = lw / 2; c.beginPath(); const r = Math.min(6 * u, (s.d || 1) * k / 6); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); c.stroke(); };
-    if (s.d) {
+    if (isHard(it)) drawHard(c, it, k, lw, col); else if (s.d) {
       const r = s.d * k / 2;
       if (it.t === "gear") { gearPath(c, it.n, r, (it.n - 2.5) / it.dp * k / 2); line(); c.setLineDash([4 * u, 4 * u]); circ(c, 0, 0, it.n / it.dp * k / 2); c.lineWidth = lw / 2; c.stroke(); }
       else if (it.t === "sprocket") { gearPath(c, it.n, r, r - CHAINS[it.pitch].roller * k); line(); }
@@ -2052,6 +2195,32 @@ function drawBox(c, it, k, u, lw, col) { // what is inside: gears, planets or th
 }
 // Library pictures, with their plain background made see-through. null until loaded.
 const mechPics = new Map();
+function drawHard(c, it, k, lw, col) { // a bolt or nut: its end, or its side with the head on the left
+  const T = THREADS[it.size], line = () => { c.fill(); halo(c, col, lw); }, thin = () => { c.setLineDash([]); c.strokeStyle = col; c.lineWidth = lw / 2; c.stroke(); };
+  const threads = (x, X, r) => { c.beginPath(); for (let q = x + T.p * k; q < X - .01 * k; q += T.p * k) { c.moveTo(q - T.p * k / 4, -r); c.lineTo(q + T.p * k / 4, r); } thin(); };
+  if (it.nut === "riv") { // a thin flange with the body behind it
+    const R = RIVNUT.d * k / 2, r = RIVNUT.body * k / 2, X = RIVNUT.len * k / 2, n = -X + RIVNUT.flange * k;
+    if (it.view === "face") { circ(c, 0, 0, R); line(); circ(c, 0, 0, r); thin(); circ(c, 0, 0, T.d * k / 2); c.fillStyle = "#fff"; c.fill(); thin(); return; }
+    c.beginPath(); c.rect(n, -r, X - n, 2 * r); line(); c.beginPath(); c.rect(-X, -R, RIVNUT.flange * k, 2 * R); c.fill(); c.lineWidth = lw / 2; c.strokeStyle = col; c.stroke();
+    c.setLineDash([.06 * k, .04 * k]); c.beginPath(); for (const y of [-T.d * k / 2, T.d * k / 2]) { c.moveTo(-X, y); c.lineTo(X, y); } c.lineWidth = lw / 2; c.stroke(); c.setLineDash([]); return;
+  }
+  if (it.t === "nut") {
+    if (it.view === "face") { hexPath(c, T.nut * k); line(); circ(c, 0, 0, T.d * k / 2); c.fillStyle = "#fff"; c.fill(); thin(); return; }
+    const w = T[it.nut] * k, h = T.nut * k, e = it.nut === "lock" ? w * .28 : 0; // the locknut's ring is at its outer end
+    c.beginPath(); c.rect(-w / 2, -h / 2, w - e, h); line(); if (e) { c.beginPath(); c.rect(w / 2 - e, -h * .42, e, h * .84); line(); }
+    c.beginPath(); for (const y of [-h / 4, h / 4]) { c.moveTo(-w / 2, y); c.lineTo(w / 2 - e, y); } thin(); return;
+  }
+  const b = boltSize(it), R = b.d * k / 2;
+  if (it.view === "face") { circ(c, 0, 0, R); line(); hexPath(c, b.hex * k); c.fillStyle = "#fff"; c.fill(); thin(); return; }
+  const x = -b.all * k / 2, n = x + b.h * k, X = b.all * k / 2, r = T.d * k / 2, body = it.head === "sh" ? T.shoulder * k / 2 : r, step = it.head === "sh" ? X - T.tip * k : n;
+  c.beginPath(); c.rect(n, -body, (it.head === "sh" ? step : X) - n, 2 * body); line();
+  if (it.head === "sh") { c.beginPath(); c.rect(step, -r, X - step, 2 * r); line(); }
+  c.beginPath();
+  if (it.head === "btn") { c.moveTo(n, R); c.bezierCurveTo(x + b.h * k * .3, R * .95, x, R * .6, x, R * .45); c.lineTo(x, -R * .45); c.bezierCurveTo(x, -R * .6, x + b.h * k * .3, -R * .95, n, -R); c.closePath(); }
+  else if (it.head === "flat") { c.moveTo(x, -R); c.lineTo(n, -r); c.lineTo(n, r); c.lineTo(x, R); c.closePath(); }
+  else c.rect(x, -R, n - x, 2 * R);
+  line(); threads(step, X, r);
+}
 function mechPic(k) {
   if (!mechPics.has(k)) {
     const q = { done: null, pic: null, failed: false }; mechPics.set(k, q);
@@ -2094,11 +2263,11 @@ function shortLabel(it) {
   const s = {
     motor: () => "MOTOR " + MOTORS[it.model].name, gearbox: () => (it.model === "cyc" ? "CYCLONE" : it.model === "maxp" ? "MAXPLANETARY" : "GEARBOX") + (ratioOf(it) === 1 ? "" : ` ${f3(ratioOf(it))}:1`), bevel: () => "BEVEL GEARBOX" + (it.ratio === 1 ? "" : ` ${f3(it.ratio)}:1`), gear: () => (isPinion(it) ? `RACK AND PINION ${it.n}T` : `GEAR ${it.n}T`), rack: () => `RACK ${f3(it.len)} in`, belt: () => `BELT ${it.na}T-${it.nb}T`, pulley: () => `PULLEY ${it.n}T`,
     chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
-    shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, ball: () => "GAME PIECE", mech: () => MECHS[it.mech][1],
+    shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, plate: () => "PLATE " + PLATES[it.mat].name, bolt: () => `${it.head === "sh" ? "SHOULDER BOLT" : "BOLT"} ${THREADS[it.size].name} x ${f3(it.len)} in`, nut: () => `${it.nut === "riv" ? "RIVNUT" : "NUT"} ${THREADS[it.size].name}`, ball: () => "GAME PIECE", mech: () => MECHS[it.mech][1],
     gearSide: () => `GEAR ${it.n}T`, beltSide: () => "BELT " + BELTS[it.pitch].name, pulleySide: () => `PULLEY ${it.n}T`, chainSide: () => "CHAIN " + CHAINS[it.pitch].name, sprocketSide: () => `SPROCKET ${it.n}T`, wheelSide: () => `WHEEL ${f3(it.d)} in`, bearingSide: () => "BEARING",
     pivot: () => (it.slide ? "SLIDE" : "PIVOT") + (Math.round(it.ang) ? ` ${Math.round(it.ang)}${it.slide ? " in" : "°"}` : ""), cyl: () => CYLS[it.sort].name.toUpperCase(), arrow: () => "MOVE", dim: () => (S.scaled ? f2(dist(...it.pts) / S.ppi) + " in" : "") + (it.target ? ` make it ${f3(it.target)} in` : ""),
   }[T];
-  return (pre + (s ? s() : it.act === "add" ? "NEW SHAPE" : it.act === "remove" ? "THIS" : "SHAPE")).trim();
+  return (pre + (s ? s() : isPlate(it) ? "PLATE " + PLATES[it.mat].name : it.act === "add" ? "NEW SHAPE" : it.act === "remove" ? "THIS" : "SHAPE")).trim();
 }
 function drawLabel(c, it, used, src = it) {
   if (it.t === "note" || !(exporting || allNames || it.t === "dim" || sel.has(it.id) || over === it.id)) return;
@@ -2176,6 +2345,7 @@ function paint() {
   queued = false; followDims(); turnStep(); if (run.ids.size) redraw(); posed(paintAll);
 }
 function paintAll() {
+  if (typing) placeTyping();
   const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
@@ -2273,6 +2443,9 @@ function describe(it, full) {
     case "shaftEnd": d = `${SHAFTS[it.size].name} shaft, front view, center at ${at(c)}`; break;
     case "bearing": d = `${BEARINGS[it.size].name} bearing, ${f3(s.d)} in outside dia, center at ${at(c)}`; break;
     case "tubeEnd": d = `${TUBES[it.size].name} in tube, end view, center at ${at(c)}${turn(180)}`; break;
+    case "plate": d = `Plate, ${PLATES[it.mat].name}, ${it.view === "face" ? `${f3(it.w)} in wide x ${f3(it.h)} in tall, front view` : `${f3(it.h)} in tall, side view`}, center at ${at(c)}${turn(180)}`; break;
+    case "bolt": { const T = THREADS[it.size], n = `${it.head === "sh" ? `Shoulder bolt, ${f3(T.shoulder)} in dia x ${f3(it.len)} in long shoulder, ${T.name} thread` : `Bolt, ${T.name} x ${f3(it.len)} in, ${HEADS[it.head].name.toLowerCase()}`}`, q = boltSize(it); d = it.view === "face" ? `${n}, front view, center at ${at(c)}` : `${n}, side view, ${it.head === "flat" ? "top of the head" : "underside of the head"} at ${at(world(it, [q.seat * S.ppi, 0]))}, tip at ${at(world(it, [q.all / 2 * S.ppi, 0]))}`; break; }
+    case "nut": d = `${NUTS[it.nut].name}, ${THREADS[it.size].name}, ${it.nut === "riv" ? "19/64 in hole, " : ""}${it.view === "face" ? "front view" : "side view"}, center at ${at(c)}${it.view === "face" ? "" : turn(180)}`; break;
     case "rect": d = `Box ${I(it.pw)} x ${I(it.ph)}, center at ${at(c)}${turn(180)}`; break;
     case "circle": d = `Circle ${I(2 * it.pr)} dia, center at ${at(c)}`; break;
     case "path": { const b = bounds(it), P = it.free ? simplify(it.pts, 2 * U()) : it.pts, line = it.pts.length === 2 && !it.free;
@@ -2286,6 +2459,7 @@ function describe(it, full) {
     case "dim": { const nm = (i) => { const j = dimEnd(it, i); return (j ? anchorName(j) + " " : "") + at(it.pts[i]); }; d = `Distance from ${nm(0)} to ${nm(1)} is ${I(dist(...it.pts))}${it.target ? `. CHANGE IT TO ${f3(it.target)} in` : ""}`; break; }
     case "note": return `${it.tag}  "${it.note}" at ${at(c)}`;
   }
+  if (isPlate(it) && it.t !== "plate") d = `Plate, ${PLATES[it.mat].name}, drawn as a ${d[0].toLowerCase() + d.slice(1)}`;
   if (S.tri) d = d.replace("front view", "face on").replace("side view", "edge on") + `, drawn in the ${VIEW_NAME[home(it)].toLowerCase()} view` + (TH[it.t] && depthSpan(it) ? `, ${f3(thick(it))} in deep` : "");
   const act = ["arrow", "dim", "pivot"].includes(it.t) ? "" : { add: "ADD: ", keep: "ALREADY THERE: ", remove: "REMOVE: " }[it.act];
   return `${it.tag}  ${act}${it.name ? it.name + ": " : ""}${d}${it.note ? `. Note: ${it.note}` : ""}`;
@@ -2428,7 +2602,7 @@ function scaleHint() {
   $("scaleInfo").textContent = tool === "scale" && !scaleLine ? TOOL_HELP.scale : S.tri ? (needScale().length ? "Draw along something you know the size of, in each picture." : "All three views share one scale. Parts are true size.") : S.scaled ? (S.img ? `The picture is ${f2(S.W / S.ppi)} in wide. Parts are true size.` : `Each grid square is ${{ 1: "1 inch", 12: "1 foot", 120: "10 feet" }[gridStep] || "100 feet"}.`) : "Not set. Use a straight-on view, because sizes in an angled view don't measure true.";
 }
 let noteFor = null, nearOpen = false, needSetup = false; // part whose empty note box is open; whether its connections are unfolded
-const nameOf = (it) => ({ gear: isPinion(it) ? "Rack and pinion" : "Gear", rack: "Rack", belt: "Belt", pulley: "Pulley", chain: "Chain", sprocket: "Sprocket", wheel: "Wheel", roller: "Roller", bevel: "Bevel gearbox", ball: "Game piece", cyl: CYLS[it.sort]?.name, pivot: it.slide ? "Slide" : "Pivot", rect: "Box", circle: "Circle", path: it.closed ? "Outline" : "Line" }[it.t.replace(/Side$/, "")] || kindOf(it).name);
+const nameOf = (it) => ({ gear: isPinion(it) ? "Rack and pinion" : "Gear", rack: "Rack", belt: "Belt", pulley: "Pulley", chain: "Chain", sprocket: "Sprocket", wheel: "Wheel", roller: "Roller", bevel: "Bevel gearbox", bolt: it.head === "sh" ? "Shoulder bolt" : "Bolt", nut: NUTS[it.nut]?.name, ball: "Game piece", cyl: CYLS[it.sort]?.name, pivot: it.slide ? "Slide" : "Pivot", ...(isPlate(it) ? {} : { rect: "Box", circle: "Circle", path: it.closed ? "Outline" : "Line" }) }[it.t.replace(/Side$/, "")] || kindOf(it).name);
 function foldSetup() { // unfolds Scale and views while it is needed, and folds it again after; in between it is up to the user
   const need = !!scaleLine || ["scale", "lineup", "movepic"].includes(tool) || (!!S.tri && !sel.size);
   if (need !== needSetup) { needSetup = need; $("setup").open = need; }
@@ -2452,11 +2626,11 @@ function panels() {
     const one = its.length === 1 && its[0], set = (k, v) => {
       if (k === "ang") return moveTo(one, v);
       const outs = its.map((i) => { if (i.t !== "cyl" || i.sort === "rope") return .5; const q = cylInfo(i); return clamp((q.lo - q.shut) / i.stroke, 0, 1); });
-      mark(); its.forEach((i, n) => { if (k === "model" && kindOf(i) === KINDS.gearbox) boxType(i, v); else i[k] = v; if (k === "mech") i.w = mechWide(v); if (i.t === "cyl" && (k === "stroke" || k === "sort")) { if (k === "sort") delete i.dead; fitCyl(i, outs[n]); } });
+      mark(); its.forEach((i, n) => { if (k === "model" && kindOf(i) === KINDS.gearbox) boxType(i, v); else { const was = i.t, seat = was === "bolt" && boltSize(i).seat; if (k === "hw") { hardType(i, v); if (was === "nut" || i.t === "nut") seatDepth(i); } else i[k] = v; if (i.t === "bolt" && was === "bolt" && k !== "view") reseat(i, seat); if (k === "mat" && i.tag[0] !== kindOf(i).tag) giveTag(i); } if (k === "mech") i.w = mechWide(v); if (i.t === "cyl" && (k === "stroke" || k === "sort")) { if (k === "sort") delete i.dead; fitCyl(i, outs[n]); } });
       if (k === "dp") its.forEach((i) => meshed(i).forEach((g) => (g.dp = v))); // gears that run together have the same pitch
       if (one) keepSize(one, k, v);
       if (one && one.t !== "pivot" && one.t !== "dim" && k !== "note") { if (k === "view") S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== one.id && j.b !== one.id)); settle(one); rackFit(); pruneNote(); }
-      if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); }
+      if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); } else if (k === "mat") ride(new Set(its.map((i) => i.id)));
       changed();
     };
     const head = el("h2", {}, el("i"), one ? one.name || nameOf(one) : `${its.length} parts picked`, ...(one ? [el("small", { textContent: one.tag })] : [])); head.style.setProperty("--c", one ? kindOf(one).color : "var(--brand)"); P.append(head);
@@ -2470,13 +2644,15 @@ function panels() {
         P.append(el("p", { className: "hint", textContent: "Type a distance to move the part. Drag the line sideways to get it out of the way." }));
       } else P.append(el("p", { className: "hint", textContent: "Set the scale first, then you can type a distance." }));
     } else if (one) for (const [k, label, type, , lo, hi] of fieldsOf(one)) if (k !== "view") { // the view is in the right-click menu
-      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : k === "ratio" && one.model === "maxp" ? Object.fromEntries(Object.entries(CARTS).map(([n, q]) => [n, `${n}:1${q.length > 1 ? ` (${q.join(" x ")})` : ""}`])) : k === "model" && kindOf(one) === KINDS.gearbox ? BOX_TYPES : k === "dp" && !isPinion(one) && one.dp !== "10" ? Object.fromEntries(Object.entries(type).filter(([n]) => n !== "10")) : type, , lo, hi], k === "ratio" ? ratioOf(one) : one[k], (v) => set(k, k === "ratio" ? +v : v), panels));
+      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : k === "ratio" && one.model === "maxp" ? Object.fromEntries(Object.entries(CARTS).map(([n, q]) => [n, `${n}:1${q.length > 1 ? ` (${q.join(" x ")})` : ""}`])) : k === "model" && kindOf(one) === KINDS.gearbox ? BOX_TYPES : k === "dp" && !isPinion(one) && one.dp !== "10" ? Object.fromEntries(Object.entries(type).filter(([n]) => n !== "10")) : type, , lo, hi], k === "ratio" ? ratioOf(one) : k === "hw" ? one.head || one.nut : one[k], (v) => set(k, k === "ratio" ? +v : v), panels));
     }
     const carts = one && one.t === "gearbox" && one.model === "maxp" && CARTS[ratioOf(one)].length;
     if (one && isPinion(one)) P.append(el("p", { className: "hint", id: "boxSays", textContent: `Put a motor on the center of the pinion. One turn slides the rack ${f2(Math.PI * one.n / one.dp)} in. Drag the rack to slide it, and connect parts to the rack to move them with it. Click the rack to change its length.` }));
     else if (one && one.t === "rack") P.append(el("p", { className: "hint", textContent: "Drag it to slide it along its pinion, or drag an end to change its length. Parts connected to it move with it. Click the pinion to change the teeth." }));
     else if (one && kindOf(one) === KINDS.gearbox) P.append(el("p", { className: "hint", id: "boxSays", textContent: { spur: "Put it between a motor and what it turns. ", bevel: "Turns the corner. Check the ratio and size of yours. ", maxp: `${carts} cartridge${carts > 1 ? "s" : ""}, ${f3(boxSize(one).l)} in long. Check REV's load chart for your motor. `, cyc: "Cyclone 32 from Swerve Drive Specialties. It only comes in 32:1. 3 in across and 1 in thick. " }[one.model] + (ratioOf(one) === 1 ? "" : ratioOf(one) > 1 ? `The motor turns ${f3(ratioOf(one))} times for each turn that comes out.` : `One turn of the motor gives ${f2(1 / ratioOf(one))} turns out.`) }));
-    if (one && S.tri && TH[one.t] && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
+    if (one && S.tri && TH[one.t] && !isPlate(one) && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
+    if (one && isHard(one)) { const T = THREADS[one.size], q = S.joints.filter((j) => j.k === "on" && j.a === one.id).map((j) => byId(j.b).tag); P.append(el("p", { className: "hint", id: "hardSays", textContent: (one.nut === "riv" ? "Needs a 19/64 in hole. The flange sits on the outside and a 10-32 bolt goes in it. " : one.t === "nut" ? `${f3(T.nut)} in across the flats. ` : one.head === "sh" ? `The shoulder is ${f3(T.shoulder)} in across, with ${f3(T.tip)} in of ${T.name} thread past it. ` : one.head === "flat" ? "The length is from the top of the head, which sits flush. " : "The length is from under the head. ") + (one.t === "bolt" && (one.view === "side" || S.tri) ? "Drag the round handle at its tip to change the length. " : "") + (q.length ? `It moves with ${q.join(" and ")}. Drag it to move it by itself.` : "Drop it on a plate or tube and it moves with it.") })); }
+    if (one && one.t === "plate") P.append(el("p", { className: "hint", textContent: one.view === "face" ? "Drag it or a corner to the edge of a tube and it snaps there. For another shape, draw it with Outline and pick a material." : "Drag it or an end to the edge of a tube and it snaps there." }));
     if (one && one.t === "pivot") {
       const unit = one.slide ? "in" : "degrees", L = one.stops || [], big = one.slide ? 500 : 360;
       if (!one.name) {
@@ -2564,7 +2740,7 @@ function duplicate() {
   for (const it of selected()) { const { id, tag, lock, ...rest } = structuredClone(it), n = make(it.t, rest); shift(n, 20 * U(), 20 * U()); S.items.push(n); ids.add(n.id); copy.set(id, n.id); }
   for (const id of ids) { const n = byId(id); if (copy.has(n.to)) n.to = copy.get(n.to); }
   for (const j of [...S.joints]) if (copy.has(j.a) && copy.has(j.b)) S.joints.push({ ...j, a: copy.get(j.a), b: copy.get(j.b) });
-  sel = ids; changed();
+  ride(ids); sel = ids; changed();
 }
 
 // ---------- View ----------
@@ -2610,7 +2786,8 @@ function moveSelection(e, p) {
   }
   if (S.tri) {
     slide(drag.plan, drag.v, dx, dy);
-    if (drag.plan.length > 1 || drag.plan[0].h !== drag.v) { drag.snap = null; if (!e.altKey) snapDepth(drag.plan, drag.v); return; }
+    if (drag.plan.length > 1 || drag.plan[0].h !== drag.v) { drag.snap = null; if (e.altKey) return;
+      const q = edgeShift(new Set(drag.plan.flatMap((g) => [...g.load.ids, ...g.deep])), drag.v); if (q) slide(drag.plan, drag.v, ...q.move); else snapDepth(drag.plan, drag.v); return; }
   } else carry(drag.load, dx, dy);
   const pv = sel.size === 1 && selected()[0];
   if (drag.free || (pv && mounted(pv))) { drag.snap = null; return; }
@@ -2636,9 +2813,22 @@ function moveHandle(e, p) {
     it.pts[H.i] = p;
   } else if (H.k === "grow") it.w = clamp(o.w * dist([it.x, it.y], p) / (dist([it.x, it.y], drag.start) || 1), 1, 400);
   else if (H.k === "rad") it.pr = Math.max(1, dist([it.x, it.y], p));
-  else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; const T = isPinion(it) && rackOf(it.id); if (T) turnRack(T, a - T.pv.rot); else it.rot = a; }
+  else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; else if (isPlate(it) && !e.altKey) for (const t of S.items) if (isTube(t) && home(t) === home(it)) { const b = t.rot + Math.round((a - t.rot) / 90) * 90; if (Math.abs(a - b) < 3) a = b; } const T = isPinion(it) && rackOf(it.id); if (T) turnRack(T, a - T.pv.rot); else it.rot = a; }
   else if (H.k === "end" && it.t === "rack") { // longer or shorter, in line with itself
     const x = clamp(local(o, p)[0] * H.s + o.len * S.ppi / 2, S.ppi, 200 * S.ppi); it.len = Math.round(x / S.ppi * 8) / 8; [it.x, it.y] = world(o, [H.s * (it.len - o.len) / 2 * S.ppi, 0]);
+  } else if (H.k === "tip") { // longer or shorter; the head stays where it is
+    const g = H.v ? proj(o, H.v) : o, q = boltSize(o), x = (local(g, p)[0] - local(g, drag.start)[0]) / S.ppi, v = o.len + x; it.len = clamp(e.altKey ? v : Math.round(v * 8) / 8, .125, 12); reseat(it, q.seat);
+  } else if (H.k === "size") { // a corner or end of a plate; the far side stays put
+    const [w, h] = halfBox(o), a = world(o, [-H.a * w, -H.b * h]), from = { ...o, x: a[0], y: a[1] }, l = local(from, p), tol = 10 / view.z;
+    const len = (i, s) => { // onto the edge of a tube when one is near, or else to the nearest 1/8 in
+      const v = l[i] * s, size = i ? [0, o.view === "face" ? l[0] * H.a : 2 * w] : [0, l[1] * H.b], off = i && o.view !== "face" ? -w : 0; let best = null;
+      if (!e.altKey) for (const t of S.items) if (isTube(t)) for (const f of edges(seenIn(t, home(it)) || { pts: [] })) {
+        const [c, d] = f.map((q) => local(from, q)), m = (c[i] + d[i]) / 2 * s, k = i && o.view !== "face" ? 1 : i ? H.a : H.b, [lo, hi] = [c[1 - i] * k, d[1 - i] * k].sort((x, y) => x - y);
+        if (Math.abs(c[i] - d[i]) < .01 * dist(c, d) && lo < size[1] + off + tol && hi > off - tol && m > .1 * S.ppi && Math.abs(m - v) < Math.min(tol, best === null ? tol : Math.abs(best - v))) best = m;
+      }
+      return best !== null ? best / S.ppi : clamp(e.altKey ? v / S.ppi : Math.round(v / S.ppi * 8) / 8, .125, 120);
+    };
+    if (H.a) it.w = len(0, H.a); it.h = len(1, H.b); [it.x, it.y] = world(from, [H.a * it.w / 2 * S.ppi, H.b * it.h / 2 * S.ppi]);
   } else if (H.k === "end") {
     const w = sizeOf(o).w * S.ppi / 2, a = world(o, [-H.s * w, 0]), skip = pinned(it.id, H.s < 0 ? 0 : 1).add(it.id + ":0").add(it.id + ":1"), q = e.altKey ? null : guideDot(p) || snapPoint(p, skip); drag.snap = q; p = q && dist(q, a) > S.ppi ? q : snapAngle(a, p, e); // also onto the end of another tube, a wheel or a motor
     it.len = clamp(dist(a, p) / S.ppi, .1, 200); it.rot = Math.atan2(H.s * (p[1] - a[1]), H.s * (p[0] - a[0])) / D2R;
@@ -2672,7 +2862,7 @@ cv.addEventListener("pointerdown", (e) => {
   drag = { mode: "draw", start: p, at: p, v };
   if (tool === "select") {
     const h = sel.size === 1 && handles(selected()[0]).find((q) => dist(q.p, p) < (e.pointerType === "touch" ? 18 : 10) / view.z);
-    if (h) { drag = { mode: "handle", h, start: p, at: p, before: snap(), v: v && home(selected()[0]) }; return; }
+    if (h) { drag = { mode: "handle", h, start: p, at: p, before: snap(), v: v && (h.v || home(selected()[0])) }; return; }
     const hold = solo && byId(solo), it = hold && (!S.tri || home(hold) === v) && (hits(hold, p, 6 / view.z, true)) ? (pickV = home(hold), hold) : pick(p); // the part being moved by itself stays in hand
     if (!sel.has(solo) || it !== hold) solo = 0;
     if (!it) { if (!e.shiftKey) sel.clear(); drag = { mode: "box", start: p, box: p }; panels(); return redraw(); }
@@ -2737,10 +2927,10 @@ function pointerEnd(e) {
       // A dragged end can meet something already in its own assembly, so check that item alone.
       if (d.snap && !["dim", "cyl"].includes(selected()[0]?.t)) connect(d.mode === "move" ? d.load.ids : new Set(sel));
       if (lockMoved(d.before.items)) { S = d.before; undoStack.pop(); toast(LOCKED); }
-      strokeFollows(d.before, true); pruneNote(); changed();
+      strokeFollows(d.before, true); if (!e.altKey) { const ids = d.mode === "move" && d.load ? d.load.ids : new Set(sel); ride(ids); if (rideTubes(ids, d.v || undefined)) toast("Connected. The plate moves with the tube. Drag the plate to move it by itself."); } pruneNote(); changed();
     } else {
       const it = sel.size === 1 && selected()[0], m = d.mode === "handle" && d.h.k === "pt" && it && TYPES[it.t].link && S.items.find((i) => i.t === "motor" && home(i) === home(it) && dist([i.x, i.y], it.pts[d.h.i]) < .06 * S.ppi);
-      if (m) { sel = new Set([m.id]); panels(); } else guideLook(); // a plain click on a motor under a pulley picks the motor; the belt can be picked between its pulleys
+      if (m) { sel = new Set([m.id]); panels(); } else if (d.mode === "move" && it && it.t === "note" && e.type === "pointerup") return typeIn(it); else guideLook(); // a plain click on a motor under a pulley picks the motor; the belt can be picked between its pulleys
     } return redraw(); }
   if (d.mode === "box") {
     const a = [Math.min(d.start[0], d.box[0]), Math.min(d.start[1], d.box[1])], b = [Math.max(d.start[0], d.box[0]), Math.max(d.start[1], d.box[1])];
@@ -2762,11 +2952,11 @@ cv.addEventListener("wheel", (e) => { e.preventDefault(); const r = cv.getBoundi
 // ---------- Front view and side view of a part ----------
 const TWIN = { gear: "gearSide", pulley: "pulleySide", sprocket: "sprocketSide", belt: "beltSide", chain: "chainSide", wheel: "wheelSide", bearing: "bearingSide", shaftEnd: "shaft", tube: "tubeEnd" }; // a tube runs across the front view, and its cut end shows from the side
 const FRONT = { ...Object.fromEntries(Object.entries(TWIN).map(([a, b]) => [b, a])), roller: "wheel" };
-const viewNow = (it) => (isPinion(it) || it.t === "rack" ? null : it.t === "motor" || it.t === "bevel" || it.t === "gearbox" ? it.view : TWIN[it.t] ? "face" : FRONT[it.t] ? "side" : null); // null: it looks the same either way
+const viewNow = (it) => (isPinion(it) || it.t === "rack" ? null : it.t === "motor" || it.t === "bevel" || it.t === "gearbox" || it.t === "plate" || isHard(it) ? it.view : TWIN[it.t] ? "face" : FRONT[it.t] ? "side" : null); // null: it looks the same either way
 const viewChoices = (it) => (it.t === "bevel" ? BEVEL_VIEW : S.tri ? { face: "Face on", side: "Edge on" } : names(VIEW));
 function meshed(it) { const out = new Set([it]); for (const g of out) for (const j of jointsOf(g.id)) if (j.k === "mesh") out.add(byId(far(j, g.id).id)); return [...out]; }
 function turnPart(it, to) { // sizes the other view does not have are kept in alt, for turning it back
-  if (it.t === "motor" || it.t === "bevel" || it.t === "gearbox") { it.view = to; return; }
+  if (it.t === "motor" || it.t === "bevel" || it.t === "gearbox" || it.t === "plate" || isHard(it)) { it.view = to; return; }
   const from = it.t, side = to === "side", had = it.alt || {}, t = side ? (from === "wheel" && had.t === "roller" ? "roller" : TWIN[from]) : FRONT[from], L = TYPES[from].link || TYPES[t].link, alt = { ...had, t: from }, bar = side !== (from === "tube" || from === "tubeEnd"); // bar: it turns into the view that shows its length
   for (const [k] of TYPES[from].fields) { alt[k] = it[k]; delete it[k]; }
   it.t = t; for (const [k, , , d] of TYPES[t].fields) it[k] = alt[k] ?? d;
@@ -2791,10 +2981,33 @@ const canAct = (it) => !["arrow", "dim", "note", "pivot"].includes(it.t);
 
 // ---------- Right-click menu ----------
 let closeMenu = () => {};
-function writeNote(it) { noteFor = it.id; panels(); $("noteIn").focus(); $("noteIn").select(); }
+let typing = null; // the note being typed in on the drawing: { id, ta, before, fresh }
+function typeIn(it, fresh) { // opens the note right where it is
+  if (typing) endTyping(); run.ids.clear(); sel = new Set([it.id]); panels();
+  const ta = el("textarea", { id: "typeIn", value: it.note, maxLength: 1000, spellcheck: true }); ta.setAttribute("aria-label", "Note text");
+  typing = { id: it.id, ta, before: snap(), fresh }; $("stage").append(ta);
+  ta.oninput = () => { const n = byId(it.id); if (!n) return; n.note = ta.value; const side = $("noteIn"); if (side) side.value = ta.value; placeTyping(); redraw(); autosave(); };
+  ta.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); endTyping(); cv.focus({ preventScroll: true }); } };
+  ta.onblur = (e) => endTyping(!!e.relatedTarget && $("props").contains(e.relatedTarget));
+  ta.addEventListener("wheel", (e) => { e.preventDefault(); cv.dispatchEvent(new WheelEvent("wheel", e)); }, { passive: false });
+  placeTyping(); ta.focus({ preventScroll: true }); if (fresh) ta.select(); else ta.setSelectionRange(ta.value.length, ta.value.length); redraw();
+}
+function placeTyping() { // keeps the box on its note while the view moves or the text grows
+  const { id, ta } = typing, it = byId(id); if (!it) return endTyping();
+  const b = noteBox(it), px = Math.max(12, b.px * view.z), k = px / b.px, st = ta.style;
+  Object.assign(st, { left: it.x * view.z + view.x - 1 + "px", top: it.y * view.z + view.y - 1 + "px", fontSize: px + "px", padding: `${px * .3}px ${px * .4}px`, width: Math.max(b.w * k + px * .8, 110) + "px", height: "0px" }); st.height = Math.max(b.h * k, ta.scrollHeight) + 4 + "px";
+}
+function endTyping(wait) { // wait: a button on the right is being pressed, so it has to stay there until it is
+  if (!typing) return; const { id, ta, before, fresh } = typing, it = byId(id); typing = null; ta.onblur = null; ta.remove(); if (!it) return redraw();
+  const was = before.items.find((i) => i.id === id)?.note;
+  if (!it.note.trim()) { S.items = S.items.filter((i) => i !== it); S.joints = S.joints.filter((j) => j.a !== id && j.b !== id); sel.delete(id); if (fresh) undoStack.pop(); } // nothing in it, so there is no note
+  if (!fresh && it.note !== was) { undoStack.push(before); if (undoStack.length > 100) undoStack.shift(); redoStack = []; }
+  if (wait && byId(id)) { $("undo").disabled = !undoStack.length; redraw(); autosave(); } else changed();
+}
+function writeNote(it) { if (it.t === "note") return typeIn(it); noteFor = it.id; panels(); $("noteIn").focus(); $("noteIn").select(); }
 function noteAt(p) { // a new note on the drawing, ready to type in
   mark(); const n = make("note", { x: p[0], y: p[1], rot: 0, note: "Note" }); S.items.push(n); setTool("select"); sel = new Set([n.id]); changed();
-  setTimeout(() => { $("noteIn").focus(); $("noteIn").select(); }, 0);
+  setTimeout(() => { if (byId(n.id)) typeIn(n, true); }, 0);
 }
 cv.addEventListener("contextmenu", (e) => {
   closeMenu(); if (!started || draft || scaleLine) return; // not in the middle of a drawing
@@ -2841,12 +3054,12 @@ function addPart(t, p, { mate, ...opts }) { // puts a part from the menu on the 
 let libTab = "parts", menuSide = 0, mechType = null, mechHow = "l"; // menuSide: 0 front view, 1 side view; mechHow: l or r is which way it faces, no is a flat picture
 const cameFrom = new Map(); // id of a part -> the starting options of the picture it was dragged from
 // Sizes changed on a part are also used for the next one dragged from the same picture.
-function keepSize(it, k, v) { const q = cameFrom.get(it.id); if (q && q.t === it.t && k !== "view" && k !== "sort" && TYPES[it.t].fields.some((f) => f[0] === k)) { q.opts[q.mate && k === "n" ? "mate" : k] = v; partMenu(); } }
+function keepSize(it, k, v) {  const q = cameFrom.get(it.id); if (q && q.t === it.t && k !== "view" && k !== "sort" && k !== "head" && TYPES[it.t].fields.some((f) => f[0] === k)) { q.opts[q.mate && k === "n" ? "mate" : k] = v; partMenu(); } }
 const rigOf = (t, opts) => (t === "mech" && RIGS[opts.mech] && opts.rig !== "no" ? RIGS[opts.mech] : null);
 const spread = (L) => L.map(bounds).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 function thumb(t, opts) {
   const c = el("canvas", { width: 200, height: 150 }), g = c.getContext("2d"), old = S, id = nextId;
-  S = { ...blank(), W: 1400, H: 1000, ppi: 40 }; const rig = rigOf(t, opts); if (rig) addRig(opts.mech, [0, 0], opts.face === "r"); else addPart(t, [0, 0], opts);
+  S = { ...blank(), W: 1400, H: 1000, ppi: TYPES[t].kind === "hardware" ? 180 : 40 }; const rig = rigOf(t, opts); if (rig) addRig(opts.mech, [0, 0], opts.face === "r"); else addPart(t, [0, 0], opts);
   const it = S.items[0]; if (!rig) S.items.forEach((q) => (q.act = "add"));
   if (TYPES[t].bar) it.len = Math.min(it.len, 6);
   if (TYPES[t].link) { const q = linkRadii(it), h = (q[0] + q[1]) * .9; it.pts = [[-h, 0], [h, 0]]; }
@@ -2893,7 +3106,7 @@ function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
   };
   const hold = (p) => { const ids = fresh(p); sel = new Set(ids); const its = selected(); drag = { mode: "place", start: p, orig: structuredClone(its), load: carried(sel), v: home(its[0]), plan: S.tri && plan(sel), free: !!rigOf(t, opts) }; if (drag.free) drag.load = { ids: new Set(ids), ends: [], v: drag.v }; return ids; };
   const drop = (ids) => { S.items = S.items.filter((i) => !ids.includes(i.id)); S.joints = S.joints.filter((j) => !ids.includes(j.a) && !ids.includes(j.b)); };
-  const placed = (ids) => { const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(`Press Run the whole mechanism on the right to see it move. ${many > 1 ? `It moves in ${many} ways: click a round pivot and drag its handle` : `Or drag the round handle to ${pv.slide ? "slide" : "swing"} it`}. To move just one part, double-click it.`); } else if (opts.mate) sel = new Set([ids[0]]); changed(); showAll(ids.map(byId)); };
+  const placed = (ids) => { if (ids.map(byId).some((i) => isHard(i) || isPlate(i)) && ride(new Set(ids)) && isHard(byId(ids[0]))) toast("Connected. It moves with what it is on. Drag it to move it by itself."); if (!byId(ids[0]).name && rideTubes(new Set(ids))) toast("Connected. The plate moves with the tube. Drag the plate to move it by itself."); const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(`Press Run the whole mechanism on the right to see it move. ${many > 1 ? `It moves in ${many} ways: click a round pivot and drag its handle` : `Or drag the round handle to ${pv.slide ? "slide" : "swing"} it`}. To move just one part, double-click it.`); } else if (opts.mate) sel = new Set([ids[0]]); changed(); showAll(ids.map(byId)); };
   const center = () => { begin(); mark(); const ids = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); setTool("select"); sel = new Set(ids); placed(ids); };
   b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
   b.addEventListener("pointerdown", (e) => {
@@ -2927,7 +3140,7 @@ const VIEWS = ["front", "top", "side"], VIEW_NAME = { front: "Front", top: "Top"
 const AX = { front: ["x", "y", "z"], top: ["x", "z", "y"], side: ["z", "y", "x"] }; // across, down, into the sheet
 // Size into the sheet, in inches, for things whose own view does not show it. The user can change it (th).
 const TH = { wheel: 1, rack: .5, tubeEnd: 12, shaftEnd: 8, bearing: .313, beltSide: 1, chainSide: 1, cyl: 1, rect: .25, circle: .25, path: .25 };
-const thick = (it) => it.th ?? TH[it.t];
+const thick = (it) => (isPlate(it) ? (it.view === "side" ? it.w : PLATES[it.mat].t) : it.th) ?? TH[it.t];
 const home = (it) => it.v || "front";
 let activeV = "front", picTo = null, known = null; // view that gets the next pasted picture; view a file was asked for; Line up clicks so far
 function axes(v, t = S.tri) { // axis -> [offset, sign], so sheet = offset + sign * world
@@ -2955,7 +3168,7 @@ function proj(it, v) {
   const as = (t, props) => { const g = { id: it.id, tag: it.tag, act: it.act, note: "", g: 1, v, x, y, rot: 0, t }; for (const [f, , , d] of TYPES[t].fields) g[f] = it[f] ?? d; return Object.assign(g, props); };
   const box = (d) => as("gearbox", { w: flat ? d : span, h: flat ? span : d, kind: T.kind, model: "spur", view: "side" });
   if (it.t === "cyl") return box(CYLS[it.sort].d);
-  if (T.kind === "shape") return as("rect", { pw: (flat ? thick(it) : span) * k, ph: (flat ? span : thick(it)) * k });
+  if (T.kind === "shape" || it.t === "plate") return as("rect", { pw: (flat ? thick(it) : span) * k, ph: (flat ? span : thick(it)) * k });
   if (T.link) return as(it.t + "Side", { len: span, rot: 90 - along });
   const a = (it.rot || 0) * D2R, across = Math.abs(Math.sin(a)) < .02, down = Math.abs(Math.cos(a)) < .02;
   switch (it.t) { // seen face on in its own view, so its axis runs into the sheet
@@ -2976,6 +3189,7 @@ function proj(it, v) {
     case "wheel": case "bearing": return as(it.t + "Side", { rot: along, w: thick(it) });
     case "shaftEnd": return as("shaft", { rot: along, len: thick(it) });
     case "tubeEnd": return across || down ? as("tube", { rot: along, len: thick(it), face: Math.abs(span - TUBES[it.size].w) < .01 ? "wide" : "thin" }) : box(thick(it));
+    case "bolt": case "nut": if (it.view === "side") break; { const s = { front: -1, top: -1, side: S.tri.left ? -1 : 1 }[h] * B[deep][1]; return as(it.t, { view: "side", rot: along + (s < 0 ? 0 : 180) }); } // the tip points away
     case "motor": if (it.view === "face") { const s = { front: -1, top: -1, side: S.tri.left ? -1 : 1 }[h] * B[deep][1]; return as("motor", { view: "side", rot: along + (s < 0 ? 180 : 0) }); }
   }
   const s = sizeOf(it), other = it.t === "tube" ? (it.face === "wide" ? TUBES[it.size].h : TUBES[it.size].w) : TH[it.t] ? thick(it) : s.h;
@@ -2985,12 +3199,13 @@ function proj(it, v) {
     const dir = Math.sign(across ? Math.cos(a) : Math.sin(a)) * A[axis][1] * B[axis][1];
     return as(it.t, { rot: (V[0] === axis ? 0 : 90) + (dir < 0 ? 180 : 0), ...(it.t === "tube" ? { face: it.face === "wide" ? "thin" : "wide" } : {}) });
   }
-  if (it.t === "motor") return as("motor", { view: "face" });
+  if (it.t === "motor" || isHard(it)) return as(it.t, { view: "face" });
   if (it.t === "tube") return as("tubeEnd", { rot: (flat ? other : span) >= (flat ? span : other) ? 0 : 90 });
   return as(it.t === "roller" ? "wheel" : it.t === "shaft" ? "shaftEnd" : it.t.replace("Side", ""));
 }
 const viewsOf = (it) => (S.tri ? [it, ...VIEWS.filter((v) => v !== home(it)).map((v) => proj(it, v)).filter(Boolean)] : [it]);
-const drawn = () => [...S.items].sort((a, b) => (b.t === "mech") - (a.t === "mech")).flatMap(viewsOf); // mechanism pictures go behind the parts
+const under = (it) => (it.t === "mech" ? 2 : isPlate(it) ? 1 : 0);
+const drawn = () => [...S.items].sort((a, b) => under(b) - under(a)).flatMap(viewsOf); // mechanism pictures go behind the parts, and plates behind what is on them
 function depthSpan(it) { // [near, far] along the axis its own view can't show
   const h = home(it), v = h === "front" ? "side" : "front", g = S.tri && proj(it, v); if (!g) return null;
   const b = bounds(g), a = AX[h][2], i = AX[v].indexOf(a), [o, s] = axes(v)[a]; return [(b[i] - o) / s, (b[i + 2] - o) / s].sort((p, q) => p - q);
@@ -3006,7 +3221,7 @@ function mates(id) { // items that must stay at the same depth
 }
 function depthSet(ids) {
   const out = new Set(ids), todo = [...ids];
-  while (todo.length) { const id = todo.pop(); for (const o of [...mates(id), ...jointsOf(id).filter((j) => j.k === "fix" || (j.k === "swing" && mounted(byId(j.a)))).map((j) => far(j, id).id)]) if (!out.has(o)) { out.add(o); todo.push(o); } }
+  while (todo.length) { const id = todo.pop(); for (const o of [...mates(id), ...jointsOf(id).filter((j) => j.k === "fix" || (j.k === "on" && j.b === id) || (j.k === "swing" && mounted(byId(j.a)))).map((j) => far(j, id).id)]) if (!out.has(o)) { out.add(o); todo.push(o); } }
   return out;
 }
 const plan = (ids) => VIEWS.map((h) => [h, [...ids].filter((i) => home(byId(i)) === h)]).filter(([, g]) => g.length).map(([h, g]) => ({ h, load: carried(g), deep: depthSet(g) }));
