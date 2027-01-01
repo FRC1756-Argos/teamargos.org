@@ -1,6 +1,7 @@
 ---
 sidebar_position: 1
 ---
+import RobotViewer from '@site/src/components/RobotViewer'
 import Argos_2026_Robot from './2026_robot.png'
 import Argos_2025_Robot from './Argos_2025.jpeg'
 import Argos_2024_Robot from './Argos_2024.jpeg'
@@ -37,7 +38,9 @@ import Handout_2020 from '@site/static/files/2020_Judge_Handout.pdf'
 ## 2026 - REBUILT
 
 [Match Archive](https://www.thebluealliance.com/team/1756/2026) | [Game Animation](https://www.youtube.com/watch?v=_fybREErgyM) | [CAD](https://a360.co/4c8kxxw)
-<img src={Argos_2026_Robot} width="400"/>
+
+<RobotViewer photo={Argos_2026_Robot} />
+
 - **Central Illinois Regional** - Regional Finalists, Quality Award
 - **Miami Valley Regional** - Competed
 - **Galileo Division** - 
