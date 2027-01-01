@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Shoot on the Move · FRC 1756 REBUILT 2026</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    body {
+      background: #0d0d1a;
+      color: #e0e0e0;
+      font-family: system-ui, sans-serif;
+      padding: 12px;
+      overflow-x: hidden;
+      -webkit-user-select: none;
+      user-select: none
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.3rem;
+      margin-bottom: 4px;
+      color: #fff
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: .8rem;
+      color: #888;
+      margin-bottom: 10px
+    }
+
+    .main {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .canvas-wrap {
+      flex: 2;
+      min-width: 320px;
+      position: relative
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 4px;
+      background: #1a1a1a
+    }
+
+    .controls-wrap {
+      flex: 1;
+      min-width: 260px;
+      max-width: 380px;
+      max-height: calc(100vh - 80px);
+      overflow-y: auto
+    }
+
+    .section {
+      background: #1a1a2e;
+      border-radius: 8px;
+      padding: 8px 10px;
+      border: 1px solid #333;
+      margin-bottom: 8px
+    }
+
+    .section h3 {
+      font-size: .82rem;
+      margin-bottom: 4px;
+      color: #8cf;
+      cursor: pointer;
+      user-select: none
+    }
+
+    .section h3::before {
+      content: '▸ ';
+      font-size: .7rem
+    }
+
+    .section.open h3::before {
+      content: '▾ '
+    }
+
+    .section-body {
+      display: none
+    }
+
+    .section.open .section-body {
+      display: block
+    }
+
+    .gauges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px
+    }
+
+    .gauge {
+      flex: 1;
+      min-width: 90px
+    }
+
+    .gauge-label {
+      font-size: .6rem;
+      color: #888
+    }
+
+    .gauge-value {
+      font-size: .85rem;
+      font-weight: bold
+    }
+
+    .gauge-bar {
+      height: 4px;
+      background: #222;
+      border-radius: 2px;
+      margin-top: 2px;
+      overflow: hidden
+    }
+
+    .gauge-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width .1s
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin: 3px 0;
+      font-size: .72rem
+    }
+
+    .slider-row label {
+      width: 85px;
+      color: #aaa;
+      flex-shrink: 0
+    }
+
+    .slider-row input[type=range] {
+      flex: 1;
+      min-width: 50px
+    }
+
+    .slider-row .val {
+      width: 48px;
+      text-align: right;
+      color: #8f8;
+      font-family: monospace;
+      font-size: .75rem
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 3px 0;
+      font-size: .72rem;
+      color: #aaa
+    }
+
+    .check-row input {
+      margin: 0
+    }
+
+    .slider-row,
+    .check-row {
+      position: relative
+    }
+
+    .slider-row[data-tip]:hover::after,
+    .check-row[data-tip]:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: 0;
+      top: 100%;
+      z-index: 10;
+      background: #12121f;
+      color: #ccc;
+      border: 1px solid #555;
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: .68rem;
+      line-height: 1.35;
+      width: 260px;
+      white-space: normal;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+      margin-top: 2px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 6px
+    }
+
+    .btn {
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      font-size: .72rem;
+      font-weight: bold
+    }
+
+    .btn-go {
+      background: #2d5a27;
+      color: #8f8
+    }
+
+    .btn-stop {
+      background: #5a2727;
+      color: #f88
+    }
+
+    .btn-reset {
+      background: #2a2a3e;
+      color: #aaa
+    }
+
+    .btn-demo {
+      background: #27405a;
+      color: #8cf
+    }
+
+    .btn-trial {
+      background: #5a2750;
+      color: #f8f
+    }
+
+    .btn-manual {
+      background: #4a4a27;
+      color: #ff8
+    }
+
+    .btn.active {
+      outline: 2px solid #fff;
+      outline-offset: 1px
+    }
+
+    .btn:hover {
+      filter: brightness(1.2)
+    }
+
+    .bubble {
+      background: #1a1a2e;
+      border-left: 3px solid #4af;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: .72rem;
+      margin-top: 6px;
+      line-height: 1.3;
+      color: #ccc
+    }
+
+    .bubble.good {
+      border-color: #4a4;
+      background: #101f10
+    }
+
+    .bubble.bad {
+      border-color: #f44;
+      background: #1f1010
+    }
+
+    .indicator {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: .68rem;
+      color: #555;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #111;
+      border: 1px solid #222
+    }
+
+    .indicator .ind-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #333;
+      flex-shrink: 0
+    }
+
+    .indicator.on {
+      color: #fff;
+      border-color: #444;
+      background: #1a1a2e
+    }
+
+    .indicator.on.pid .ind-dot {
+      background: #4a4;
+      box-shadow: 0 0 6px #4a4
+    }
+
+    .indicator.on.mm .ind-dot {
+      background: #4af;
+      box-shadow: 0 0 6px #4af
+    }
+
+    /* Mobile touch controls */
+    .touch-controls {
+      display: none;
+      justify-content: center;
+      gap: 4px;
+      margin-top: 6px;
+      flex-wrap: wrap
+    }
+
+    .touch-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      border: 2px solid #444;
+      background: #1a1a2e;
+      color: #aaa;
+      font-size: 1.2rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    .touch-btn:active,
+    .touch-btn.pressed {
+      background: #2a4a6a;
+      border-color: #8cf;
+      color: #fff
+    }
+
+    .touch-btn.fire {
+      background: #4a2727;
+      border-color: #f88;
+      color: #f88;
+      width: 120px;
+      font-size: .9rem
+    }
+
+    .touch-btn.fire:active,
+    .touch-btn.fire.pressed {
+      background: #6a2727;
+      border-color: #f44;
+      color: #fff
+    }
+
+    .touch-row {
+      display: flex;
+      gap: 4px;
+      justify-content: center
+    }
+
+    /* Score overlay */
+    .score-bar {
+      display: none;
+      background: #1a1a2e;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      text-align: center
+    }
+
+    .score-bar .score-val {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #ff0
+    }
+
+    .score-bar .score-label {
+      font-size: .7rem;
+      color: #888
+    }
+
+    .score-bar .timer {
+      font-size: 1rem;
+      color: #f80;
+      font-family: monospace
+    }
+
+    /* High score */
+    .highscore-list {
+      font-size: .7rem;
+      color: #aaa;
+      margin-top: 4px
+    }
+
+    .highscore-list div {
+      display: flex;
+      justify-content: space-between;
+      padding: 1px 0
+    }
+
+    .highscore-list .hs-name {
+      color: #ff0
+    }
+
+    @media(max-width:700px) {
+      .main {
+        flex-direction: column
+      }
+
+      .controls-wrap {
+        max-width: 100%
+      }
+
+      .touch-controls {
+        display: flex
+      }
+    }
+  :focus-visible{outline:3px solid #ffdc60!important;outline-offset:3px}
+button,summary{cursor:pointer;min-height:42px}
+button{border:1px solid #888aca;background:#353166;color:white;border-radius:10px;padding:8px 12px;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+input[type=range]{min-width:0;min-height:36px;accent-color:#51e0ff}
+.motion{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px auto}
+.motion label{display:flex;align-items:center;gap:6px}
+.reduced *,.paused *{animation:none!important;transition:none!important}
+
+    .slider-row,.check-row,.btn,.section h3{font-size:.86rem}
+    .slider-row label{width:110px;color:#ddd}
+    .slider-row .val{font-size:.85rem}
+    .controls-wrap{max-height:calc(100vh - 145px)}
+    .touch-btn{touch-action:none;user-select:none;color:white}
+    .canvas-wrap,.controls-wrap{min-width:0}
+    .highscore-list{overflow-wrap:anywhere}
+    #summary,.model{font:15px/1.5 system-ui;color:#ddd;margin:10px 0}
+    @media(max-width:700px){.controls-wrap{max-height:none}.slider-row input{min-width:0}.canvas-wrap,.controls-wrap{width:100%}}
+  </style>
+</head>
+
+<body>
+
+  <h1>Shoot on the Move · FRC 1756</h1>
+  <p class="subtitle">2026 REBUILT · Tune the turret · Predict where the ball will land</p>
+
+  <div class="motion"><button id="pause">Pause</button><button id="step">Step once</button><label><input id="reduced" type="checkbox"> Reduced motion</label></div>
+
+  <div class="score-bar" id="score-bar">
+    <span class="score-label">Score</span> <span class="score-val" id="score-val">0</span>
+    <span style="margin:0 12px">|</span>
+    <span class="score-label">Time</span> <span class="timer" id="timer-val">60s</span>
+    <span style="margin:0 12px">|</span>
+    <span class="score-label">Ammo</span> <span class="score-val" id="ammo-val" style="color:#4af">0</span>
+    <span style="margin:0 12px">|</span>
+    <span class="score-label">Cycle</span> <span class="score-val" id="cycle-val" style="color:#8f8">0/3</span>
+  </div>
+
+  <div class="main">
+    <div class="canvas-wrap">
+      <canvas id="fieldCanvas" tabindex="0" aria-label="Overhead field with robot, turret and balls in flight" width="780" height="380"></canvas>
+      <!-- Mobile touch controls -->
+      <div class="touch-controls" id="touch-controls">
+        <div>
+          <div class="touch-row">
+            <button class="touch-btn" data-key="q">↶</button>
+            <button class="touch-btn" data-key="w">▲</button>
+            <button class="touch-btn" data-key="e">↷</button>
+          </div>
+          <div class="touch-row">
+            <button class="touch-btn" data-key="a">◀</button>
+            <button class="touch-btn" data-key="s">▼</button>
+            <button class="touch-btn" data-key="d">▶</button>
+          </div>
+          <div class="touch-row">
+            <button class="touch-btn fire" data-key=" ">SHOOT</button>
+          </div>
+        </div>
+      </div>
+      <canvas id="graphCanvas" aria-label="Turret tracking over time. Current readings follow." width="780" height="140" style="margin-top:4px"></canvas>
+      <p id="summary"></p>
+      <details class="model"><summary>Why aim away from the hub?</summary>
+      A ball inherits the robot’s motion. Try changing drag while driving sideways. At zero drag, a robot moving at 40 inches/s adds 48 inches of drift over 1.2 seconds. Higher drag reduces that drift, so the virtual target moves closer to the hub. This teaching model applies exponential decay only to inherited speed. The launcher uses a flight-time table and ideal gravity. A point ball scores when it crosses the 96-inch plane going down within 20 inches of center. Rim collisions and spin are omitted.
+      <p>Turret PID uses turns, seconds and volts. The simulated friction slider adds 0.3 V of resistance per step. Static compensation is in volts. Here kV scales each 100°/s and kA each 1000°/s². The separate velocity correction uses turns/s. These scaled settings are specific to this simulator.</p></details>
+    </div>
+    <div class="controls-wrap">
+
+      <!-- ═══ Mode ═══ -->
+      <div class="section open">
+        <h3>Controls</h3>
+        <div class="section-body">
+          <div class="btn-row">
+            <button class="btn btn-demo active" id="btn-demo">🤖 Demo</button>
+            <button class="btn btn-manual" id="btn-manual">🎮 Manual</button>
+            <button class="btn btn-trial" id="btn-trial">🏆 Trial</button>
+            <button class="btn btn-reset" id="btn-reset">↺ Reset</button>
+          </div>
+          <div class="check-row"
+            data-tip="Constrains turret rotation to ±270° with hard stops, matching the real turret's soft limits. Enables pre-wrap behavior near the limits.&#10;&#10;Source: measure_up::shooter::turret::minAngle / maxAngle">
+            <input type="checkbox" id="chk-limits"><label for="chk-limits">Enable turret angle limits (±270°)</label>
+          </div>
+          <div class="check-row"
+            data-tip="When enabled, holding spacebar (shoot trigger) reduces drive speed to 50% and rotation to 60%, matching the real robot's shootDriveSpeed and shootDriveRotSpeed interpolation maps.&#10;&#10;Source: controllerMap::shootDriveSpeed / shootDriveRotSpeed">
+            <input type="checkbox" id="chk-shotspeed" checked><label for="chk-shotspeed">Enforce shooting speed
+              limits</label>
+          </div>
+          <div class="check-row"
+            data-tip="Adds a second red robot controlled by arrow keys (↑↓←→) and PgUp/PgDn for rotation. Enter key to shoot. Targets the red hub. Uses the same tuning parameters as the blue robot.">
+            <input type="checkbox" id="chk-p2"><label for="chk-p2">Enable 2nd player (Red)</label>
+          </div>
+          <!-- High scores -->
+          <div class="highscore-list" id="hs-list"></div>
+        </div>
+      </div>
+
+      <!-- ═══ Gauges ═══ -->
+      <div class="section open">
+        <h3>Status</h3>
+        <div class="section-body">
+          <div class="gauges">
+            <div class="gauge">
+              <div class="gauge-label">Turret Angle</div>
+              <div class="gauge-value" id="g-angle">0°</div>
+              <div class="gauge-bar">
+                <div class="gauge-bar-fill" id="g-angle-bar"
+                  style="width:50%;background:linear-gradient(90deg,#f5af19,#f053b8)"></div>
+              </div>
+            </div>
+            <div class="gauge">
+              <div class="gauge-label">Error</div>
+              <div class="gauge-value" id="g-error">0°</div>
+              <div class="gauge-bar">
+                <div class="gauge-bar-fill" id="g-error-bar"
+                  style="width:0%;background:linear-gradient(90deg,#ff4e50,#f9d423)"></div>
+              </div>
+            </div>
+            <div class="gauge">
+              <div class="gauge-label">Output</div>
+              <div class="gauge-value" id="g-output">0V</div>
+              <div class="gauge-bar">
+                <div class="gauge-bar-fill" id="g-output-bar"
+                  style="width:0%;background:linear-gradient(90deg,#11998e,#38ef7d)"></div>
+              </div>
+            </div>
+          </div>
+          <div class="gauges">
+            <div class="gauge">
+              <div class="gauge-label">Robot Speed</div>
+              <div class="gauge-value" id="g-speed">0 m/s</div>
+              <div class="gauge-bar">
+                <div class="gauge-bar-fill" id="g-speed-bar"
+                  style="width:0%;background:linear-gradient(90deg,#f80,#f40)"></div>
+              </div>
+            </div>
+            <div class="gauge">
+              <div class="gauge-label">Range</div>
+              <div class="gauge-value" id="g-range">0 ft</div>
+              <div class="gauge-bar">
+                <div class="gauge-bar-fill" id="g-range-bar"
+                  style="width:0%;background:linear-gradient(90deg,#00d2ff,#7b2ff7)"></div>
+              </div>
+            </div>
+            <div class="gauge">
+              <div class="gauge-label">Tracking Mode</div>
+              <div style="display:flex;gap:6px;margin-top:2px">
+                <div id="ind-pid" class="indicator on"><span class="ind-dot"></span> Normal</div>
+                <div id="ind-mm" class="indicator"><span class="ind-dot"></span> <span
+                    id="ind-mm-label">MotionMagic</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="gauges">
+            <div class="gauge">
+              <div class="gauge-label">Readiness</div>
+              <div class="gauge-value" id="g-ready" style="color:#f44">NOT READY</div>
+            </div>
+            <div class="gauge">
+              <div class="gauge-label">Debounce</div>
+              <div class="gauge-value" id="g-debounce">0/3</div>
+            </div>
+            <div class="gauge">
+              <div class="gauge-label">Flight Time</div>
+              <div class="gauge-value" id="g-ft">0s</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PID ═══ -->
+      <div class="section open">
+        <h3>PID — Feedback Control</h3>
+        <div class="section-body">
+          <div class="slider-row"
+            data-tip="Proportional gain. Motor output = kP × error. Higher values make the turret respond faster but cause oscillation if too aggressive. Real robot value: 400.&#10;&#10;Source: controlLoop::comp_bot::shooter::turretMotor::kP">
+            <label>📈 kP</label><input type="range" id="sl-kp" min="0" max="800" value="400" step="1"><span class="val"
+              id="sl-kp-v">400</span>
+          </div>
+          <div class="slider-row"
+            data-tip="Integral gain. Accumulates error over time to eliminate steady-state offset from friction or disturbances. Real robot value: 0 (not used on turret).&#10;&#10;Source: controlLoop::comp_bot::shooter::turretMotor::kI">
+            <label>🪣 kI</label><input type="range" id="sl-ki" min="0" max="30" value="0" step="1"><span class="val"
+              id="sl-ki-v">0</span>
+          </div>
+          <div class="slider-row"
+            data-tip="Derivative gain. Opposes rapid changes in error to damp oscillation — like a shock absorber. Real robot value: 7.&#10;&#10;Source: controlLoop::comp_bot::shooter::turretMotor::kD">
+            <label>🛑 kD</label><input type="range" id="sl-kd" min="0" max="40" value="7" step="1"><span class="val"
+              id="sl-kd-v">7</span>
+          </div>
+          <div class="slider-row"
+            data-tip="Simulated bearing friction (Coulomb model). Creates a constant opposing torque that P alone cannot fully overcome, causing steady-state error. Increase to see why kI is needed. Not a real robot parameter.">
+            <label>🔧 Friction</label><input type="range" id="sl-friction" min="0" max="15" value="0" step="1"><span
+              class="val" id="sl-friction-v">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Feedforward ═══ -->
+      <div class="section open">
+        <h3>Feedforward — Predictive Control</h3>
+        <div class="section-body">
+          <div class="slider-row"
+            data-tip="Static friction compensation. Adds a constant voltage in the direction of motion to overcome stiction in the turret bearings. Real robot value: 0.58V.&#10;&#10;Source: controlLoop::comp_bot::shooter::turretMotor::kS">
+            <label>🧱 kS (static)</label><input type="range" id="sl-ks" min="0" max="200" value="58" step="1"><span
+              class="val" id="sl-ks-v">0.58</span>
+          </div>
+          <div class="slider-row"
+            data-tip="Velocity feedforward. Adds voltage proportional to the target velocity to maintain speed against back-EMF. Real robot value: 1.328 V·s/turn.&#10;&#10;Source: controlLoop::comp_bot::shooter::turretMotor::kV">
+            <label>💨 kV (velocity)</label><input type="range" id="sl-kv" min="0" max="300" value="133" step="1"><span
+              class="val" id="sl-kv-v">1.33</span>
+          </div>
+          <div class="slider-row"
+            data-tip="Acceleration feedforward. Adds voltage proportional to the target acceleration to overcome inertia during speed changes. Real robot value: 0.408.&#10;&#10;Source: controlLoop::comp_bot::shooter::turretMotor::kA">
+            <label>🚀 kA (accel)</label><input type="range" id="sl-ka" min="0" max="100" value="41" step="1"><span
+              class="val" id="sl-ka-v">0.41</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SOTM ═══ -->
+      <div class="section open">
+        <h3>SOTM — Shoot On The Move</h3>
+        <div class="section-body">
+          <div class="slider-row"
+            data-tip="Drag decay constant for the ball's inherited robot velocity during flight. Higher = more decay = less SOTM compensation. Real robot value: 0.5 s⁻¹.&#10;&#10;Source: shooting::kDragConstant">
+            <label>💨 Drag k (s⁻¹)</label><input type="range" id="sl-drag" min="0" max="100" value="50" step="1"><span
+              class="val" id="sl-drag-v">0.50</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ MotionMagic ═══ -->
+      <div class="section">
+        <h3>MotionMagic — Slew Mode</h3>
+        <div class="section-body">
+          <div class="slider-row"
+            data-tip="Error threshold for switching from PID to MotionMagic Expo profile. Real robot value: 120°.&#10;&#10;Source: shooting::kTurretSlewThreshold">
+            <label>🔀 Threshold °</label><input type="range" id="sl-mm-thresh" min="30" max="270" value="120"
+              step="5"><span class="val" id="sl-mm-thresh-v">120°</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Velocity FF ═══ -->
+      <div class="section">
+        <h3>Velocity FF — Frame-to-Frame</h3>
+        <div class="section-body">
+          <div class="slider-row"
+            data-tip="Velocity feedforward gain for the frame-to-frame turret target delta. 2× the SysId-characterized kV. Real robot value: 2.656.&#10;&#10;Source: shooting::kTurretFFkV">
+            <label>📐 FF kV</label><input type="range" id="sl-vff-kv" min="0" max="500" value="266" step="1"><span
+              class="val" id="sl-vff-kv-v">2.66</span>
+          </div>
+          <div class="slider-row"
+            data-tip="Minimum target velocity below which velocity FF is suppressed. Real robot value: 0.003 turns/s.&#10;&#10;Source: shooting::kTurretFFDeadband">
+            <label>🔇 Deadband</label><input type="range" id="sl-vff-db" min="0" max="100" value="30" step="1"><span
+              class="val" id="sl-vff-db-v">0.003</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Readiness ═══ -->
+      <div class="section">
+        <h3>Readiness — Shot Gate</h3>
+        <div class="section-body">
+          <div class="slider-row"
+            data-tip="Base turret error tolerance for the readiness gate. Real robot value: 5°.&#10;&#10;Source: shooting::kBaseTurretTolerance">
+            <label>🎯 Base tol °</label><input type="range" id="sl-rdy-tol" min="1" max="30" value="5" step="1"><span
+              class="val" id="sl-rdy-tol-v">5°</span>
+          </div>
+          <div class="slider-row"
+            data-tip="Additional tolerance per meter of range. Real robot value: 0.2 °/m.&#10;&#10;Source: shooting::kTurretTolerancePerMeter">
+            <label>📏 °/meter</label><input type="range" id="sl-rdy-scale" min="0" max="50" value="20" step="1"><span
+              class="val" id="sl-rdy-scale-v">0.20</span>
+          </div>
+          <div class="slider-row"
+            data-tip="Symmetric debounce cycles. At 50Hz, 3 cycles = 60ms. Real robot value: 3.&#10;&#10;Source: shooting::kTurretReadyDebounceCycles">
+            <label>⏱️ Debounce</label><input type="range" id="sl-rdy-cycles" min="1" max="10" value="3" step="1"><span
+              class="val" id="sl-rdy-cycles-v">3</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bubble" id="bubble">🤖 Demo mode active — robot drives and shoots automatically. Press
+        <strong>Manual</strong> for WASD+QE control, or <strong>Trial</strong> for a scored challenge!
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+const byId = id => document.getElementById(id);
+const reduced = byId('reduced');
+reduced.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let paused = reduced.checked;
+function setPause(value) {
+  paused = value;
+  document.body.classList.toggle('paused', paused);
+  document.body.classList.toggle('reduced', reduced.checked);
+  byId('pause').textContent = paused ? 'Resume' : 'Pause';
+}
+setPause(paused);
+byId('pause').onclick = () => setPause(!paused);
+reduced.onchange = () => setPause(reduced.checked);
+byId('step').onclick = () => { setPause(true); singleStep(); };
+function labelSliders(){
+  document.querySelectorAll('.slider-row input[type=range]').forEach(input=>{
+    const row = input.closest('.slider-row');
+    row.querySelector('label').htmlFor = input.id;
+    const sync = () => input.setAttribute('aria-valuetext',row.querySelector('span').textContent.trim()+' '+(unitsBySlider[input.id]||''));
+    input.addEventListener('input',sync);
+    sync();
+  });
+}
+
+    // ══════════ CONSTANTS ══════════
+    const FIELD = { w: 650.12, h: 316.64 };
+    const BLUE_HUB = { x: 181.56, y: 158.32 };
+    const RED_HUB = { x: 468.56, y: 158.32 };
+    const PIVOT = { x: -5.749, y: -4.75 };
+    const TURRET_LIMIT = 270;
+    const GEAR_RATIO = 240 / 22;
+    const TURRET_MASS_KG = 10 * 0.453592;
+    const INERTIA = 0.5 * TURRET_MASS_KG * 0.15 * 0.15;
+    const CHASSIS = { w: 25, h: 34 };
+    const DT = 0.02;
+    const HUB_STRUCT_W = 80, HUB_STRUCT_H = 150;
+    const FLIGHT_LUT = [[3.958, 1.06], [7.958, 1.16], [10.958, 1.18], [13.958, 1.20], [16.958, 1.31], [20.458, 1.45]];
+    const BALL_DIAM = 5.9;
+    const MUZZLE_HEIGHT = 26;
+    const HUB_TARGET_HEIGHT = 96;
+    const GRAVITY = 386.1;
+    const SHOT_INTERVAL = 0.2;
+    const PICKUP_RADIUS = 15; // inches — robot picks up ground balls within this radius
+    const MAX_AMMO = 20;
+    const TRIAL_DURATION = 60; // seconds
+    const TRIAL_CYCLES = 3;
+    const DEMO_PATHS = {
+      full: [{ x: 300, y: 100, t: 0 }, { x: 200, y: 158, t: 2 }, { x: 400, y: 250, t: 5 }, { x: 550, y: 158, t: 8 }, { x: 350, y: 158, t: 10 }, { x: 200, y: 200, t: 14 }]
+    };
+
+    // ══════════ UTILITIES ══════════
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) }
+    function sign(v) { return v > 0 ? 1 : v < 0 ? -1 : 0 }
+    function lerp(a, b, t) { return a + (b - a) * t }
+    function deg2rad(d) { return d * Math.PI / 180 }
+    function rad2deg(r) { return r * 180 / Math.PI }
+    function normAngle(a) { while (a > 180) a -= 360; while (a < -180) a += 360; return a }
+    function dist(a, b) { return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2) }
+    function interpLUT(lut, x) {
+      if (x <= lut[0][0]) return lut[0][1];
+      if (x >= lut[lut.length - 1][0]) return lut[lut.length - 1][1];
+      for (let i = 0; i < lut.length - 1; i++) {
+        if (x >= lut[i][0] && x <= lut[i + 1][0]) { const t = (x - lut[i][0]) / (lut[i + 1][0] - lut[i][0]); return lut[i][1] + (lut[i + 1][1] - lut[i][1]) * t }
+      }
+      return lut[lut.length - 1][1];
+    }
+
+    // ══════════ CANVAS SETUP ══════════
+    const canvas = document.getElementById('fieldCanvas');
+    const ctx = canvas.getContext('2d');
+    const CW = canvas.width, CH = canvas.height;
+    const MARGIN = { l: 30, r: 30, t: 20, b: 12 };
+    const FW = CW - MARGIN.l - MARGIN.r, FH = CH - MARGIN.t - MARGIN.b;
+    const SCALE = Math.min(FW / FIELD.w, FH / FIELD.h);
+    const OX = MARGIN.l + (FW - FIELD.w * SCALE) / 2;
+    const OY = MARGIN.t + (FH - FIELD.h * SCALE) / 2;
+    function toC(ix, iy) { return [OX + ix * SCALE, OY + (FIELD.h - iy) * SCALE] }
+    function fw(i) { return i * SCALE }
+
+    // ══════════ FIELD BACKGROUND ══════════
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = CW; offCanvas.height = CH;
+    const oc = offCanvas.getContext('2d');
+    function buildField() {
+      oc.fillStyle = '#111'; oc.fillRect(0, 0, CW, CH);
+      const [fx, fy] = toC(0, FIELD.h);
+      oc.fillStyle = '#333'; oc.fillRect(fx, fy, fw(FIELD.w), fw(FIELD.h));
+      const dsW = 28;
+      const [bx, by] = toC(-dsW, FIELD.h);
+      oc.fillStyle = 'rgba(30,60,180,0.25)'; oc.fillRect(bx, by, fw(dsW), fw(FIELD.h));
+      oc.fillStyle = 'rgba(30,60,180,0.6)'; oc.fillRect(bx + fw(dsW) - 3, by, 3, fw(FIELD.h));
+      oc.save(); oc.translate(bx + fw(dsW / 2), by + fw(FIELD.h / 2)); oc.rotate(-Math.PI / 2);
+      oc.fillStyle = '#6688cc'; oc.font = 'bold 9px system-ui'; oc.textAlign = 'center'; oc.fillText('BLUE DRIVER STATION', 0, 4); oc.restore();
+      const [rx, ry] = toC(FIELD.w, FIELD.h);
+      oc.fillStyle = 'rgba(180,30,30,0.25)'; oc.fillRect(rx, ry, fw(dsW), fw(FIELD.h));
+      oc.fillStyle = 'rgba(180,30,30,0.6)'; oc.fillRect(rx, ry, 3, fw(FIELD.h));
+      oc.save(); oc.translate(rx + fw(dsW / 2), ry + fw(FIELD.h / 2)); oc.rotate(Math.PI / 2);
+      oc.fillStyle = '#cc6666'; oc.font = 'bold 9px system-ui'; oc.textAlign = 'center'; oc.fillText('RED DRIVER STATION', 0, 4); oc.restore();
+      oc.strokeStyle = '#666'; oc.lineWidth = 2; oc.strokeRect(fx, fy, fw(FIELD.w), fw(FIELD.h));
+      oc.fillStyle = '#555'; oc.font = '9px system-ui'; oc.textAlign = 'center';
+      const [stx] = toC(FIELD.w / 2, FIELD.h); oc.fillText('▼ SCORING TABLE ▼', stx, fy - 6);
+      const [awx] = toC(FIELD.w / 2, 0); oc.fillText('Audience Wall', awx, fy + fw(FIELD.h) + 10);
+      drawHubStruct(BLUE_HUB.x, BLUE_HUB.y, '#2255cc', 'BLUE HUB');
+      drawHubStruct(RED_HUB.x, RED_HUB.y, '#cc2222', 'RED HUB');
+      const hubTop = BLUE_HUB.y + HUB_STRUCT_H / 2, hubBot = BLUE_HUB.y - HUB_STRUCT_H / 2;
+      drawBump(BLUE_HUB.x, hubTop, HUB_STRUCT_W, FIELD.h - hubTop); drawBump(BLUE_HUB.x, 0, HUB_STRUCT_W, hubBot);
+      drawBump(RED_HUB.x, hubTop, HUB_STRUCT_W, FIELD.h - hubTop); drawBump(RED_HUB.x, 0, HUB_STRUCT_W, hubBot);
+      const blueL = BLUE_HUB.x - HUB_STRUCT_W / 2, redR = RED_HUB.x + HUB_STRUCT_W / 2;
+      oc.strokeStyle = 'rgba(60,110,255,0.5)'; oc.lineWidth = 2.5;
+      let [x1, y1] = toC(0, hubTop); let [x2, y2] = toC(blueL, hubTop); oc.beginPath(); oc.moveTo(x1, y1); oc.lineTo(x2, y2); oc.stroke();
+      [x1, y1] = toC(0, hubBot);[x2, y2] = toC(blueL, hubBot); oc.beginPath(); oc.moveTo(x1, y1); oc.lineTo(x2, y2); oc.stroke();
+      oc.strokeStyle = 'rgba(255,60,60,0.5)';
+      [x1, y1] = toC(redR, hubTop);[x2, y2] = toC(FIELD.w, hubTop); oc.beginPath(); oc.moveTo(x1, y1); oc.lineTo(x2, y2); oc.stroke();
+      [x1, y1] = toC(redR, hubBot);[x2, y2] = toC(FIELD.w, hubBot); oc.beginPath(); oc.moveTo(x1, y1); oc.lineTo(x2, y2); oc.stroke();
+      drawDepot(25, FIELD.h - 25, 30); drawDepot(25, 25, 30); drawDepot(FIELD.w - 25, FIELD.h - 25, 30); drawDepot(FIELD.w - 25, 25, 30);
+    }
+    function drawHubStruct(cx, cy, color, label) {
+      const W = HUB_STRUCT_W, H = HUB_STRUCT_H;
+      const [sx, sy] = toC(cx - W / 2, cy + H / 2); const pw = fw(W), ph = fw(H);
+      oc.fillStyle = color + '44'; oc.fillRect(sx, sy, pw, ph); oc.strokeStyle = color + '99'; oc.lineWidth = 2; oc.strokeRect(sx, sy, pw, ph);
+      const [hx, hy] = toC(cx, cy);
+      oc.beginPath(); oc.arc(hx, hy, 18, 0, Math.PI * 2); oc.fillStyle = color + '22'; oc.fill(); oc.strokeStyle = color + 'bb'; oc.lineWidth = 2; oc.stroke();
+      oc.beginPath(); oc.arc(hx, hy, 10, 0, Math.PI * 2); oc.fillStyle = color + '55'; oc.fill();
+      oc.beginPath(); oc.arc(hx, hy, 4, 0, Math.PI * 2); oc.fillStyle = '#fff'; oc.fill();
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; oc.save(); oc.translate(hx + Math.cos(a) * 15, hy + Math.sin(a) * 15); oc.rotate(a + Math.PI / 4); oc.fillStyle = '#ffffff33'; oc.fillRect(-2, -2, 4, 4); oc.restore() }
+      oc.fillStyle = color; oc.font = 'bold 10px system-ui'; oc.textAlign = 'center'; oc.fillText(label, hx, hy - 24);
+    }
+    function drawBump(cx, botY, w, h) { const [sx, sy] = toC(cx - w / 2, botY + h); const pw = fw(w), ph = fw(h); oc.fillStyle = 'rgba(140,100,40,0.18)'; oc.fillRect(sx, sy, pw, ph); oc.save(); oc.beginPath(); oc.rect(sx, sy, pw, ph); oc.clip(); oc.strokeStyle = 'rgba(140,100,40,0.2)'; oc.lineWidth = 1; for (let d = -ph; d < pw + ph; d += 7) { oc.beginPath(); oc.moveTo(sx + d, sy); oc.lineTo(sx + d - ph, sy + ph); oc.stroke() } oc.restore(); oc.strokeStyle = 'rgba(140,100,40,0.35)'; oc.lineWidth = 1; oc.strokeRect(sx, sy, pw, ph) }
+    function drawDepot(cx, cy, sz) { const [sx, sy] = toC(cx - sz / 2, cy + sz / 2); const ps = fw(sz); oc.fillStyle = 'rgba(200,140,30,0.2)'; oc.fillRect(sx, sy, ps, ps); oc.strokeStyle = 'rgba(200,140,30,0.4)'; oc.lineWidth = 1; const step = ps / 3; for (let i = 0; i <= 3; i++) { oc.beginPath(); oc.moveTo(sx + i * step, sy); oc.lineTo(sx + i * step, sy + ps); oc.stroke(); oc.beginPath(); oc.moveTo(sx, sy + i * step); oc.lineTo(sx + ps, sy + i * step); oc.stroke() } oc.strokeRect(sx, sy, ps, ps) }
+    buildField();
+
+    // ══════════ ROBOT FACTORY ══════════
+    function createRobot(startX, startY, startH) {
+      return {
+        robot: { x: startX, y: startY, heading: startH, vx: 0, vy: 0, omega: 0 },
+        turret: { angle: 0, vel: 0, target: 0, error: 0, integral: 0, lastError: 0, motorOutput: 0, mode: 'pid', prevTarget: null, _prevTargetVel: undefined, _ffV: 0, _delta: 0 },
+        gains: { kP: 400, kI: 0, kD: 7, kS: 0.58, kV: 1.33, kA: 0.41 },
+        friction: 0, virtualHub: null,
+        sotm: { dragK: 0.5, flightTime: 1.2 },
+        readiness: { count: 0, ready: false, tolerance: 5, readyCount: 0, notReadyCount: 0 },
+        mm: { active: false, profileVel: 0, _skipDynamics: false },
+        wrap: { active: false, target: 0, _cooldown: false },
+        balls: [], shotTimer: 0, ammo: Infinity,
+        graph: { angle: [], target: [], error: [] },
+        demoActive: false, demoPath: null, demoT: 0,
+        limitsEnabled: false
+      };
+    }
+    let sim = createRobot(400, 220, -30);
+    let sim2 = null; // player 2 (red)
+
+    // ══════════ GAME STATE ══════════
+    let mode = 'demo'; // 'demo','manual','trial'
+    let groundBalls = []; // {x,y} — balls on the field floor
+    let trialState = { active: false, score: 0, timer: 0, cycle: 0, phase: 'idle'/*idle,collect,shoot,return*/, pathT: 0 };
+    let highScores = [];
+    try {
+      highScores = JSON.parse(localStorage.getItem('frc1756_turret_hs') || '[]')
+        .filter(h => typeof h?.name === 'string' && Number.isFinite(h.score)).slice(0,5);
+    } catch { /* Storage may be unavailable. Keep scores for this session. */ }
+
+    function resetRobot(r, x, y, h) {
+      r.robot = { x: x, y: y, heading: h, vx: 0, vy: 0, omega: 0 };
+      r.turret = { angle: 0, vel: 0, target: 0, error: 0, integral: 0, lastError: 0, motorOutput: 0, mode: 'pid', prevTarget: null, _prevTargetVel: undefined, _ffV: 0, _delta: 0 };
+      r.virtualHub = null;
+      r.readiness = { count: 0, ready: false, tolerance: 5, readyCount: 0, notReadyCount: 0 };
+      r.mm = { active: false, profileVel: 0, _skipDynamics: false };
+      r.wrap = { active: false, target: 0, _cooldown: false };
+      r.balls = []; r.shotTimer = 0;
+      r.graph = { angle: [], target: [], error: [] };
+      r.demoActive = false; r.demoT = 0;
+    }
+
+    // ══════════ INPUT ══════════
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      if(e.target.closest('input,select,textarea,summary,[role=button]') || (e.target.closest('button') && ['Enter',' '].includes(e.key))) return;
+      keys[e.key.toLowerCase()] = true; keys[e.key] = true;
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; keys[e.key] = false });
+    // Touch controls
+    document.querySelectorAll('.touch-btn').forEach(btn => {
+      const k = btn.dataset.key;
+      btn.setAttribute('aria-label',({q:'Turn left',e:'Turn right',w:'Forward',s:'Reverse',a:'Strafe left',d:'Strafe right',' ':'Shoot'})[k]);
+      const press = value => {keys[k]=value;btn.classList.toggle('pressed',value)};
+      btn.onpointerdown = e => {btn.setPointerCapture(e.pointerId);press(true)};
+      btn.onpointerup = btn.onlostpointercapture = btn.onpointercancel = btn.onblur = () => press(false);
+      btn.onkeydown = e => {if(['Enter',' '].includes(e.key)){e.preventDefault();press(true)}};
+      btn.onkeyup = () => press(false);
+      btn.oncontextmenu = e => e.preventDefault();
+    });
+    function releaseControls(){
+      for(const key in keys) keys[key]=false;
+      document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'));
+    }
+    window.addEventListener('blur',releaseControls);
+
+    function getInput() { return { forward: (keys['w'] ? 1 : 0) - (keys['s'] ? 1 : 0), strafe: (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0), rotate: (keys['e'] ? 1 : 0) - (keys['q'] ? 1 : 0) } }
+    function getInput2() { return { forward: (keys['arrowup'] ? 1 : 0) - (keys['arrowdown'] ? 1 : 0), strafe: (keys['arrowright'] ? 1 : 0) - (keys['arrowleft'] ? 1 : 0), rotate: (keys['pagedown'] ? 1 : 0) - (keys['pageup'] ? 1 : 0) } }
+
+    // ══════════ PHYSICS (per-robot) ══════════
+    function stepDrive(r, dt, inputFn, shootKey) {
+      const maxSpd = 172, maxOmega = 360, accel = 8;
+      const sotmMaxSpd = 86;
+      if (r.demoActive && r.demoPath) {
+        const path = r.demoPath; const totalT = path[path.length - 1].t; const t = r.demoT % totalT;
+        let i = 0; for (; i < path.length - 1; i++) { if (t >= path[i].t && t < path[i + 1].t) break }
+        const frac = (t - path[i].t) / (path[i + 1].t - path[i].t);
+        const tx = lerp(path[i].x, path[i + 1].x, frac), ty = lerp(path[i].y, path[i + 1].y, frac);
+        r.robot.vx = (tx - r.robot.x) * 3; r.robot.vy = (ty - r.robot.y) * 3;
+        const spd = Math.sqrt(r.robot.vx ** 2 + r.robot.vy ** 2);
+        if (spd > sotmMaxSpd) { r.robot.vx *= sotmMaxSpd / spd; r.robot.vy *= sotmMaxSpd / spd }
+        if (spd > 1) r.robot.heading = rad2deg(Math.atan2(r.robot.vy, r.robot.vx));
+        r.robot.omega = 0; r.demoT += dt;
+      } else if (inputFn) {
+        const input = inputFn();
+        const enforceShootSpeed = document.getElementById('chk-shotspeed').checked;
+        const shooting = keys[shootKey || ' '] && enforceShootSpeed;
+        const driveSpd = shooting ? sotmMaxSpd : maxSpd;
+        const rotSpd = shooting ? maxOmega * 0.6 : maxOmega;
+        r.robot.vx += (input.strafe * driveSpd - r.robot.vx) * clamp(accel * dt, 0, 1);
+        r.robot.vy += (input.forward * driveSpd - r.robot.vy) * clamp(accel * dt, 0, 1);
+        r.robot.omega += (input.rotate * rotSpd - r.robot.omega) * clamp(accel * dt, 0, 1);
+      }
+      r.robot.x += r.robot.vx * dt; r.robot.y += r.robot.vy * dt; r.robot.heading += r.robot.omega * dt;
+      r.robot.x = clamp(r.robot.x, 20, FIELD.w - 20); r.robot.y = clamp(r.robot.y, 20, FIELD.h - 20);
+    }
+
+    function getPivotPos(r) {
+      const hr = deg2rad(r.robot.heading);
+      return { x: r.robot.x + PIVOT.x * Math.cos(hr) - PIVOT.y * Math.sin(hr), y: r.robot.y + PIVOT.x * Math.sin(hr) + PIVOT.y * Math.cos(hr) };
+    }
+
+    function stepTurretTarget(r, hub) {
+      const p = getPivotPos(r); const dx = hub.x - p.x, dy = hub.y - p.y;
+      const worldAngle = rad2deg(Math.atan2(dy, dx));
+      let target = normAngle(worldAngle - r.robot.heading);
+      const limit = r.limitsEnabled ? TURRET_LIMIT : 9999;
+      const candidates = [target, target + 360, target - 360];
+      let best = target, bestDist = Infinity;
+      for (const c of candidates) { if (Math.abs(c) > limit) continue; const d = Math.abs(c - r.turret.angle); if (d < bestDist) { bestDist = d; best = c } }
+      if (bestDist === Infinity) best = clamp(target, -limit, limit);
+      r.turret.prevTarget = r.turret.target; r.turret.target = best;
+    }
+
+    // Integral of exp(-k*t) from launch to t, including the zero-drag limit.
+    function driftTime(k,t){return k ? -Math.expm1(-k*t)/k : t}
+    function stepSOTM(r, hub) {
+      const p = getPivotPos(r); const rangeFt = dist(p, hub) / 12; const ft = interpLUT(FLIGHT_LUT, rangeFt);
+      r.sotm.flightTime = ft; const k = r.sotm.dragK;
+      const alpha = driftTime(k,ft);
+      r.virtualHub = { x: hub.x - r.robot.vx * alpha, y: hub.y - r.robot.vy * alpha };
+      stepTurretTarget(r, r.virtualHub);
+    }
+
+    function stepPID(r, dt) {
+      const g = r.gains; const error = normAngle(r.turret.target - r.turret.angle); r.turret.error = error;
+      const P = g.kP * error / 360;
+      if (!r.mm.active) r.turret.integral = clamp(r.turret.integral + error * dt, -500, 500);
+      const I = g.kI * r.turret.integral / 360;
+      const dErr = normAngle(error - r.turret.lastError) / dt; const D = g.kD * dErr / 360;
+      r.turret.lastError = error; let out = P + I + D;
+      if (r.friction > 0) {
+        const fV = r.friction * 0.3;
+        if (Math.abs(r.turret.vel) > 0.5) out -= sign(r.turret.vel) * fV;
+        else if (Math.abs(out) > fV) out -= sign(out) * fV;
+        else out = 0;
+      }
+      r.turret.motorOutput = clamp(out, -12, 12);
+    }
+
+    function stepFF(r, dt) {
+      const g = r.gains; if (!g.kV && !g.kS && !g.kA) return;
+      if (r.turret.prevTarget === null) return;
+      const rawDelta = normAngle(r.turret.target - r.turret.prevTarget); if (Math.abs(rawDelta) > 30) return;
+      const targetVel = rawDelta / dt; const prev = r.turret._prevTargetVel; r.turret._prevTargetVel = targetVel;
+      const targetAccel = (prev !== undefined) ? (targetVel - prev) / dt : 0;
+      const ff = g.kS * sign(targetVel) + g.kV * targetVel / 100 + g.kA * targetAccel / 1000;
+      r.turret.motorOutput = clamp(r.turret.motorOutput + ff, -12, 12);
+    }
+
+    function stepMotionMagic(r, dt) {
+      const rawDiff = r.turret.target - r.turret.angle;
+      if (!r.mm.active) { r.mm.active = true; r.turret.mode = 'mm'; r.turret.integral = 0 }
+      if (r.mm.active) {
+        const expoKv = 0.11, expoKa = 2.5;
+        const Vmax = 12 / expoKv, aMax = Vmax / (expoKa / expoKv);
+        const dTurns = rawDiff / 360;
+        const profileVelTurns = sign(dTurns) * Math.min(Math.sqrt(2 * Math.abs(dTurns) * aMax), Vmax);
+        r.mm.profileVel = profileVelTurns * 360;
+        const velError = r.mm.profileVel - r.turret.vel;
+        r.turret.vel += velError * clamp(20 * dt, 0, 1);
+        r.turret.angle += r.turret.vel * dt;
+        r.turret.motorOutput = clamp(expoKv * profileVelTurns + expoKa * velError / 360, -12, 12);
+        if (Math.abs(rawDiff) < 3 && Math.abs(r.turret.vel) < 15) {
+          r.mm.active = false; r.turret.mode = 'pid'; r.mm.profileVel = 0; r.turret.vel = 0;
+          r.turret.lastError = normAngle(r.turret.target - r.turret.angle);
+        }
+        r.mm._skipDynamics = true;
+      }
+    }
+
+    function stepPreWrap(r, dt) {
+      if (!r.limitsEnabled) return;
+      const margin = 30, ang = r.turret.angle;
+      const nearLimit = Math.abs(ang) > (TURRET_LIMIT - margin);
+      if (!nearLimit) r.wrap._cooldown = false;
+      if (nearLimit && !r.wrap.active && !r.wrap._cooldown) {
+        let candidate = ang; while (candidate > 180) candidate -= 360; while (candidate < -180) candidate += 360;
+        if (candidate > -TURRET_LIMIT && candidate < TURRET_LIMIT) {
+          r.wrap.active = true; r.wrap.target = candidate; r.wrap._cooldown = true;
+          r.turret.prevTarget = null; r.turret._prevTargetVel = undefined; r.turret.integral = 0;
+        }
+      } else if (r.wrap.active) {
+        if (Math.abs(r.turret.angle - r.wrap.target) < 5) {
+          r.wrap.active = false; r.turret.prevTarget = null; r.turret._prevTargetVel = undefined;
+        }
+      }
+    }
+
+    function stepVelocityFF(r, dt) {
+      if (r.turret.prevTarget === null) return;
+      const delta = normAngle(r.turret.target - r.turret.prevTarget); if (Math.abs(delta) > 20) return;
+      const ffKv = +document.getElementById('sl-vff-kv').value / 100;
+      const ffDb = +document.getElementById('sl-vff-db').value / 10000;
+      const deltaVel = delta / dt / 360; if (Math.abs(deltaVel) < ffDb) return;
+      if (Math.abs(r.turret.error) > 12 && sign(delta) !== sign(r.turret.error)) return;
+      const ff = ffKv * deltaVel + 0.58 * sign(deltaVel);
+      r.turret.motorOutput = clamp(r.turret.motorOutput + ff, -12, 12);
+      r.turret._ffV = ff; r.turret._delta = delta;
+    }
+
+    function stepReadiness(r, hub) {
+      const baseTol = +document.getElementById('sl-rdy-tol').value;
+      const tolPerM = +document.getElementById('sl-rdy-scale').value / 100;
+      const cycles = +document.getElementById('sl-rdy-cycles').value;
+      const rangeM = dist(r.robot, hub) * 0.0254; const tol = baseTol + tolPerM * rangeM;
+      const speedMs = Math.sqrt(r.robot.vx ** 2 + r.robot.vy ** 2) * 0.0254;
+      const inTol = Math.abs(r.turret.error) < tol && speedMs < 3.0;
+      if (inTol) { r.readiness.readyCount = (r.readiness.readyCount || 0) + 1; r.readiness.notReadyCount = 0 }
+      else { r.readiness.notReadyCount = (r.readiness.notReadyCount || 0) + 1; r.readiness.readyCount = 0 }
+      if (r.readiness.ready) { if (r.readiness.notReadyCount >= cycles) r.readiness.ready = false }
+      else { if (r.readiness.readyCount >= cycles) r.readiness.ready = true }
+      r.readiness.tolerance = tol;
+      r.readiness.count = r.readiness.ready ? r.readiness.notReadyCount : r.readiness.readyCount;
+    }
+
+    function applyTurretDynamics(r, dt) {
+      const voltage = r.turret.motorOutput;
+      const freeSpeed = 3300, stallAccelPerVolt = 667;
+      const backEmf = (r.turret.vel / freeSpeed) * 12;
+      const effectiveVoltage = clamp(voltage - backEmf, -12, 12);
+      r.turret.vel += effectiveVoltage * stallAccelPerVolt * dt;
+      r.turret.vel *= 0.998; r.turret.angle += r.turret.vel * dt;
+      if (r.limitsEnabled) { if (Math.abs(r.turret.angle) > TURRET_LIMIT) { r.turret.angle = clamp(r.turret.angle, -TURRET_LIMIT, TURRET_LIMIT); r.turret.vel = 0 } }
+      else { while (r.turret.angle > 360) r.turret.angle -= 360; while (r.turret.angle < -360) r.turret.angle += 360 }
+      if (isNaN(r.turret.angle) || isNaN(r.turret.vel)) { r.turret.angle = 0; r.turret.vel = 0; r.turret.motorOutput = 0; r.turret.integral = 0; r.turret.lastError = 0 }
+    }
+
+    // ══════════ BALL PHYSICS ══════════
+    function spawnBall(r, hub) {
+      if (r.ammo <= 0) return;
+      r.ammo--;
+      const p = getPivotPos(r); const hr = deg2rad(r.robot.heading); const turretWorld = hr + deg2rad(r.turret.angle);
+      const target = r.virtualHub || hub; const rangeIn = dist(p, target);
+      const flightTime = r.sotm.flightTime;
+      const horizSpeed = rangeIn / flightTime;
+      const vertSpeed = (HUB_TARGET_HEIGHT - MUZZLE_HEIGHT + 0.5 * GRAVITY * flightTime * flightTime) / flightTime;
+      r.balls.push({ x:p.x, y:p.y, z:MUZZLE_HEIGHT, age:0,
+        vx:horizSpeed*Math.cos(turretWorld), vy:horizSpeed*Math.sin(turretWorld),
+        carryX:r.robot.vx, carryY:r.robot.vy, k:r.sotm.dragK, vz:vertSpeed });
+    }
+
+    function advanceBall(b,dt,hub){
+      // Sample exactly at the descending root, even between rendering ticks.
+      const discriminant = b.vz*b.vz + 2*GRAVITY*(b.z-HUB_TARGET_HEIGHT);
+      const crossing = discriminant>0 ? (b.vz+Math.sqrt(discriminant))/GRAVITY : -1;
+      function point(t){
+        const drift=driftTime(b.k,t);
+        return {x:b.x+b.vx*t+b.carryX*drift, y:b.y+b.vy*t+b.carryY*drift};
+      }
+      if(crossing>0 && crossing<=dt && dist(point(crossing),hub)<=20) return true;
+      Object.assign(b,point(dt));
+      const decay=Math.exp(-b.k*dt);
+      b.carryX*=decay; b.carryY*=decay;
+      b.z+=b.vz*dt-GRAVITY*dt*dt/2;
+      b.vz-=GRAVITY*dt;
+      b.age+=dt;
+      return false;
+    }
+
+    function stepBalls(r, dt, hub, shootKey) {
+      r.shotTimer += dt;
+      const autoShoot = r.demoActive && (!trialState.active || trialState.phase === 'shoot');
+      const inAllianceZone = !trialState.active || r.robot.x < BLUE_HUB.x;
+      const shooting = (autoShoot || (keys[shootKey || ' '] && !r.demoActive)) && inAllianceZone;
+      if (shooting && r.shotTimer >= SHOT_INTERVAL && r.readiness.ready) { spawnBall(r, hub); r.shotTimer = 0 }
+      for (let i = r.balls.length - 1; i >= 0; i--) {
+        const b = r.balls[i];
+        if (advanceBall(b,dt,hub)) {
+          r.balls.splice(i,1);
+          if(trialState.active && r===sim) trialState.score++;
+          continue;
+        }
+        if (b.z <= 0) {
+          // Ball hit the ground — becomes a ground ball (can be picked up)
+          groundBalls.push({ x: b.x, y: b.y }); r.balls.splice(i, 1); continue;
+        }
+        if (b.age > 4) { r.balls.splice(i, 1); continue }
+      }
+    }
+
+    function pickupGroundBalls(r) {
+      if (r.ammo >= MAX_AMMO) return;
+      for (let i = groundBalls.length - 1; i >= 0; i--) {
+        if (r.ammo >= MAX_AMMO) break;
+        if (dist(r.robot, groundBalls[i]) < PICKUP_RADIUS) {
+          groundBalls.splice(i, 1); r.ammo++;
+        }
+      }
+    }
+
+    // ══════════ ROBOT UPDATE ══════════
+    function updateRobot(r, dt, hub, inputFn, shootKey) {
+      r.turret._ffV = 0; r.turret._delta = 0;
+      r.gains.kP = +document.getElementById('sl-kp').value;
+      r.gains.kI = +document.getElementById('sl-ki').value;
+      r.gains.kD = +document.getElementById('sl-kd').value;
+      r.gains.kS = +document.getElementById('sl-ks').value / 100;
+      r.gains.kV = +document.getElementById('sl-kv').value / 100;
+      r.gains.kA = +document.getElementById('sl-ka').value / 100;
+      r.friction = +document.getElementById('sl-friction').value;
+      r.sotm.dragK = +document.getElementById('sl-drag').value / 100;
+      r.limitsEnabled = document.getElementById('chk-limits').checked;
+
+      stepDrive(r, dt, inputFn, shootKey);
+      if (r.limitsEnabled) stepPreWrap(r, dt);
+
+      if (r.wrap.active) {
+        r.turret.target = r.wrap.target; r.turret.error = r.turret.target - r.turret.angle;
+        stepMotionMagic(r, dt);
+      } else {
+        stepSOTM(r, hub);
+        const rawDiff = r.turret.target - r.turret.angle;
+        const slewThreshold = +document.getElementById('sl-mm-thresh').value;
+        if (Math.abs(rawDiff) > slewThreshold) {
+          r.turret.error = rawDiff; stepMotionMagic(r, dt);
+        } else {
+          r.mm.active = false; r.turret.mode = 'pid'; r.mm.profileVel = 0;
+          stepPID(r, dt); stepFF(r, dt); stepVelocityFF(r, dt);
+        }
+      }
+      stepReadiness(r, hub);
+      if (r.mm._skipDynamics) {
+        r.mm._skipDynamics = false;
+        if (r.limitsEnabled && Math.abs(r.turret.angle) > TURRET_LIMIT) { r.turret.angle = clamp(r.turret.angle, -TURRET_LIMIT, TURRET_LIMIT); r.turret.vel = 0 }
+        else if (!r.limitsEnabled) { while (r.turret.angle > 360) r.turret.angle -= 360; while (r.turret.angle < -360) r.turret.angle += 360 }
+      } else { applyTurretDynamics(r, dt) }
+      stepBalls(r, dt, hub, shootKey);
+      pickupGroundBalls(r);
+      // Graph
+      r.graph.angle.push(r.turret.angle); r.graph.target.push(r.turret.target); r.graph.error.push(r.turret.error);
+      if (r.graph.angle.length > 250) { r.graph.angle.shift(); r.graph.target.shift(); r.graph.error.shift() }
+    }
+
+    // ══════════ TRIAL MODE ══════════
+    function spawnTrialBalls() {
+      groundBalls = [];
+      // 5 cols × 20 rows centered on field (5 wide, 20 tall)
+      const cx = FIELD.w / 2, cy = FIELD.h / 2;
+      const spacing = 12; // inches between balls
+      for (let row = 0; row < 20; row++) {
+        for (let col = 0; col < 5; col++) {
+          groundBalls.push({ x: cx + (col - 2) * spacing, y: cy + (row - 9.5) * spacing });
+        }
+      }
+    }
+
+    // Collect path: weaves through the neutral zone ball grid (centered at x=325, y=158)
+    const TRIAL_PATH_COLLECT = [
+      { x: 140, y: 158, t: 0 }, { x: 300, y: 100, t: 2 }, { x: 325, y: 130, t: 3 }, { x: 350, y: 160, t: 4 },
+      { x: 325, y: 190, t: 5 }, { x: 300, y: 220, t: 6 }, { x: 350, y: 250, t: 7 }, { x: 325, y: 158, t: 8 }
+    ];
+    // Shoot path: stays in blue alliance zone (left of blue hub, x < 140), weaves while shooting
+    const TRIAL_PATH_SHOOT = [
+      { x: 50, y: 50, t: 0 }, { x: 80, y: 180, t: 2 }, { x: 120, y: 220, t: 4 }, { x: 60, y: 158, t: 6 }, { x: 120, y: 100, t: 8 }
+    ];
+    // Return path: blue alliance zone back to neutral zone for reload
+    const TRIAL_PATH_RETURN = [
+      { x: 80, y: 158, t: 0 }, { x: 200, y: 158, t: 1.5 }, { x: 325, y: 158, t: 3 }
+    ];
+
+    function updateTrial(dt) {
+      if (!trialState.active) return;
+      trialState.timer -= dt;
+      if (trialState.timer <= 0) { endTrial(); return }
+
+      const s = sim;
+      if (trialState.phase === 'collect') {
+        s.demoActive = true; s.demoPath = TRIAL_PATH_COLLECT;
+        if (s.ammo >= MAX_AMMO || trialState.pathT > TRIAL_PATH_COLLECT[TRIAL_PATH_COLLECT.length - 1].t * 1.2) {
+          trialState.phase = 'shoot'; trialState.pathT = 0; s.demoT = 0;
+        }
+        trialState.pathT += dt;
+      } else if (trialState.phase === 'shoot') {
+        s.demoActive = true; s.demoPath = TRIAL_PATH_SHOOT;
+        // Auto-shooting handled by stepBalls via r.demoActive check
+        if (s.ammo <= 0 && s.balls.length === 0) {
+          trialState.cycle++;
+          if (trialState.cycle >= TRIAL_CYCLES) { endTrial(); return }
+          trialState.phase = 'return'; trialState.pathT = 0; s.demoT = 0;
+        }
+        trialState.pathT += dt;
+      } else if (trialState.phase === 'return') {
+        s.demoActive = true; s.demoPath = TRIAL_PATH_RETURN;
+        if (trialState.pathT > TRIAL_PATH_RETURN[TRIAL_PATH_RETURN.length - 1].t * 1.1) {
+          trialState.phase = 'collect'; trialState.pathT = 0; s.demoT = 0;
+        }
+        trialState.pathT += dt;
+      }
+
+      // UI
+      document.getElementById('score-val').textContent = trialState.score;
+      document.getElementById('timer-val').textContent = Math.ceil(trialState.timer) + 's';
+      document.getElementById('ammo-val').textContent = sim.ammo === Infinity ? '∞' : sim.ammo;
+      document.getElementById('cycle-val').textContent = trialState.cycle + '/' + TRIAL_CYCLES;
+    }
+
+    function startTrial() {
+      mode = 'trial'; trialState = { active: true, score: 0, timer: TRIAL_DURATION, cycle: 0, phase: 'collect', pathT: 0 };
+      resetRobot(sim, 80, 158, 0); sim.ammo = 0;
+      spawnTrialBalls();
+      document.getElementById('score-bar').style.display = 'block';
+      updateModeButtons();
+    }
+
+    function endTrial() {
+      trialState.active = false; keys[' '] = false;
+      sim.demoActive = false;
+      // Prompt for name if high score
+      const score = trialState.score;
+      let name = 'Anonymous';
+      if (highScores.length < 5 || score > highScores[highScores.length - 1].score) {
+        const n = prompt('Trial complete! Score: ' + score + '. Enter your name for the high score list:', 'Player');
+        if (n) name = n;
+        highScores.push({ name, score, date: new Date().toLocaleDateString() });
+        highScores.sort((a, b) => b.score - a.score);
+        highScores = highScores.slice(0, 5);
+        try { localStorage.setItem('frc1756_turret_hs', JSON.stringify(highScores)); } catch { /* Session only */ }
+      }
+      renderHighScores();
+      setMode('demo');
+    }
+
+    function renderHighScores() {
+      const el = document.getElementById('hs-list');
+      el.replaceChildren();
+      if (!highScores.length) return;
+      el.textContent = '🏆 High Scores';
+      highScores.forEach((h,i) => {
+        const row = document.createElement('div');
+        const name = document.createElement('span');
+        name.className = 'hs-name';
+        name.textContent = (i+1)+'. '+h.name;
+        row.append(name, h.score+' pts');
+        el.append(row);
+      });
+    }
+
+    // ══════════ MAIN UPDATE ══════════
+    function update() {
+      if (trialState.active) updateTrial(DT);
+
+      // Cancel demo on WASD input (manual mode)
+      if (mode === 'manual' && sim.demoActive && (keys['w'] || keys['a'] || keys['s'] || keys['d'] || keys['q'] || keys['e'])) {
+        sim.demoActive = false;
+      }
+
+      const inputFn = mode === 'manual' ? getInput : null;
+      updateRobot(sim, DT, BLUE_HUB, inputFn, ' '); // P1 shoots with spacebar
+
+      // Player 2 (shoots with Enter key)
+      if (sim2) {
+        updateRobot(sim2, DT, RED_HUB, getInput2, 'enter');
+      }
+    }
+
+    // ══════════ RENDERER ══════════
+    function drawRobot(r, color) {
+      const [rcx, rcy] = toC(r.robot.x, r.robot.y);
+      const hr = deg2rad(r.robot.heading); const ta = deg2rad(r.turret.angle);
+      const sw = fw(CHASSIS.w / 2), sh = fw(CHASSIS.h / 2);
+      ctx.save(); ctx.translate(rcx, rcy); ctx.rotate(-hr);
+      ctx.fillStyle = color || '#ddd'; ctx.fillRect(-sw, -sh, sw * 2, sh * 2);
+      ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.strokeRect(-sw, -sh, sw * 2, sh * 2);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([mx, my]) => { ctx.fillStyle = '#888'; ctx.beginPath(); ctx.arc(mx * sw * 0.75, my * sh * 0.75, 2, 0, Math.PI * 2); ctx.fill() });
+      ctx.fillStyle = '#4af'; ctx.beginPath(); ctx.moveTo(sh + 2, 0); ctx.lineTo(sh - 5, -4); ctx.lineTo(sh - 5, 4); ctx.fill();
+      const px = PIVOT.x * SCALE, py = PIVOT.y * SCALE;
+      const tRad = deg2rad(r.turret.angle), tl = fw(14);
+      ctx.strokeStyle = r.mm.active ? '#4af' : '#ff0'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(-tRad) * tl, py + Math.sin(-tRad) * tl); ctx.stroke();
+      ctx.fillStyle = r.mm.active ? '#4af' : '#ff0'; ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.drawImage(offCanvas, 0, 0);
+
+      // Ground balls
+      for (const gb of groundBalls) {
+        const [gx, gy] = toC(gb.x, gb.y);
+        ctx.beginPath(); ctx.arc(gx, gy, fw(BALL_DIAM / 2), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(200,180,30,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(200,180,30,0.8)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+
+      // Virtual target
+      if (sim.virtualHub) {
+        const [cx, cy] = toC(sim.virtualHub.x, sim.virtualHub.y); const [hx, hy] = toC(BLUE_HUB.x, BLUE_HUB.y);
+        ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,255,0,0.3)'; ctx.fill();
+        ctx.strokeStyle = '#0f0'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(0,255,0,0.2)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+      }
+      // Readiness ring
+      if (sim.readiness.tolerance) {
+        const [hx, hy] = toC(BLUE_HUB.x, BLUE_HUB.y); const tolRad = deg2rad(sim.readiness.tolerance);
+        const hubAngle = Math.atan2(BLUE_HUB.y - sim.robot.y, BLUE_HUB.x - sim.robot.x);
+        ctx.fillStyle = sim.readiness.ready ? 'rgba(0,200,0,0.1)' : 'rgba(200,0,0,0.08)';
+        ctx.strokeStyle = sim.readiness.ready ? '#0f0' : '#f4444488'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.arc(hx, hy, 28, -hubAngle - tolRad + Math.PI, -hubAngle + tolRad + Math.PI);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      // Velocity vector
+      const spd = Math.sqrt(sim.robot.vx ** 2 + sim.robot.vy ** 2);
+      if (spd > 3) {
+        const [cx, cy] = toC(sim.robot.x, sim.robot.y); const a = Math.atan2(sim.robot.vy, sim.robot.vx);
+        const len = Math.min(spd * 0.4, 30); const ex = cx + Math.cos(-a) * len, ey = cy + Math.sin(-a) * len;
+        ctx.strokeStyle = '#f80'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+        const ha = Math.atan2(ey - cy, ex - cx); ctx.fillStyle = '#f80'; ctx.beginPath(); ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - 7 * Math.cos(ha - 0.4), ey - 7 * Math.sin(ha - 0.4)); ctx.lineTo(ex - 7 * Math.cos(ha + 0.4), ey - 7 * Math.sin(ha + 0.4)); ctx.fill();
+      }
+      // Error arc
+      const [rcx, rcy] = toC(sim.robot.x, sim.robot.y);
+      const hr = deg2rad(sim.robot.heading), ta = deg2rad(sim.turret.angle);
+      const hubAng = Math.atan2(BLUE_HUB.y - sim.robot.y, BLUE_HUB.x - sim.robot.x);
+      const turretWorld = hr + ta;
+      if (Math.abs(sim.turret.error) > 1) {
+        ctx.strokeStyle = 'rgba(255,100,50,0.4)'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(rcx, rcy, 22, -turretWorld, -hubAng, turretWorld > hubAng); ctx.stroke(); ctx.setLineDash([]);
+      }
+      // FOV
+      const fovHalf = deg2rad(29.8); ctx.fillStyle = 'rgba(255,255,0,0.04)';
+      ctx.beginPath(); ctx.moveTo(rcx, rcy); ctx.arc(rcx, rcy, fw(80), -turretWorld - fovHalf, -turretWorld + fovHalf); ctx.closePath(); ctx.fill();
+
+      // Blue robot
+      drawRobot(sim, '#ddd');
+      // Red robot
+      if (sim2) drawRobot(sim2, '#f88');
+
+      // Balls (both robots)
+      function drawBalls(r) {
+        for (const b of r.balls) {
+          const [bx, by] = toC(b.x, b.y); const baseR = fw(BALL_DIAM / 2);
+          const heightScale = 1 + b.z / 150; const radius = Math.max(baseR * heightScale, 2);
+          const bright = Math.min(200 + b.z * 0.5, 255) | 0;
+          ctx.fillStyle = `rgba(${bright},${bright * 0.85 | 0},0,0.85)`; ctx.strokeStyle = `rgba(${bright},${bright * 0.7 | 0},0,1)`;
+          ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx, by, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (b.z > 5) { ctx.fillStyle = `rgba(0,0,0,${Math.max(0.1, 0.3 - b.z / 400)})`; ctx.beginPath(); ctx.ellipse(bx, by + radius * 0.3, baseR * 0.7, baseR * 0.3, 0, 0, Math.PI * 2); ctx.fill() }
+        }
+      }
+      drawBalls(sim);
+      if (sim2) drawBalls(sim2);
+
+      // Controls hint
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(CW - 85, CH - 58, 80, 52);
+      ctx.fillStyle = '#777'; ctx.font = '8px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('[W]', CW - 45, CH - 46); ctx.fillText('[A][S][D]', CW - 45, CH - 34); ctx.fillText('[Q]rot[E]', CW - 45, CH - 22);
+      ctx.fillStyle = keys[' '] ? '#ff0' : '#555'; ctx.fillText('[SPACE]fire', CW - 45, CH - 10);
+
+      // Ready banner
+      if (sim.readiness.ready) {
+        ctx.fillStyle = 'rgba(0,180,0,0.15)'; ctx.fillRect(CW / 2 - 90, 8, 180, 26);
+        ctx.fillStyle = '#0f0'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('READY TO SHOOT', CW / 2, 26);
+      }
+      if (sim.mm.active) { ctx.fillStyle = 'rgba(68,170,255,0.2)'; ctx.beginPath(); ctx.arc(rcx, rcy, 10, 0, Math.PI * 2); ctx.fill() }
+      if (sim.limitsEnabled) {
+        const gx = CW - 200, gy = 8, gw = 180, gh = 16; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(gx, gy, gw, gh);
+        ctx.fillStyle = '#2a2a3e'; ctx.fillRect(gx + 1, gy + 1, gw - 2, gh - 2); ctx.fillStyle = 'rgba(255,0,0,0.25)';
+        const zw = 30 / 540 * gw; ctx.fillRect(gx + 1, gy + 1, zw, gh - 2); ctx.fillRect(gx + gw - 1 - zw, gy + 1, zw, gh - 2);
+        const pos = gx + 1 + (sim.turret.angle + 270) / 540 * (gw - 2); ctx.fillStyle = '#ff0'; ctx.fillRect(pos - 1, gy + 1, 3, gh - 2);
+        ctx.fillStyle = '#666'; ctx.font = '7px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('-270°', gx + 12, gy + gh + 8); ctx.fillText('+270°', gx + gw - 12, gy + gh + 8);
+      }
+      // Trial score overlay
+      if (trialState.active) {
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(4, 4, 120, 20);
+        ctx.fillStyle = '#ff0'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText('Score: ' + trialState.score + '  Ammo: ' + (sim.ammo === Infinity ? '∞' : sim.ammo), 8, 18);
+      }
+
+      updateGauges(); renderGraph();
+    }
+
+    // ══════════ GRAPH ══════════
+    const graphCanvas = document.getElementById('graphCanvas');
+    const gctx = graphCanvas.getContext('2d');
+    let GW, GH;
+    function sizeGraph(){
+      GW=graphCanvas.width=Math.max(300,graphCanvas.clientWidth);
+      GH=graphCanvas.height=170;
+    }
+    sizeGraph();
+    window.addEventListener('resize',()=>{sizeGraph();renderGraph()});
+
+    function renderGraph() {
+      byId('summary').textContent='Solid · turret '+sim.turret.angle.toFixed(1)+'°   /   dashed · target '+sim.turret.target.toFixed(1)+'°   /   dotted · error '+sim.turret.error.toFixed(1)+'°   /   in flight '+sim.balls.length;
+      const g = sim.graph; if (g.angle.length < 2) return;
+      gctx.fillStyle = '#0d0d1a'; gctx.fillRect(0, 0, GW, GH);
+      const pad = { l: 48, r: 48, t: 15, b: 18 }, pw = GW - pad.l - pad.r, ph = GH - pad.t - pad.b, n = g.angle.length;
+      let yMin = Infinity, yMax = -Infinity;
+      for (let i = 0; i < n; i++) { const a = g.angle[i], t = g.target[i]; if (a < yMin) yMin = a; if (a > yMax) yMax = a; if (t < yMin) yMin = t; if (t > yMax) yMax = t }
+      const range = Math.max(yMax - yMin, 40), mid = (yMax + yMin) / 2; yMin = mid - range * 0.55; yMax = mid + range * 0.55;
+      let eMax = 0; for (let i = 0; i < n; i++) { if (Math.abs(g.error[i]) > eMax) eMax = Math.abs(g.error[i]) }
+      eMax = Math.max(Math.ceil(Math.max(eMax, 5) / 5) * 5, 5);
+      function xPos(i) { return pad.l + i / (n - 1) * pw }
+      function yPos(v) { return pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph }
+      function ePos(v) { return pad.t + (1 - ((v / eMax) * 0.5 + 0.5)) * ph }
+      gctx.strokeStyle = '#1a1a2e'; gctx.lineWidth = 1;
+      const niceStep = range > 200 ? 90 : range > 80 ? 30 : range > 30 ? 10 : 5;
+      for (let v = Math.ceil(yMin / niceStep) * niceStep; v <= yMax; v += niceStep) {
+        const y = yPos(v); gctx.beginPath(); gctx.moveTo(pad.l, y); gctx.lineTo(pad.l + pw, y); gctx.stroke();
+        gctx.fillStyle = '#ddd'; gctx.font = '12px system-ui'; gctx.textAlign = 'right'; gctx.fillText(v.toFixed(0) + '°', pad.l - 3, y + 3);
+      }
+      const eStep = eMax > 40 ? 20 : eMax > 15 ? 10 : eMax > 5 ? 5 : 2;
+      for (let v = -eMax; v <= eMax; v += eStep) {
+        const y = ePos(v); if (y > pad.t + 2 && y < pad.t + ph - 2) {
+          gctx.strokeStyle = v === 0 ? '#333' : '#1a1a2e'; gctx.lineWidth = v === 0 ? 1 : 0.5; gctx.setLineDash(v === 0 ? [4, 4] : []);
+          gctx.beginPath(); gctx.moveTo(pad.l, y); gctx.lineTo(pad.l + pw, y); gctx.stroke(); gctx.setLineDash([]);
+          gctx.fillStyle = 'rgba(255,140,50,0.6)'; gctx.font = '12px system-ui'; gctx.textAlign = 'left';
+          gctx.fillText((v >= 0 ? '+' : '') + v + '°', pad.l + pw + 3, y + 3);
+        }
+      }
+      gctx.save(); gctx.fillStyle = '#ddd'; gctx.font = '12px system-ui'; gctx.textAlign = 'center'; gctx.translate(8, pad.t + ph / 2); gctx.rotate(-Math.PI / 2); gctx.fillText('Turret Angle', 0, 0); gctx.restore();
+      gctx.save(); gctx.fillStyle = 'rgba(255,140,50,0.7)'; gctx.font = '12px system-ui'; gctx.textAlign = 'center'; gctx.translate(GW - 6, pad.t + ph / 2); gctx.rotate(Math.PI / 2); gctx.fillText('Error', 0, 0); gctx.restore();
+      const zeroEY = ePos(0); gctx.fillStyle = 'rgba(255,140,50,0.12)'; gctx.beginPath(); gctx.moveTo(xPos(0), zeroEY);
+      for (let i = 0; i < n; i++)gctx.lineTo(xPos(i), ePos(g.error[i])); gctx.lineTo(xPos(n - 1), zeroEY); gctx.closePath(); gctx.fill();
+      gctx.setLineDash([2,3]); gctx.strokeStyle = 'rgba(255,140,50,0.9)'; gctx.lineWidth = 1.5; gctx.beginPath();
+      for (let i = 0; i < n; i++) { const x = xPos(i), y = ePos(g.error[i]); if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y) } gctx.stroke();
+      gctx.strokeStyle = 'rgba(0,200,0,0.5)'; gctx.lineWidth = 1.5; gctx.setLineDash([4, 3]); gctx.beginPath();
+      for (let i = 0; i < n; i++) { const x = xPos(i), y = yPos(g.target[i]); if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y) } gctx.stroke(); gctx.setLineDash([]);
+      gctx.strokeStyle = '#fff'; gctx.lineWidth = 1.5; gctx.beginPath();
+      for (let i = 0; i < n; i++) { const x = xPos(i), y = yPos(g.angle[i]); if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y) } gctx.stroke();
+      gctx.strokeStyle = '#333'; gctx.lineWidth = 1; gctx.strokeRect(pad.l, pad.t, pw, ph);
+      gctx.fillStyle = '#ccc'; gctx.font = '12px system-ui'; gctx.textAlign = 'center'; gctx.fillText('5s ago', pad.l, GH - 3); gctx.fillText('now', pad.l + pw, GH - 3);
+      gctx.textAlign = 'left'; gctx.font = '12px system-ui'; const lx = pad.l + pw / 2 - 78, ly = pad.t + 10;
+      gctx.fillStyle = '#0d0d1a'; gctx.fillRect(lx - 3, ly - 9, 166, 16);
+      gctx.strokeStyle = '#fff'; gctx.lineWidth = 2; gctx.beginPath(); gctx.moveTo(lx, ly); gctx.lineTo(lx + 12, ly); gctx.stroke();
+      gctx.fillStyle = '#ccc'; gctx.fillText('Actual', lx + 15, ly + 3);
+      gctx.strokeStyle = 'rgba(0,200,0,0.7)'; gctx.setLineDash([4, 3]); gctx.beginPath(); gctx.moveTo(lx + 52, ly); gctx.lineTo(lx + 64, ly); gctx.stroke(); gctx.setLineDash([]);
+      gctx.fillStyle = 'rgba(0,200,0,0.8)'; gctx.fillText('Target', lx + 67, ly + 3);
+      gctx.fillStyle = 'rgba(255,140,50,0.6)'; gctx.fillRect(lx + 119, ly - 3, 12, 6);
+      gctx.fillStyle = 'rgba(255,140,50,0.8)'; gctx.fillText('Err', lx + 134, ly + 3);
+    }
+
+    function updateGauges() {
+      const spdMs = Math.sqrt(sim.robot.vx ** 2 + sim.robot.vy ** 2) * 0.0254;
+      const rangeFt = dist(getPivotPos(sim), BLUE_HUB) / 12;
+      document.getElementById('g-angle').textContent = sim.turret.angle.toFixed(1) + '°';
+      document.getElementById('g-error').textContent = Math.abs(sim.turret.error).toFixed(1) + '°';
+      document.getElementById('g-output').textContent = sim.turret.motorOutput.toFixed(2) + 'V';
+      document.getElementById('g-speed').textContent = spdMs.toFixed(1) + ' m/s';
+      document.getElementById('g-range').textContent = rangeFt.toFixed(1) + ' ft';
+      document.getElementById('g-ft').textContent = sim.sotm.flightTime.toFixed(2) + 's';
+      const cycles = +document.getElementById('sl-rdy-cycles').value;
+      document.getElementById('g-debounce').textContent = sim.readiness.count + '/' + cycles;
+      document.getElementById('g-angle-bar').style.width = (50 + sim.turret.angle / 540 * 50) + '%';
+      document.getElementById('g-error-bar').style.width = Math.min(Math.abs(sim.turret.error) / 90 * 100, 100) + '%';
+      document.getElementById('g-output-bar').style.width = Math.abs(sim.turret.motorOutput) / 12 * 100 + '%';
+      document.getElementById('g-speed-bar').style.width = Math.min(spdMs / 4 * 100, 100) + '%';
+      document.getElementById('g-range-bar').style.width = Math.min(rangeFt / 20 * 100, 100) + '%';
+      const isMM = sim.mm.active || sim.wrap.active;
+      document.getElementById('ind-pid').className = 'indicator' + (isMM ? '' : ' on pid');
+      document.getElementById('ind-mm').className = 'indicator' + (isMM ? ' on mm' : '');
+      document.getElementById('ind-mm-label').textContent = sim.wrap.active ? 'Wrapping' : 'MotionMagic';
+      const rdyEl = document.getElementById('g-ready');
+      rdyEl.textContent = sim.readiness.ready ? 'READY' : 'NOT READY'; rdyEl.style.color = sim.readiness.ready ? '#0f0' : '#f44';
+    }
+
+    // ══════════ SLIDER LABELS ══════════
+    const sliderMap = [
+      ['sl-kp', 'sl-kp-v', v => v], ['sl-ki', 'sl-ki-v', v => v], ['sl-kd', 'sl-kd-v', v => v], ['sl-friction', 'sl-friction-v', v => v],
+      ['sl-ks', 'sl-ks-v', v => (v / 100).toFixed(2)], ['sl-kv', 'sl-kv-v', v => (v / 100).toFixed(2)], ['sl-ka', 'sl-ka-v', v => (v / 100).toFixed(2)],
+      ['sl-drag', 'sl-drag-v', v => (v / 100).toFixed(2)], ['sl-mm-thresh', 'sl-mm-thresh-v', v => v + '°'],
+      ['sl-vff-kv', 'sl-vff-kv-v', v => (v / 100).toFixed(2)], ['sl-vff-db', 'sl-vff-db-v', v => (v / 10000).toFixed(4)],
+      ['sl-rdy-tol', 'sl-rdy-tol-v', v => v + '°'], ['sl-rdy-scale', 'sl-rdy-scale-v', v => (v / 100).toFixed(2)], ['sl-rdy-cycles', 'sl-rdy-cycles-v', v => v],
+    ];
+    sliderMap.forEach(([sid, lid, fmt]) => { const sl = document.getElementById(sid), lb = document.getElementById(lid); if (sl && lb) sl.oninput = () => { lb.textContent = fmt(+sl.value) } });
+    document.querySelectorAll('.section h3').forEach(h => {
+      h.tabIndex=0;
+      h.setAttribute('role','button');
+      h.setAttribute('aria-expanded',h.parentElement.classList.contains('open'));
+      h.onclick=()=>h.setAttribute('aria-expanded',h.parentElement.classList.toggle('open'));
+      h.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();h.click()}};
+    });
+
+    // ══════════ MODE MANAGEMENT ══════════
+    function setMode(m) {
+      releaseControls();
+      if(sim2)sim2.demoActive=m!=='manual';
+      mode = m;
+      if (m === 'demo') {
+        sim.demoActive = true; sim.demoPath = DEMO_PATHS.full; sim.demoT = 0; sim.ammo = Infinity;
+        document.getElementById('touch-controls').style.display = 'none';
+        document.getElementById('bubble').innerHTML = '🤖 Demo mode — robot drives and shoots automatically. Press <strong>Manual</strong> for WASD+QE control, or <strong>Trial</strong> for a scored challenge!';
+      } else if (m === 'manual') {
+        sim.demoActive = false; sim.ammo = Infinity;
+        document.getElementById('touch-controls').style.display = 'flex';
+        document.getElementById('bubble').innerHTML = '🎮 Manual mode — <strong>WASD+QE</strong> to drive, <strong>SPACE</strong> to shoot. On mobile use the touch buttons below the field.';
+      } else if (m === 'trial') {
+        startTrial();
+        document.getElementById('touch-controls').style.display = 'none';
+        document.getElementById('bubble').innerHTML = '🏆 Trial mode — auto-driven robot collects balls and shoots for score. Tune the sliders to maximize accuracy!';
+      }
+      if (m !== 'trial') {
+        trialState.active = false; groundBalls = [];
+        document.getElementById('score-bar').style.display = 'none';
+      }
+      updateModeButtons();
+    }
+
+    function updateModeButtons() {
+      for(const m of ['manual','demo','trial']) byId('btn-'+m).setAttribute('aria-pressed',mode===m);
+      document.getElementById('btn-demo').classList.toggle('active', mode === 'demo');
+      document.getElementById('btn-manual').classList.toggle('active', mode === 'manual');
+      document.getElementById('btn-trial').classList.toggle('active', mode === 'trial');
+    }
+
+    // ══════════ BUTTONS ══════════
+    const SLIDER_DEFAULTS = { 'sl-kp': 400, 'sl-ki': 0, 'sl-kd': 7, 'sl-friction': 0, 'sl-ks': 58, 'sl-kv': 133, 'sl-ka': 41, 'sl-drag': 50, 'sl-mm-thresh': 120, 'sl-vff-kv': 266, 'sl-vff-db': 30, 'sl-rdy-tol': 5, 'sl-rdy-scale': 20, 'sl-rdy-cycles': 3 };
+    document.getElementById('btn-reset').onclick = () => {
+      for (const [id, val] of Object.entries(SLIDER_DEFAULTS)) { const el = document.getElementById(id); if (el) { el.value = val; el.dispatchEvent(new Event('input')) } }
+      document.getElementById('chk-limits').checked = false; document.getElementById('chk-shotspeed').checked = true;
+      resetRobot(sim, 400, 220, -30); setMode(mode);render();
+    };
+    document.getElementById('btn-demo').onclick = () => setMode('demo');
+    byId('btn-manual').onclick = () => {
+      setMode('manual');
+      byId('fieldCanvas').focus({preventScroll:true});
+      if(innerWidth<=700) byId('fieldCanvas').scrollIntoView({block:'start'});
+    };
+    document.getElementById('btn-trial').onclick = () => setMode('trial');
+
+    // Player 2 toggle
+    document.getElementById('chk-p2').addEventListener('change', e => {
+      if (e.target.checked) { sim2 = createRobot(FIELD.w - 80, 158, 180); sim2.demoActive = mode!=='manual'; sim2.demoPath = DEMO_PATHS.full; sim2.demoT = 7 }
+      else { sim2 = null }
+    });
+
+    // ══════════ INIT ══════════
+    setMode('demo');
+    renderHighScores();
+    const unitsBySlider = {
+      'sl-kp':'V/turn','sl-ki':'V/(turn·s)','sl-kd':'V·s/turn',
+      'sl-friction':'steps of 0.3 V','sl-ks':'V','sl-kv':'V per 100 degrees/s',
+      'sl-ka':'V per 1000 degrees/s²','sl-drag':'per second',
+      'sl-vff-kv':'V·s/turn','sl-vff-db':'turns/s','sl-rdy-scale':'degrees/m','sl-rdy-cycles':'cycles'
+    };
+    labelSliders();
+    function singleStep(){update();render()}
+    const simTimer = setInterval(() => { if(!paused) singleStep() }, DT * 1000);
+    render();
+  </script>
+</body>
+
+</html>
