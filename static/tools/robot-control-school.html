@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robot Control School</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);min-height:100vh;color:#fff;padding:16px;}
+h1{text-align:center;font-size:2rem;margin-bottom:4px;background:linear-gradient(90deg,#00d2ff,#ff6ec7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.subtitle{text-align:center;color:#aaa;margin-bottom:16px;font-size:.9rem;}
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:18px;flex-wrap:wrap;}
+.tab{padding:8px 14px;border-radius:24px;border:2px solid transparent;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .2s;background:rgba(255,255,255,.08);color:#ccc;}
+.tab.active{background:linear-gradient(135deg,#00d2ff,#7b2ff7);color:#fff;border-color:rgba(255,255,255,.3);}
+.tab:hover:not(.active){background:rgba(255,255,255,.15);color:#fff;}
+.panel{display:none;}.panel.active{display:block;}
+.card{background:rgba(255,255,255,.07);border-radius:16px;padding:18px;margin-bottom:14px;border:1px solid rgba(255,255,255,.1);}
+.card h2{font-size:1.1rem;margin-bottom:8px;}.card p{font-size:.88rem;color:#ccc;line-height:1.55;}
+.track{width:100%;height:56px;background:rgba(0,0,0,.3);border-radius:28px;border:2px solid rgba(255,255,255,.15);position:relative;overflow:hidden;margin:12px 0;}
+.track-fill{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,#7b2ff7,#00d2ff);border-radius:28px;opacity:.3;}
+.robot-token{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#ff6ec7,#f5af19);display:flex;align-items:center;justify-content:center;font-size:1.5rem;box-shadow:0 0 18px rgba(255,110,199,.6);}
+.target-flag{position:absolute;top:-4px;width:4px;height:64px;background:#0f0;border-radius:2px;cursor:ew-resize;}
+.target-flag::after{content:'🏁';position:absolute;top:-4px;left:4px;font-size:1.1rem;}
+.gauges{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.gauge{flex:1;min-width:100px;background:rgba(0,0,0,.3);border-radius:12px;padding:9px 12px;border:1px solid rgba(255,255,255,.1);}
+.gauge-label{font-size:.72rem;color:#aaa;margin-bottom:3px;}.gauge-value{font-size:1.25rem;font-weight:700;}
+.gauge-bar{height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:5px;overflow:hidden;}
+.gauge-bar-fill{height:100%;border-radius:3px;transition:width .05s;}
+.controls{display:flex;flex-direction:column;gap:10px;margin-top:10px;}
+.slider-row{display:flex;align-items:center;gap:8px;}
+.slider-row label{font-size:.82rem;width:138px;flex-shrink:0;color:#ccc;}
+.slider-row input[type=range]{flex:1;accent-color:#00d2ff;}
+.slider-row span{width:52px;text-align:right;font-weight:700;color:#00d2ff;font-size:.9rem;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+.btn{padding:9px 16px;border-radius:20px;border:none;cursor:pointer;font-weight:700;font-size:.88rem;transition:all .15s;}
+.btn-go{background:linear-gradient(135deg,#11998e,#38ef7d);color:#000;}
+.btn-stop{background:linear-gradient(135deg,#c94b4b,#4b134f);color:#fff;}
+.btn-reset{background:rgba(255,255,255,.15);color:#fff;}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.4);}
+.bubble{background:rgba(0,210,255,.1);border-left:4px solid #00d2ff;border-radius:0 12px 12px 0;padding:11px 14px;font-size:.88rem;color:#ddf;line-height:1.6;margin-bottom:12px;}
+.bubble.warn{background:rgba(255,150,0,.1);border-color:#ffa500;color:#ffe0b0;}
+.bubble.good{background:rgba(50,220,100,.1);border-color:#32dc64;color:#c0ffd0;}
+.bubble.bad{background:rgba(220,50,50,.1);border-color:#dc3232;color:#ffd0d0;}
+/* kI bucket */
+.bucket-wrap{display:flex;gap:16px;align-items:flex-end;margin:12px 0;}
+.bucket{width:60px;flex-shrink:0;}
+.bucket-label{font-size:.75rem;color:#aaa;text-align:center;margin-bottom:4px;}
+.bucket-outer{width:60px;height:100px;border:3px solid rgba(255,255,255,.3);border-top:none;border-radius:0 0 8px 8px;position:relative;overflow:hidden;background:rgba(0,0,0,.3);}
+.bucket-fill{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(0deg,#00d2ff,#7b2ff7);transition:height .1s;}
+.drip{position:absolute;width:8px;height:8px;border-radius:50%;background:#00d2ff;top:-12px;left:50%;transform:translateX(-50%);animation:drip 1s infinite;}
+@keyframes drip{0%{top:-12px;opacity:1;}100%{top:100px;opacity:0;}}
+/* kD graph */
+.mini-graph{width:100%;height:80px;background:rgba(0,0,0,.3);border-radius:10px;overflow:hidden;position:relative;margin:10px 0;}
+/* arm for kG */
+.arm-wrap{display:flex;justify-content:center;margin:12px 0;}
+.arm-canvas{border-radius:12px;background:rgba(0,0,0,.3);}
+/* kS bar */
+.power-bar-wrap{height:30px;background:rgba(0,0,0,.3);border-radius:15px;overflow:hidden;margin:8px 0;position:relative;}
+.power-bar-inner{height:100%;border-radius:15px;display:flex;align-items:center;padding-left:10px;font-size:.8rem;font-weight:700;transition:width .1s,background .2s;}
+.deadband-marker{position:absolute;top:0;height:100%;border-left:2px dashed rgba(255,255,255,.4);pointer-events:none;}
+/* ff race */
+.ff-compare{display:flex;gap:12px;flex-wrap:wrap;}
+.ff-lane{flex:1;min-width:160px;}
+.ff-lane h3{font-size:.88rem;margin-bottom:7px;text-align:center;}
+.ff-track-mini{width:100%;height:38px;background:rgba(0,0,0,.3);border-radius:19px;border:2px solid rgba(255,255,255,.12);position:relative;overflow:hidden;margin-bottom:7px;}
+.ff-robot{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.95rem;}
+/* kV/kA graph */
+.chart-wrap{position:relative;margin:10px 0;}
+/* quiz */
+.quiz-q{font-size:.95rem;font-weight:600;margin-bottom:10px;}
+.quiz-opts{display:flex;flex-direction:column;gap:7px;margin-bottom:7px;}
+.quiz-opt{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 13px;cursor:pointer;transition:all .15s;font-size:.88rem;}
+.quiz-opt:hover{background:rgba(0,210,255,.15);border-color:#00d2ff;}
+.quiz-opt.correct{background:rgba(50,220,100,.2);border-color:#32dc64;}
+.quiz-opt.wrong{background:rgba(200,50,50,.2);border-color:#c83232;}
+.quiz-result{font-size:.85rem;min-height:18px;margin-top:3px;}
+.score{font-size:1.1rem;font-weight:700;color:#f5af19;text-align:center;margin-top:10px;}
+.term-badge{display:inline-block;background:rgba(0,210,255,.2);border:1px solid #00d2ff;border-radius:6px;padding:1px 7px;font-size:.8rem;font-weight:700;color:#00d2ff;margin-right:4px;}
+.formula-box{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 14px;font-family:monospace;font-size:.9rem;color:#ffe;margin:10px 0;line-height:1.7;}
+</style>
+</head>
+<body>
+<h1>🤖 Robot Control School</h1>
+<p class="subtitle">Learn every term in a PID + feedforward controller — by playing with simulations!</p>
+<div class="tabs">
+  <div class="tab active" data-tab="pos">📍 kP</div>
+  <div class="tab" data-tab="ki">🪣 kI</div>
+  <div class="tab" data-tab="kd">🛑 kD</div>
+  <div class="tab" data-tab="ff">🔮 kF</div>
+  <div class="tab" data-tab="ks">🧱 kS</div>
+  <div class="tab" data-tab="kv">💨 kV</div>
+  <div class="tab" data-tab="ka">🚀 kA</div>
+  <div class="tab" data-tab="kg">⚖️ kG</div>
+  <div class="tab" data-tab="quiz">🏆 Quiz</div>
+</div>
+
+<!-- ══════════ kP ══════════ -->
+<div id="panel-pos" class="panel active">
+  <div class="card"><h2>📍 <span class="term-badge">kP</span> Proportional — "Push harder the farther you are!"</h2>
+  <p>kP is the most basic feedback term. It measures the <strong>error</strong> (distance from target) and applies motor power proportional to that error. Far away → big push. Close → gentle nudge. Output = <strong>kP × error</strong>.</p>
+  <div class="formula-box">output = kP × (target − actual)</div>
+  </div>
+  <div class="bubble" id="pos-bubble">Drag the 🏁 flag or click Go! to watch the robot chase the target.</div>
+  <div class="card">
+    <div class="track" id="pos-track">
+      <div class="track-fill" id="pos-fill" style="width:0%"></div>
+      <div class="robot-token" id="pos-robot" style="left:2px">🤖</div>
+      <div class="target-flag" id="pos-flag" style="left:70%"></div>
+    </div>
+    <div class="gauges">
+      <div class="gauge"><div class="gauge-label">Position</div><div class="gauge-value" id="pos-pos-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="pos-pos-bar" style="width:0%;background:linear-gradient(90deg,#f5af19,#f053b8)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">Error</div><div class="gauge-value" id="pos-err-val">70%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="pos-err-bar" style="width:70%;background:linear-gradient(90deg,#ff4e50,#f9d423)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">Motor Power</div><div class="gauge-value" id="pos-pwr-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="pos-pwr-bar" style="width:0%;background:linear-gradient(90deg,#11998e,#38ef7d)"></div></div></div>
+    </div>
+    <div class="controls">
+      <div class="slider-row"><label>🎯 Target Position</label><input type="range" id="pos-target-slider" min="5" max="95" value="70"><span id="pos-target-lbl">70%</span></div>
+      <div class="slider-row"><label>📈 kP (aggression)</label><input type="range" id="pos-kp" min="1" max="20" value="8" step="1"><span id="pos-kp-lbl">8</span></div>
+      <div class="btn-row">
+        <button class="btn btn-go" id="btn-pos-go">▶ Go!</button>
+        <button class="btn btn-stop" id="btn-pos-stop">⏹ Stop</button>
+        <button class="btn btn-reset" id="btn-pos-reset">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="bubble warn">💡 <strong>Crank kP way up</strong> — the robot overshoots and oscillates. That's why kD exists (see the kD tab)!</div>
+</div>
+
+<!-- ══════════ kI ══════════ -->
+<div id="panel-ki" class="panel">
+  <div class="card"><h2>🪣 <span class="term-badge">kI</span> Integral — "Remember every mistake and add them up!"</h2>
+  <p>kP alone can leave a <strong>steady-state error</strong> — the robot gets close but never quite reaches the target (imagine friction holding it back). kI fixes this by <em>accumulating</em> error over time. Every tick of error drips into a bucket. When the bucket gets heavy enough, it forces the motor to correct. Output = <strong>kI × (sum of all past errors)</strong>.</p>
+  <div class="formula-box">integral += error × dt<br>output += kI × integral</div>
+  </div>
+  <div class="bubble" id="ki-bubble">Try kI=0 first — the robot stalls short of the target. Then set kI=12 and watch the bucket fill and push it home. Crank kI=30 for windup!</div>
+  <div class="card">
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
+      <div style="flex:2;min-width:200px;">
+        <div class="track" id="ki-track">
+          <div class="track-fill" id="ki-fill" style="width:0%"></div>
+          <div class="robot-token" id="ki-robot" style="left:2px">🤖</div>
+          <div class="target-flag" id="ki-flag" style="left:70%"></div>
+        </div>
+        <div class="gauges">
+          <div class="gauge"><div class="gauge-label">Position</div><div class="gauge-value" id="ki-pos-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="ki-pos-bar" style="width:0%;background:linear-gradient(90deg,#f5af19,#f053b8)"></div></div></div>
+          <div class="gauge"><div class="gauge-label">P Output</div><div class="gauge-value" id="ki-p-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="ki-p-bar" style="width:0%;background:linear-gradient(90deg,#00d2ff,#7b2ff7)"></div></div></div>
+          <div class="gauge"><div class="gauge-label">I Output</div><div class="gauge-value" id="ki-i-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="ki-i-bar" style="width:0%;background:linear-gradient(90deg,#f9d423,#ff4e50)"></div></div></div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:120px;text-align:center;">
+        <div style="font-size:.8rem;color:#aaa;margin-bottom:6px;">Integral Bucket</div>
+        <div style="position:relative;width:70px;height:110px;margin:0 auto;">
+          <div style="width:70px;height:100px;border:3px solid rgba(255,255,255,.3);border-top:none;border-radius:0 0 8px 8px;position:relative;overflow:hidden;background:rgba(0,0,0,.3);">
+            <div id="ki-bucket-fill" style="position:absolute;bottom:0;left:0;width:100%;height:0%;background:linear-gradient(0deg,#00d2ff,#7b2ff7);transition:height .1s;"></div>
+          </div>
+          <div id="ki-drip" style="display:none;position:absolute;width:8px;height:8px;border-radius:50%;background:#00d2ff;top:-10px;left:50%;transform:translateX(-50%);"></div>
+        </div>
+        <div id="ki-bucket-pct" style="font-size:1rem;font-weight:700;color:#00d2ff;margin-top:4px;">0%</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="slider-row"><label>📈 kP</label><input type="range" id="ki-kp" min="1" max="15" value="6" step="1"><span id="ki-kp-lbl">6</span></div>
+      <div class="slider-row"><label>🪣 kI (accumulate)</label><input type="range" id="ki-ki" min="0" max="30" value="0" step="1"><span id="ki-ki-lbl">0</span></div>
+      <div class="slider-row"><label>🧱 Friction (enemy of P)</label><input type="range" id="ki-friction" min="0" max="15" value="8" step="1"><span id="ki-friction-lbl">8</span></div>
+      <div class="btn-row">
+        <button class="btn btn-go" id="btn-ki-go">▶ Go!</button>
+        <button class="btn btn-reset" id="btn-ki-reset">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="bubble warn">⚠️ <strong>Integral Windup:</strong> Crank kI to 30 — the bucket overflows (turns red) and the robot overshoots the target by 15%+! That's windup: too much accumulated error. Real controllers use an <em>integral clamp</em> to limit this. Set friction to 0 and watch — the bucket drains to ~0% at steady state because there's no persistent error to feed it.</div>
+</div>
+
+<!-- ══════════ kD ══════════ -->
+<div id="panel-kd" class="panel">
+  <div class="card"><h2>🛑 <span class="term-badge">kD</span> Derivative — "Slam the brakes if you're closing in too fast!"</h2>
+  <p>kD watches the <em>rate of change</em> of error. If the error is shrinking quickly (robot flying toward target), kD applies a braking force to prevent overshoot. It's like a shock absorber. Output = <strong>kD × (how fast error is changing)</strong>. Without it, high kP causes wild oscillation.</p>
+  <div class="formula-box">d_error = (error − last_error) / dt<br>output += kD × d_error  ← negative when approaching!</div>
+  </div>
+  <div class="bubble" id="kd-bubble">Set kD to 0 and watch the robot bounce. Increase kD to add damping.</div>
+  <div class="card">
+    <div class="track" id="kd-track">
+      <div class="track-fill" id="kd-fill" style="width:0%"></div>
+      <div class="robot-token" id="kd-robot" style="left:2px">🤖</div>
+      <div class="target-flag" id="kd-flag" style="left:65%"></div>
+    </div>
+    <!-- oscillation graph -->
+    <canvas id="kd-graph" height="80" style="width:100%;height:80px;border-radius:10px;background:rgba(0,0,0,.3);display:block;margin:8px 0;"></canvas>
+    <div style="font-size:.75rem;color:#888;text-align:center;margin-bottom:8px;">Position over time (green = target, white = robot)</div>
+    <div class="gauges">
+      <div class="gauge"><div class="gauge-label">Position</div><div class="gauge-value" id="kd-pos-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kd-pos-bar" style="width:0%;background:linear-gradient(90deg,#f5af19,#f053b8)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">Velocity</div><div class="gauge-value" id="kd-vel-val">0</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kd-vel-bar" style="width:0%;background:linear-gradient(90deg,#00d2ff,#7b2ff7)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">D Braking</div><div class="gauge-value" id="kd-d-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kd-d-bar" style="width:0%;background:linear-gradient(90deg,#ff4e50,#f9d423)"></div></div></div>
+    </div>
+    <div class="controls">
+      <div class="slider-row"><label>📈 kP (set high!)</label><input type="range" id="kd-kp" min="4" max="24" value="16" step="1"><span id="kd-kp-lbl">16</span></div>
+      <div class="slider-row"><label>🛑 kD (damping)</label><input type="range" id="kd-kd" min="0" max="40" value="0" step="1"><span id="kd-kd-lbl">0</span></div>
+      <div class="btn-row">
+        <button class="btn btn-go" id="btn-kd-go">▶ Go!</button>
+        <button class="btn btn-reset" id="btn-kd-reset">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="bubble warn">💡 Try kP=16, kD=0 → chaos. Then raise kD to ~20 → smooth landing. Too much kD makes the robot sluggish and "sticky." The sweet spot is called <em>critical damping</em>.</div>
+</div>
+
+<!-- ══════════ kF / feedforward ══════════ -->
+<div id="panel-ff" class="panel">
+  <div class="card"><h2>🔮 <span class="term-badge">kF</span> Feed Forward — "I KNOW what's needed, so I prepare!"</h2>
+  <p>Pure feedback (P/I/D) always <em>reacts</em> to error. Feed Forward is <em>predictive</em>: apply the expected power for the target <em>before</em> error even builds up. In FRC's legacy CTRE/WPILib PID, kF = output-per-unit-of-setpoint (e.g. 1023 ticks / max-sensor-velocity). kP then handles the small remaining gap.</p>
+  <div class="formula-box">output = kF × setpoint  +  kP × error</div>
+  </div>
+  <div class="bubble good">🐢 vs 🐇 — kF=0 means the rabbit is just a copy of the turtle. Raise kF to watch it leap ahead. Crank it past 100% to see overshoot.</div>
+  <div class="card">
+    <div class="ff-compare">
+      <div class="ff-lane"><h3>😅 P-only (reactive)</h3>
+        <div class="ff-track-mini" id="ff-track-a"><div class="ff-robot" id="ff-robot-a" style="left:4px;background:linear-gradient(135deg,#c94b4b,#f9d423)">🐢</div></div>
+        <div class="gauge"><div class="gauge-label">Speed</div><div class="gauge-value" id="ff-spd-a">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="ff-bar-a" style="width:0%;background:#f9d423"></div></div></div>
+      </div>
+      <div class="ff-lane"><h3>🚀 kF + P</h3>
+        <div class="ff-track-mini" id="ff-track-b"><div class="ff-robot" id="ff-robot-b" style="left:4px;background:linear-gradient(135deg,#11998e,#38ef7d)">🐇</div></div>
+        <div class="gauge"><div class="gauge-label">Speed</div><div class="gauge-value" id="ff-spd-b">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="ff-bar-b" style="width:0%;background:#38ef7d"></div></div></div>
+      </div>
+    </div>
+    <div class="controls" style="margin-top:12px;">
+      <div class="slider-row"><label>🎯 Target Speed</label><input type="range" id="ff-target" min="10" max="100" value="80"><span id="ff-target-lbl">80%</span></div>
+      <div class="slider-row"><label>🔮 kF</label><input type="range" id="ff-kf" min="0" max="130" value="75"><span id="ff-kf-lbl">75%</span></div>
+      <div class="btn-row">
+        <button class="btn btn-go" id="btn-ff-go">▶ Race!</button>
+        <button class="btn btn-reset" id="btn-ff-reset">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="bubble warn">💡 kF &gt; 100%: rabbit overshoots because it's applying MORE power than needed even at the target. kF = 0%: both lanes identical — pure P. The WPILib SimpleMotorFeedforward splits this into kS + kV + kA (see those tabs!).</div>
+</div>
+
+<!-- ══════════ kS ══════════ -->
+<div id="panel-ks" class="panel">
+  <div class="card"><h2>🧱 <span class="term-badge">kS</span> Static Friction — "The minimum voltage to make it move at all!"</h2>
+  <p>Every real mechanism has <strong>static friction</strong> (stiction) — a minimum force needed to break free from rest. Below that threshold the motor hums but the robot doesn't move. kS is a constant voltage added in the direction of motion to overcome that deadband. Without it, velocity feedforward commands are useless at low speeds.</p>
+  <div class="formula-box">output = kS × sign(velocity)  +  kV × velocity  +  ...</div>
+  </div>
+  <div class="bubble" id="ks-bubble">Drag the command slider. Below the deadband the robot is stuck. Enable kS to break free!</div>
+  <div class="card">
+    <!-- visual motor + shaft -->
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+      <canvas id="ks-canvas" width="120" height="120" style="border-radius:12px;background:rgba(0,0,0,.3);flex-shrink:0;"></canvas>
+      <div style="flex:1;">
+        <div style="font-size:.82rem;color:#aaa;margin-bottom:4px;">Command voltage (what you ask for)</div>
+        <div class="power-bar-wrap" id="ks-cmd-wrap">
+          <div class="power-bar-inner" id="ks-cmd-bar" style="width:0%;background:linear-gradient(90deg,#7b2ff7,#00d2ff);">0%</div>
+          <div class="deadband-marker" id="ks-deadband-line" style="left:20%"></div>
+        </div>
+        <div style="font-size:.82rem;color:#aaa;margin-bottom:4px;margin-top:8px;">Actual motion (after friction)</div>
+        <div class="power-bar-wrap">
+          <div class="power-bar-inner" id="ks-actual-bar" style="width:0%;background:linear-gradient(90deg,#11998e,#38ef7d);">STUCK</div>
+        </div>
+        <div style="font-size:.75rem;color:#aaa;margin-top:4px;">⬆ dashed line = stiction threshold</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="slider-row"><label>⚡ Command (%)</label><input type="range" id="ks-cmd" min="0" max="100" value="15"><span id="ks-cmd-lbl">15%</span></div>
+      <div class="slider-row"><label>🧱 Stiction level</label><input type="range" id="ks-stiction" min="5" max="40" value="20" step="1"><span id="ks-stiction-lbl">20%</span></div>
+      <div class="slider-row"><label>✅ kS compensation</label><input type="range" id="ks-ks" min="0" max="40" value="0" step="1"><span id="ks-ks-lbl">0%</span></div>
+    </div>
+  </div>
+  <div class="bubble warn">💡 Set Command to 15%, Stiction to 20% → robot stuck. Now raise kS to 20% → kS adds its value to the command, busting through the threshold. In WPILib, you measure kS by slowly raising voltage until the mechanism just barely moves.</div>
+</div>
+
+<!-- ══════════ kV ══════════ -->
+<div id="panel-kv" class="panel">
+  <div class="card"><h2>💨 <span class="term-badge">kV</span> Velocity Feedforward — "More speed = more voltage!"</h2>
+  <p>Once moving, a mechanism needs a voltage proportional to its target velocity just to maintain that speed against back-EMF and friction. kV tells the controller: <em>"for every unit of desired velocity, add this much voltage."</em> It's the slope of the voltage-vs-velocity line for your mechanism at steady state.</p>
+  <div class="formula-box">output = kS + kV × velocity_setpoint</div>
+  </div>
+  <div class="bubble" id="kv-bubble">Tune kV so the orange line matches the blue target. Too low → undershoots. Too high → overshoots.</div>
+  <div class="card">
+    <canvas id="kv-graph" height="120" style="width:100%;height:120px;border-radius:10px;background:rgba(0,0,0,.3);display:block;margin-bottom:10px;"></canvas>
+    <div style="font-size:.75rem;color:#888;text-align:center;margin-bottom:8px;">Speed over time — blue=target, orange=actual (match = perfectly tuned kV)</div>
+    <div class="gauges">
+      <div class="gauge"><div class="gauge-label">Target Speed</div><div class="gauge-value" id="kv-target-val">60%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kv-target-bar" style="width:60%;background:linear-gradient(90deg,#00d2ff,#7b2ff7)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">Actual Speed</div><div class="gauge-value" id="kv-actual-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kv-actual-bar" style="width:0%;background:linear-gradient(90deg,#f5af19,#f053b8)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">Voltage</div><div class="gauge-value" id="kv-volt-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kv-volt-bar" style="width:0%;background:linear-gradient(90deg,#11998e,#38ef7d)"></div></div></div>
+    </div>
+    <div class="controls">
+      <div class="slider-row"><label>🎯 Target Speed</label><input type="range" id="kv-target" min="10" max="100" value="60"><span id="kv-target-lbl">60%</span></div>
+      <div class="slider-row"><label>💨 kV (volts/speed)</label><input type="range" id="kv-kv" min="0" max="200" value="80" step="5"><span id="kv-kv-lbl">80</span></div>
+      <div class="slider-row"><label>🧱 kS (stiction)</label><input type="range" id="kv-ks" min="0" max="30" value="10" step="1"><span id="kv-ks-lbl">10%</span></div>
+      <div class="btn-row"><button class="btn btn-go" id="btn-kv-go">▶ Run!</button><button class="btn btn-stop" id="btn-kv-stop">⏹ Stop</button></div>
+    </div>
+  </div>
+  <div class="bubble warn">💡 The hidden motor has stiction=12% and drag=110%. Try kS=12, kV=110 — the orange line should land right on the blue target. kV too low → undershoots. kV too high → overshoots. In FRC, you find these values using <em>SysId</em>. Perfect feedforward means P only handles disturbances.</div>
+</div>
+
+<!-- ══════════ kA ══════════ -->
+<div id="panel-ka" class="panel">
+  <div class="card"><h2>🚀 <span class="term-badge">kA</span> Acceleration Feedforward — "Extra kick during speed changes!"</h2>
+  <p>kV keeps speed steady. But when you <em>change</em> speed (accelerate or decelerate), inertia fights you — you need extra voltage beyond what kV alone provides. kA is proportional to the <strong>desired acceleration</strong> (how fast you want to change speed). It's the "turbo boost" during ramp-up and the "braking assist" during ramp-down.</p>
+  <div class="formula-box">output = kS + kV × velocity + kA × acceleration</div>
+  </div>
+  <div class="bubble" id="ka-bubble">Watch how the robot lags during acceleration without kA, then tune it in to tighten the tracking.</div>
+  <div class="card">
+    <canvas id="ka-graph" height="120" style="width:100%;border-radius:10px;background:rgba(0,0,0,.3);display:block;margin-bottom:10px;"></canvas>
+    <div style="font-size:.75rem;color:#888;text-align:center;margin-bottom:8px;">Speed over time — blue=setpoint profile, orange=actual (closer = better kA)</div>
+    <div class="gauges">
+      <div class="gauge"><div class="gauge-label">Setpoint Speed</div><div class="gauge-value" id="ka-sp-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="ka-sp-bar" style="width:0%;background:linear-gradient(90deg,#00d2ff,#7b2ff7)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">Actual Speed</div><div class="gauge-value" id="ka-actual-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="ka-actual-bar" style="width:0%;background:linear-gradient(90deg,#f5af19,#f053b8)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">kA Boost</div><div class="gauge-value" id="ka-boost-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="ka-boost-bar" style="width:0%;background:linear-gradient(90deg,#ff4e50,#f9d423)"></div></div></div>
+    </div>
+    <div class="controls">
+      <div class="slider-row"><label>🚀 kA (inertia comp)</label><input type="range" id="ka-ka" min="0" max="100" value="0" step="5"><span id="ka-ka-lbl">0%</span></div>
+      <div class="slider-row"><label>⚡ Accel Rate</label><input type="range" id="ka-rate" min="10" max="80" value="30" step="5"><span id="ka-rate-lbl">30</span></div>
+      <div class="btn-row"><button class="btn btn-go" id="btn-ka-go">▶ Profile Run!</button><button class="btn btn-reset" id="btn-ka-reset">↺ Reset</button></div>
+    </div>
+  </div>
+  <div class="bubble warn">💡 kA = 0 → actual speed lags behind the profile ramp (the orange line trails the blue). Increase kA to close the gap. Too high → actual overshoots. In FRC, kA matters most for heavy mechanisms (arms, climbers) or fast drivetrain acceleration.</div>
+</div>
+
+<!-- ══════════ kG ══════════ -->
+<div id="panel-kg" class="panel">
+  <div class="card"><h2>⚖️ <span class="term-badge">kG</span> Gravity Feedforward — "Hold up against gravity!"</h2>
+  <p>Arms and elevators have to fight gravity constantly. Without kG the motor outputs zero when error is zero — and the arm droops. kG adds a constant (elevator) or angle-dependent (arm) voltage just to <em>hold position</em> against gravity. For arms: output += kG × cos(angle) because a horizontal arm needs maximum support while a vertical arm needs none.</p>
+  <div class="formula-box">elevator:  output += kG<br>arm:       output += kG × cos(angle)</div>
+  </div>
+  <div class="bubble" id="kg-bubble">Move the target angle. Without kG the arm sags. Enable kG to hold it steady!</div>
+  <div class="card">
+    <canvas id="kg-canvas" width="300" height="180" style="width:100%;max-width:340px;display:block;margin:0 auto 10px;border-radius:12px;background:rgba(0,0,0,.3);"></canvas>
+    <div style="text-align:center;font-size:.8rem;color:#aaa;margin-bottom:10px;">Green=target angle &nbsp;|&nbsp; Orange=actual arm &nbsp;|&nbsp; ↓ gravity always pulls down &nbsp;|&nbsp; 0°=horizontal, 90°=up</div>
+    <div class="gauges">
+      <div class="gauge"><div class="gauge-label">Target Angle</div><div class="gauge-value" id="kg-target-val">45°</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kg-target-bar" style="width:50%;background:linear-gradient(90deg,#00d2ff,#7b2ff7)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">Actual Angle</div><div class="gauge-value" id="kg-actual-val">0°</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kg-actual-bar" style="width:0%;background:linear-gradient(90deg,#f5af19,#f053b8)"></div></div></div>
+      <div class="gauge"><div class="gauge-label">kG Assist</div><div class="gauge-value" id="kg-g-val">0%</div><div class="gauge-bar"><div class="gauge-bar-fill" id="kg-g-bar" style="width:0%;background:linear-gradient(90deg,#32dc64,#11998e)"></div></div></div>
+    </div>
+    <div class="controls">
+      <div class="slider-row"><label>🎯 Target Angle (°)</label><input type="range" id="kg-target" min="-20" max="90" value="45"><span id="kg-target-lbl">45°</span></div>
+      <div class="slider-row"><label>📈 kP</label><input type="range" id="kg-kp" min="1" max="15" value="7" step="1"><span id="kg-kp-lbl">7</span></div>
+      <div class="slider-row"><label>⚖️ kG (gravity comp)</label><input type="range" id="kg-kg" min="0" max="60" value="0" step="2"><span id="kg-kg-lbl">0</span></div>
+      <div class="btn-row">
+        <button class="btn btn-go" id="btn-kg-go">▶ Go!</button>
+        <button class="btn btn-reset" id="btn-kg-reset">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="bubble warn">💡 Set target to 45°, kG=0 → arm sags ~15° below target. Raise kG to 30 → arm holds perfectly (kG Assist = 100%). Too much kG (e.g. 50) → arm overshoots above target. The angle is from horizontal: cos(0°)=1 at horizontal (max gravity) and cos(90°)=0 straight up (no gravity). This matches WPILib's <em>ArmFeedforward</em>. In FRC, you find kG with SysId.</div>
+</div>
+
+<!-- ══════════ QUIZ ══════════ -->
+<div id="panel-quiz" class="panel">
+  <div class="card"><h2>🏆 Quiz Time!</h2><p>Questions cover all 7 terms. Try the simulations if you need a hint!</p></div>
+  <div id="quiz-container"></div>
+  <div class="score" id="quiz-score"></div>
+  <div class="btn-row" style="justify-content:center;margin-top:12px;">
+    <button class="btn btn-go" id="btn-quiz-new">🔄 New Quiz</button>
+  </div>
+</div>
+
+<script>
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function sign(v){return v>0?1:v<0?-1:0;}
+function lerp(a,b,t){return a+(b-a)*t;}
+
+// ── TABS ────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-'+t.dataset.tab).classList.add('active');
+    if(t.dataset.tab==='kv') initKVGraph();
+    if(t.dataset.tab==='ka') resetKA();
+    if(t.dataset.tab==='kg') drawArm();
+  });
+});
+
+// ══════════ kP ══════════
+const pos={x:0,vel:0,target:70,timer:null};
+function syncPosTarget(v){pos.target=+v;document.getElementById('pos-target-slider').value=v;document.getElementById('pos-target-lbl').textContent=Math.round(v)+'%';document.getElementById('pos-flag').style.left=v+'%';renderPos();}
+function renderPos(){
+  const err=pos.target-pos.x,kP=+document.getElementById('pos-kp').value,pwr=clamp(kP*err/100*100,-100,100);
+  document.getElementById('pos-pos-val').textContent=pos.x.toFixed(1)+'%';
+  document.getElementById('pos-err-val').textContent=Math.abs(err).toFixed(1)+'%';
+  document.getElementById('pos-pwr-val').textContent=Math.abs(pwr).toFixed(0)+'%';
+  document.getElementById('pos-pos-bar').style.width=pos.x+'%';
+  document.getElementById('pos-err-bar').style.width=Math.abs(err)+'%';
+  document.getElementById('pos-pwr-bar').style.width=Math.abs(pwr)+'%';
+  document.getElementById('pos-robot').style.left=clamp(pos.x,2,90)+'%';
+  document.getElementById('pos-fill').style.width=pos.x+'%';
+  const bub=document.getElementById('pos-bubble');
+  if(Math.abs(err)<1){bub.textContent='✅ On target! Error is tiny — motor barely nudges.';bub.className='bubble good';}
+  else if(Math.abs(err)>40){bub.textContent='💪 Big error = big power! The robot rushes toward the target.';bub.className='bubble warn';}
+  else{bub.textContent='🎯 Getting closer — power drops as error shrinks. That\'s proportional control!';bub.className='bubble';}
+}
+document.getElementById('pos-target-slider').addEventListener('input',e=>syncPosTarget(e.target.value));
+document.getElementById('pos-kp').addEventListener('input',e=>document.getElementById('pos-kp-lbl').textContent=e.target.value);
+document.getElementById('btn-pos-go').addEventListener('click',()=>{
+  if(pos.timer)clearInterval(pos.timer);
+  pos.timer=setInterval(()=>{const kP=+document.getElementById('pos-kp').value,err=pos.target-pos.x;pos.vel+=kP*err/100*0.5;pos.vel*=0.9;pos.x+=pos.vel*0.2;pos.x=clamp(pos.x,0,100);renderPos();},30);
+});
+document.getElementById('btn-pos-stop').addEventListener('click',()=>{clearInterval(pos.timer);pos.vel=0;});
+document.getElementById('btn-pos-reset').addEventListener('click',()=>{clearInterval(pos.timer);pos.x=0;pos.vel=0;renderPos();});
+(function(){const flag=document.getElementById('pos-flag'),track=document.getElementById('pos-track');let drag=false;
+  flag.addEventListener('mousedown',()=>drag=true);flag.addEventListener('touchstart',()=>drag=true,{passive:true});
+  window.addEventListener('mouseup',()=>drag=false);window.addEventListener('touchend',()=>drag=false);
+  function move(cx){if(!drag)return;const r=track.getBoundingClientRect();syncPosTarget(clamp((cx-r.left)/r.width*100,5,95).toFixed(1));}
+  window.addEventListener('mousemove',e=>move(e.clientX));window.addEventListener('touchmove',e=>move(e.touches[0].clientX),{passive:true});
+})();
+syncPosTarget(70);
+
+// ══════════ kI ══════════
+const ki={x:0,vel:0,integral:0,target:70,timer:null,dripTimer:null};
+function renderKI(){
+  document.getElementById('ki-robot').style.left=clamp(ki.x,2,90)+'%';
+  document.getElementById('ki-fill').style.width=ki.x+'%';
+  document.getElementById('ki-pos-val').textContent=ki.x.toFixed(1)+'%';
+}
+document.getElementById('ki-kp').addEventListener('input',e=>document.getElementById('ki-kp-lbl').textContent=e.target.value);
+document.getElementById('ki-ki').addEventListener('input',e=>document.getElementById('ki-ki-lbl').textContent=e.target.value);
+document.getElementById('ki-friction').addEventListener('input',e=>document.getElementById('ki-friction-lbl').textContent=e.target.value);
+document.getElementById('btn-ki-go').addEventListener('click',()=>{
+  if(ki.timer)clearInterval(ki.timer);
+  ki.timer=setInterval(()=>{
+    const kP=+document.getElementById('ki-kp').value;
+    const kIv=+document.getElementById('ki-ki').value;
+    const friction=+document.getElementById('ki-friction').value;
+    const err=ki.target-ki.x;
+    const pOut=kP*err/10;
+    const iOut=kIv*ki.integral/100;
+    // Constant disturbance model: friction is a steady opposing force (like gravity on a slope)
+    const total=pOut+iOut-friction;
+    // First-order dynamics: velocity directly proportional to net force (no inertia)
+    ki.vel=total*0.05;
+    ki.x+=ki.vel;ki.x=clamp(ki.x,0,100);
+    // Accumulate integral AFTER position update so display is consistent:
+    // bucket drains immediately when robot passes target
+    if(kIv>0) ki.integral+=(ki.target-ki.x)*0.05;
+    // Bucket: shows iOut relative to friction (100% = I fully compensates friction)
+    const bucketPct=friction>0?clamp(Math.abs(iOut)/friction*100,0,200):clamp(Math.abs(ki.integral)/50*100,0,200);
+    const overflow=bucketPct>110;
+    document.getElementById('ki-bucket-fill').style.height=Math.min(bucketPct,100)+'%';
+    document.getElementById('ki-bucket-fill').style.background=overflow?'linear-gradient(0deg,#ff4e50,#f9d423)':'linear-gradient(0deg,#00d2ff,#7b2ff7)';
+    document.getElementById('ki-bucket-pct').textContent=bucketPct.toFixed(0)+'%';
+    document.getElementById('ki-bucket-pct').style.color=overflow?'#ff4e50':'#00d2ff';
+    document.getElementById('ki-p-val').textContent=Math.abs(pOut).toFixed(0)+'%';
+    document.getElementById('ki-i-val').textContent=Math.abs(iOut).toFixed(0)+'%';
+    document.getElementById('ki-p-bar').style.width=clamp(Math.abs(pOut),0,100)+'%';
+    document.getElementById('ki-i-bar').style.width=clamp(Math.abs(iOut),0,100)+'%';
+    document.getElementById('ki-pos-bar').style.width=clamp(ki.x,0,100)+'%';
+    // drip animation: only when kI>0 and error is accumulating
+    const drip=document.getElementById('ki-drip');
+    if(kIv>0&&Math.abs(err)>2&&bucketPct<100){drip.style.display='block';}else{drip.style.display='none';}
+    renderKI();
+    const bub=document.getElementById('ki-bubble');
+    if(overflow&&ki.x>ki.target+3){bub.textContent='💥 Windup! Bucket overflowed ('+bucketPct.toFixed(0)+'%) — too much accumulated error blew past the target!';bub.className='bubble bad';}
+    else if(Math.abs(ki.x-ki.target)<2){bub.textContent='✅ On target! Integral compensates for friction perfectly.';bub.className='bubble good';}
+    else if(Math.abs(err)>5&&Math.abs(ki.vel)<0.05){bub.textContent='😬 kP alone can\'t overcome friction. The integral is slowly building up...';bub.className='bubble';}
+    else if(Math.abs(err)>5){bub.textContent='🪣 Bucket is filling — I output is helping push through the friction gap.';bub.className='bubble warn';}
+  },50);
+});
+document.getElementById('btn-ki-reset').addEventListener('click',()=>{
+  clearInterval(ki.timer);ki.x=0;ki.vel=0;ki.integral=0;
+  document.getElementById('ki-bucket-fill').style.height='0%';
+  document.getElementById('ki-bucket-fill').style.background='linear-gradient(0deg,#00d2ff,#7b2ff7)';
+  document.getElementById('ki-bucket-pct').textContent='0%';
+  document.getElementById('ki-bucket-pct').style.color='#00d2ff';
+  document.getElementById('ki-drip').style.display='none';
+  document.getElementById('ki-p-val').textContent='0%';document.getElementById('ki-i-val').textContent='0%';
+  document.getElementById('ki-p-bar').style.width='0%';document.getElementById('ki-i-bar').style.width='0%';
+  document.getElementById('ki-pos-bar').style.width='0%';
+  renderKI();
+});
+// drip animation via CSS
+(function(){
+  const drip=document.getElementById('ki-drip');
+  let dripY=0;
+  function animDrip(){
+    if(drip.style.display!=='none'){dripY=(dripY+3)%110;drip.style.top=(-10+dripY)+'px';}
+    else{dripY=0;}
+    requestAnimationFrame(animDrip);
+  }
+  animDrip();
+})();
+
+// ══════════ kD ══════════
+const kd={x:0,vel:0,lastErr:0,target:65,timer:null,history:[],graphCtx:null};
+function getKDGraph(){
+  if(!kd.graphCtx){const c=document.getElementById('kd-graph');c.width=c.offsetWidth||400;kd.graphCtx=c.getContext('2d');}
+  return kd.graphCtx;
+}
+function drawKDGraph(){
+  const c=document.getElementById('kd-graph'),ctx=getKDGraph();
+  const W=c.width||400,H=80;
+  ctx.clearRect(0,0,W,H);
+  // target line
+  ctx.strokeStyle='rgba(0,255,0,.4)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  const ty=H-(kd.target/100*H);
+  ctx.beginPath();ctx.moveTo(0,ty);ctx.lineTo(W,ty);ctx.stroke();
+  ctx.setLineDash([]);
+  // history
+  if(kd.history.length>1){
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.beginPath();
+    const step=W/Math.max(kd.history.length-1,1);
+    kd.history.forEach((v,i)=>{const x=i*step,y=H-(v/100*H);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.stroke();
+  }
+}
+document.getElementById('kd-kp').addEventListener('input',e=>document.getElementById('kd-kp-lbl').textContent=e.target.value);
+document.getElementById('kd-kd').addEventListener('input',e=>document.getElementById('kd-kd-lbl').textContent=e.target.value);
+document.getElementById('btn-kd-go').addEventListener('click',()=>{
+  if(kd.timer)clearInterval(kd.timer);
+  kd.lastErr=kd.target-kd.x;
+  kd.history=[];
+  kd.timer=setInterval(()=>{
+    const kP=+document.getElementById('kd-kp').value;
+    const kDv=+document.getElementById('kd-kd').value;
+    const err=kd.target-kd.x;
+    const dErr=(err-kd.lastErr)/0.15;
+    kd.lastErr=err;
+    const pOut=kP*err/100;
+    const dOut=kDv*dErr/100;
+    kd.vel+=(pOut+dOut)*0.08;
+    kd.vel*=0.94;
+    kd.x+=kd.vel;kd.x=clamp(kd.x,0,100);
+    kd.history.push(kd.x);if(kd.history.length>200)kd.history.shift();
+    document.getElementById('kd-robot').style.left=clamp(kd.x,2,90)+'%';
+    document.getElementById('kd-fill').style.width=kd.x+'%';
+    document.getElementById('kd-pos-val').textContent=kd.x.toFixed(1)+'%';
+    document.getElementById('kd-vel-val').textContent=Math.abs(kd.vel*10).toFixed(1);
+    document.getElementById('kd-vel-bar').style.width=clamp(Math.abs(kd.vel)*20,0,100)+'%';
+    const dBrake=clamp(Math.abs(dOut)*100,0,100);
+    document.getElementById('kd-d-val').textContent=dBrake.toFixed(0)+'%';
+    document.getElementById('kd-d-bar').style.width=dBrake+'%';
+    drawKDGraph();
+    const bub=document.getElementById('kd-bubble');
+    const osc=kd.history.length>20&&kd.history.slice(-20).some((v,i,a)=>i>0&&((v-a[i-1])*(a[i-1]-(a[i-2]||a[i-1]))<-0.5));
+    if(osc&&+document.getElementById('kd-kd').value<5){bub.textContent='🌊 Oscillating! The robot keeps overshooting. Try raising kD!';bub.className='bubble bad';}
+    else if(Math.abs(err)<1){bub.textContent='✅ Smooth landing! kD damped the overshoot.';bub.className='bubble good';}
+    else{bub.textContent='👀 Watch the "D Braking" gauge spike when the robot is moving fast toward the target.';bub.className='bubble';}
+  },50);
+});
+document.getElementById('btn-kd-reset').addEventListener('click',()=>{
+  clearInterval(kd.timer);kd.x=0;kd.vel=0;kd.lastErr=0;kd.history=[];
+  document.getElementById('kd-robot').style.left='2px';
+  document.getElementById('kd-fill').style.width='0%';
+  document.getElementById('kd-pos-val').textContent='0%';
+  document.getElementById('kd-vel-val').textContent='0';
+  document.getElementById('kd-d-val').textContent='0%';
+  ['kd-vel-bar','kd-d-bar'].forEach(id=>document.getElementById(id).style.width='0%');
+  drawKDGraph();
+});
+
+// ══════════ kF ══════════
+const ff={spdA:0,spdB:0,posA:0,posB:0,timer:null};
+function updateFF(){
+  const wa=document.getElementById('ff-track-a').clientWidth-36;
+  const wb=document.getElementById('ff-track-b').clientWidth-36;
+  document.getElementById('ff-robot-a').style.left=(4+ff.posA/100*wa)+'px';
+  document.getElementById('ff-robot-b').style.left=(4+ff.posB/100*wb)+'px';
+  document.getElementById('ff-spd-a').textContent=ff.spdA.toFixed(1)+'%';
+  document.getElementById('ff-spd-b').textContent=ff.spdB.toFixed(1)+'%';
+  document.getElementById('ff-bar-a').style.width=clamp(ff.spdA,0,100)+'%';
+  document.getElementById('ff-bar-b').style.width=clamp(ff.spdB,0,100)+'%';
+}
+document.getElementById('ff-target').addEventListener('input',e=>document.getElementById('ff-target-lbl').textContent=e.target.value+'%');
+document.getElementById('ff-kf').addEventListener('input',e=>document.getElementById('ff-kf-lbl').textContent=e.target.value+'%');
+document.getElementById('btn-ff-go').addEventListener('click',()=>{
+  if(ff.timer)clearInterval(ff.timer);
+  ff.spdA=0;ff.spdB=0;ff.posA=0;ff.posB=0;
+  ff.timer=setInterval(()=>{
+    const target=+document.getElementById('ff-target').value;
+    const kf=+document.getElementById('ff-kf').value/100;
+    const kP=10;
+    const errA=target-ff.spdA;const pwrA=clamp(kP*errA/target,0,1);ff.spdA=clamp(ff.spdA+pwrA*3,0,130);ff.posA=clamp(ff.posA+ff.spdA*0.04,0,100);
+    const errB=target-ff.spdB;const pwrB=clamp(kf+kP*errB/target,0,1.3);ff.spdB=clamp(ff.spdB+pwrB*3,0,130);ff.posB=clamp(ff.posB+ff.spdB*0.04,0,100);
+    updateFF();
+    if(ff.posA>=98&&ff.posB>=98)clearInterval(ff.timer);
+  },50);
+});
+document.getElementById('btn-ff-reset').addEventListener('click',()=>{clearInterval(ff.timer);ff.spdA=0;ff.spdB=0;ff.posA=0;ff.posB=0;updateFF();});
+
+// ══════════ kS ══════════
+let ksRaf=null,ksAngle=0;
+function drawKSMotor(turning,speed){
+  const c=document.getElementById('ks-canvas'),ctx=c.getContext('2d');
+  ctx.clearRect(0,0,120,120);
+  ksAngle+=turning?speed*0.08:0;
+  ctx.save();ctx.translate(60,60);ctx.rotate(ksAngle);
+  for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,24);ctx.strokeStyle=turning?'rgba(0,210,255,.8)':'rgba(100,100,100,.5)';ctx.lineWidth=3;ctx.stroke();}
+  ctx.restore();
+  ctx.beginPath();ctx.arc(60,60,28,0,Math.PI*2);ctx.strokeStyle=turning?'rgba(255,110,199,.8)':'rgba(100,100,100,.4)';ctx.lineWidth=4;ctx.stroke();
+  ctx.beginPath();ctx.arc(60,60,7,0,Math.PI*2);ctx.fillStyle=turning?'#f5af19':'#555';ctx.fill();
+  if(!turning){ctx.fillStyle='rgba(255,80,80,.9)';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('STUCK',60,64);}
+}
+function updateKS(){
+  const cmd=+document.getElementById('ks-cmd').value;
+  const stiction=+document.getElementById('ks-stiction').value;
+  const ks=+document.getElementById('ks-ks').value;
+  const effective=cmd+ks;
+  const moving=effective>=stiction;
+  const actualPct=moving?Math.min(effective,100):0;
+  document.getElementById('ks-cmd-lbl').textContent=cmd+'%';
+  document.getElementById('ks-stiction-lbl').textContent=stiction+'%';
+  document.getElementById('ks-ks-lbl').textContent=ks+'%';
+  document.getElementById('ks-cmd-bar').style.width=clamp(effective,0,100)+'%';
+  document.getElementById('ks-cmd-bar').textContent=(ks>0?cmd+'+'+ks+'='+effective:cmd)+'%';
+  document.getElementById('ks-actual-bar').style.width=actualPct+'%';
+  document.getElementById('ks-actual-bar').style.background=moving?'linear-gradient(90deg,#11998e,#38ef7d)':'linear-gradient(90deg,#c94b4b,#4b134f)';
+  document.getElementById('ks-actual-bar').textContent=moving?actualPct+'%':'STUCK';
+  document.getElementById('ks-deadband-line').style.left=stiction+'%';
+  drawKSMotor(moving,actualPct);
+  const bub=document.getElementById('ks-bubble');
+  if(moving&&ks>0){bub.textContent='✅ kS overcame stiction! Motor is moving. kS = '+ks+'% pushed it over the '+stiction+'% threshold.';bub.className='bubble good';}
+  else if(!moving&&ks>0){bub.textContent='⚠️ kS added but still not enough to break free. Raise kS to match the stiction level.';bub.className='bubble warn';}
+  else if(moving){bub.textContent='✅ Command alone clears the stiction threshold. Try lowering the command below the dashed line!';bub.className='bubble good';}
+  else{bub.textContent='❌ Command is below stiction threshold — motor is stuck! Raise kS to add compensation.';bub.className='bubble bad';}
+}
+['ks-cmd','ks-stiction','ks-ks'].forEach(id=>document.getElementById(id).addEventListener('input',updateKS));
+(function animKS(){drawKSMotor(false,0);updateKS();requestAnimationFrame(function loop(){
+  const cmd=+document.getElementById('ks-cmd').value,stiction=+document.getElementById('ks-stiction').value,ks=+document.getElementById('ks-ks').value;
+  drawKSMotor(cmd+ks>=stiction,(cmd+ks)/10);requestAnimationFrame(loop);
+});})();
+
+// ══════════ kV ══════════
+// Motor physics: the motor has hidden physical constants.
+// At steady state: actual_speed = max(0, (voltage - MOTOR_STICTION) / MOTOR_DRAG)
+// Perfect feedforward: kS = MOTOR_STICTION, kV = MOTOR_DRAG
+const MOTOR_STICTION=0.12,MOTOR_DRAG=1.1;
+let kvActual=0,kvTimer=null,kvHistory=[];
+function initKVGraph(){const c=document.getElementById('kv-graph');c.width=c.offsetWidth||400;}
+function drawKVGraph(){
+  const c=document.getElementById('kv-graph'),ctx=c.getContext('2d');
+  const W=c.width||400,H=120;
+  ctx.clearRect(0,0,W,H);
+  const target=+document.getElementById('kv-target').value;
+  // target speed line (blue dashed)
+  const ty=H-10-(target/100*(H-20));
+  ctx.strokeStyle='rgba(0,210,255,.6)';ctx.lineWidth=2;ctx.setLineDash([5,3]);
+  ctx.beginPath();ctx.moveTo(0,ty);ctx.lineTo(W,ty);ctx.stroke();ctx.setLineDash([]);
+  // actual speed history (orange)
+  if(kvHistory.length>1){
+    ctx.strokeStyle='rgba(245,175,25,.9)';ctx.lineWidth=2;ctx.beginPath();
+    const step=W/Math.max(kvHistory.length-1,1);
+    kvHistory.forEach((v,i)=>{const y=H-10-(v*(H-20));i===0?ctx.moveTo(0,y):ctx.lineTo(i*step,y);});
+    ctx.stroke();
+  }
+  // axis labels
+  ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='10px sans-serif';
+  ctx.fillText('100%',2,16);ctx.fillText('0%',2,H-8);ctx.fillText('time →',W-50,H-4);
+}
+document.getElementById('kv-target').addEventListener('input',e=>{document.getElementById('kv-target-lbl').textContent=e.target.value+'%';document.getElementById('kv-target-val').textContent=e.target.value+'%';document.getElementById('kv-target-bar').style.width=e.target.value+'%';drawKVGraph();});
+document.getElementById('kv-kv').addEventListener('input',e=>{document.getElementById('kv-kv-lbl').textContent=e.target.value+'%';});
+document.getElementById('kv-ks').addEventListener('input',e=>{document.getElementById('kv-ks-lbl').textContent=e.target.value+'%';});
+document.getElementById('btn-kv-go').addEventListener('click',()=>{
+  if(kvTimer)clearInterval(kvTimer);kvActual=0;kvHistory=[];
+  kvTimer=setInterval(()=>{
+    const target=+document.getElementById('kv-target').value/100;
+    const kV=+document.getElementById('kv-kv').value/100;
+    const kS2=+document.getElementById('kv-ks').value/100;
+    // Controller output: voltage = kS + kV * target_speed
+    const volt=clamp(kS2+kV*target,0,1.5);
+    // Motor model: steady-state speed = (voltage - stiction) / drag, if voltage > stiction
+    const steadySpeed=volt>MOTOR_STICTION?clamp((volt-MOTOR_STICTION)/MOTOR_DRAG,0,1):0;
+    // First-order approach to steady state
+    kvActual+=(steadySpeed-kvActual)*0.1;
+    kvHistory.push(kvActual);if(kvHistory.length>120)kvHistory.shift();
+    document.getElementById('kv-actual-val').textContent=(kvActual*100).toFixed(0)+'%';
+    document.getElementById('kv-actual-bar').style.width=clamp(kvActual*100,0,100)+'%';
+    document.getElementById('kv-volt-val').textContent=(volt*100).toFixed(0)+'%';
+    document.getElementById('kv-volt-bar').style.width=clamp(volt*100,0,100)+'%';
+    drawKVGraph();
+    // Bubble feedback
+    const bub=document.getElementById('kv-bubble');
+    const gap=Math.abs(kvActual-target);
+    if(gap<0.02){bub.textContent='✅ Actual speed matches target! kV and kS are perfectly tuned.';bub.className='bubble good';}
+    else if(kvActual<target-0.02){bub.textContent='📉 Undershooting by '+(gap*100).toFixed(0)+'% — kV is too low (or kS doesn\'t cover stiction). Raise kV!';bub.className='bubble bad';}
+    else{bub.textContent='📈 Overshooting by '+(gap*100).toFixed(0)+'% — kV is too high. Lower it!';bub.className='bubble warn';}
+  },60);
+});
+document.getElementById('btn-kv-stop').addEventListener('click',()=>{clearInterval(kvTimer);kvActual=0;kvHistory=[];drawKVGraph();});
+initKVGraph();drawKVGraph();
+
+// ══════════ kA ══════════
+let kaTimer=null,kaT=0,kaActual=0,kaProfile=[],kaActualHist=[],kaGraphCtx=null;
+function getKACtx(){if(!kaGraphCtx){const c=document.getElementById('ka-graph');c.width=c.offsetWidth||400;kaGraphCtx=c.getContext('2d');}return kaGraphCtx;}
+function buildKAProfile(){
+  const rate=+document.getElementById('ka-rate').value;
+  kaProfile=[];
+  let v=0;
+  for(let i=0;i<160;i++){
+    if(i<60){v=Math.min(v+rate/60,100);}
+    else if(i<100){v=100;}
+    else{v=Math.max(v-rate/40,0);}
+    kaProfile.push(v);
+  }
+}
+function drawKAGraph(){
+  const c=document.getElementById('ka-graph'),ctx=getKACtx(),W=c.width||400,H=120;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(30,10);ctx.lineTo(30,H-20);ctx.lineTo(W-10,H-20);ctx.stroke();
+  if(kaProfile.length>1){
+    ctx.strokeStyle='rgba(0,210,255,.7)';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();
+    kaProfile.forEach((v,i)=>{const px=30+i*(W-40)/kaProfile.length,py=(H-20)-(v/100*(H-30));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);});
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  if(kaActualHist.length>1){
+    ctx.strokeStyle='rgba(245,175,25,.9)';ctx.lineWidth=2;ctx.beginPath();
+    kaActualHist.forEach((v,i)=>{const px=30+i*(W-40)/kaProfile.length,py=(H-20)-(v/100*(H-30));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);});
+    ctx.stroke();
+  }
+  ctx.fillStyle='rgba(0,210,255,.7)';ctx.font='9px sans-serif';ctx.fillText('blue=setpoint  orange=actual',W/2-50,12);
+}
+function resetKA(){
+  clearInterval(kaTimer);kaT=0;kaActual=0;kaActualHist=[];
+  buildKAProfile();drawKAGraph();
+  document.getElementById('ka-sp-val').textContent='0%';document.getElementById('ka-actual-val').textContent='0%';document.getElementById('ka-boost-val').textContent='0%';
+  ['ka-sp-bar','ka-actual-bar','ka-boost-bar'].forEach(id=>document.getElementById(id).style.width='0%');
+}
+document.getElementById('ka-ka').addEventListener('input',e=>{document.getElementById('ka-ka-lbl').textContent=e.target.value+'%';});
+document.getElementById('ka-rate').addEventListener('input',e=>{document.getElementById('ka-rate-lbl').textContent=e.target.value;buildKAProfile();drawKAGraph();});
+document.getElementById('btn-ka-go').addEventListener('click',()=>{
+  clearInterval(kaTimer);kaT=0;kaActual=0;kaActualHist=[];buildKAProfile();
+  kaTimer=setInterval(()=>{
+    if(kaT>=kaProfile.length){clearInterval(kaTimer);return;}
+    const sp=kaProfile[kaT];
+    const prevSp=kaT>0?kaProfile[kaT-1]:0;
+    const accel=(sp-prevSp);
+    const kAv=+document.getElementById('ka-ka').value/100;
+    const kAboost=kAv*accel*2;
+    const kV2=0.9;
+    const volt=clamp(kV2*(sp/100)+kAboost,0,1);
+    kaActual+=(volt-(kaActual/100)*0.9)*4;
+    kaActual=clamp(kaActual,0,110);
+    kaActualHist.push(kaActual);
+    document.getElementById('ka-sp-val').textContent=sp.toFixed(0)+'%';
+    document.getElementById('ka-actual-val').textContent=kaActual.toFixed(0)+'%';
+    document.getElementById('ka-boost-val').textContent=Math.abs(kAboost*100).toFixed(0)+'%';
+    document.getElementById('ka-sp-bar').style.width=sp+'%';
+    document.getElementById('ka-actual-bar').style.width=clamp(kaActual,0,100)+'%';
+    document.getElementById('ka-boost-bar').style.width=clamp(Math.abs(kAboost)*100,0,100)+'%';
+    drawKAGraph();kaT++;
+  },60);
+});
+document.getElementById('btn-ka-reset').addEventListener('click',resetKA);
+buildKAProfile();
+
+// ══════════ kG ══════════
+const kg={angle:0,vel:0,target:45,timer:null};
+function drawArm(){
+  const c=document.getElementById('kg-canvas');
+  const W=c.width=c.offsetWidth||300,H=180;
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H-30,L=90;
+  const targetRad=kg.target*Math.PI/180;
+  const actualRad=kg.angle*Math.PI/180;
+  // pivot
+  ctx.beginPath();ctx.arc(cx,cy,10,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fill();
+  // target ghost arm (angle is from horizontal: 0°=right, 90°=up)
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/2-targetRad);
+  ctx.strokeStyle='rgba(100,200,100,.4)';ctx.lineWidth=6;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-L);ctx.stroke();
+  ctx.restore();
+  // actual arm
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/2-actualRad);
+  ctx.strokeStyle='#f5af19';ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-L);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,-L,10,0,Math.PI*2);ctx.fillStyle='#ff6ec7';ctx.fill();
+  ctx.restore();
+  // gravity arrow (arm tip for angle-from-horizontal)
+  ctx.strokeStyle='rgba(255,100,100,.6)';ctx.lineWidth=2;ctx.fillStyle='rgba(255,100,100,.6)';
+  const gx=cx+L*Math.cos(actualRad),gy=cy-L*Math.sin(actualRad);
+  ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx,gy+25);
+  ctx.moveTo(gx-5,gy+18);ctx.lineTo(gx,gy+25);ctx.lineTo(gx+5,gy+18);
+  ctx.stroke();ctx.fillText('g',gx+7,gy+18);
+  // labels
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='11px sans-serif';
+  ctx.fillText(kg.angle.toFixed(0)+'°',cx+5,cy-10);
+}
+document.getElementById('kg-target').addEventListener('input',e=>{
+  kg.target=+e.target.value;
+  document.getElementById('kg-target-lbl').textContent=kg.target+'°';
+  document.getElementById('kg-target-val').textContent=kg.target+'°';
+  document.getElementById('kg-target-bar').style.width=((kg.target+20)/110*100)+'%';
+});
+document.getElementById('kg-kp').addEventListener('input',e=>document.getElementById('kg-kp-lbl').textContent=e.target.value);
+document.getElementById('kg-kg').addEventListener('input',e=>{
+  document.getElementById('kg-kg-lbl').textContent=e.target.value;
+  drawArm();
+});
+document.getElementById('btn-kg-go').addEventListener('click',()=>{
+  if(kg.timer)clearInterval(kg.timer);
+  // Hidden motor/arm constants: gravity needs kG=30 to perfectly compensate
+  const GRAVITY=30,G_SCALE=0.04,P_SCALE=0.01;
+  kg.timer=setInterval(()=>{
+    const kP=+document.getElementById('kg-kp').value;
+    const kGslider=+document.getElementById('kg-kg').value;
+    const err=kg.target-kg.angle;
+    const angleRad=kg.angle*Math.PI/180;
+    const cosA=Math.cos(angleRad);
+    // Gravity pulls arm down: strongest at 0° (horizontal), zero at 90° (up)
+    const gravityForce=GRAVITY*cosA*G_SCALE;
+    // kG compensation pushes up to counter gravity (same cos profile)
+    const kgForce=kGslider*cosA*G_SCALE;
+    const pOut=kP*err*P_SCALE;
+    kg.vel+=(pOut+kgForce-gravityForce);
+    kg.vel*=0.78;
+    kg.angle+=kg.vel;
+    kg.angle=clamp(kg.angle,-20,90);
+    document.getElementById('kg-actual-val').textContent=kg.angle.toFixed(1)+'°';
+    document.getElementById('kg-actual-bar').style.width=((kg.angle+20)/110*100)+'%';
+    // kG Assist gauge: 100% = fully compensating gravity
+    const gAssistPct=gravityForce>0.001?clamp(kgForce/gravityForce*100,0,200):0;
+    document.getElementById('kg-g-val').textContent=gAssistPct.toFixed(0)+'%';
+    document.getElementById('kg-g-bar').style.width=clamp(gAssistPct/2,0,100)+'%';
+    drawArm();
+    const bub=document.getElementById('kg-bubble');
+    const sag=kg.target-kg.angle;
+    if(sag>5&&kGslider<10){bub.textContent='😞 Arm sagging '+sag.toFixed(0)+'° below target — gravity wins! Raise kG.';bub.className='bubble bad';}
+    else if(sag<-5){bub.textContent='📈 kG is too high — arm is pushed '+(-sag).toFixed(0)+'° above target! Lower it.';bub.className='bubble warn';}
+    else if(Math.abs(sag)<3){bub.textContent='✅ Holding steady! kG Assist ≈ '+gAssistPct.toFixed(0)+'% of gravity.';bub.className='bubble good';}
+    else if(sag>0){bub.textContent='👀 Still sagging '+sag.toFixed(0)+'° — raise kG closer to 30.';bub.className='bubble warn';}
+    else{bub.textContent='👀 Slightly over — lower kG a bit.';bub.className='bubble';}
+  },50);
+});
+document.getElementById('btn-kg-reset').addEventListener('click',()=>{
+  clearInterval(kg.timer);kg.angle=0;kg.vel=0;
+  document.getElementById('kg-actual-val').textContent='0°';
+  document.getElementById('kg-actual-bar').style.width=((0+20)/110*100).toFixed(1)+'%';
+  document.getElementById('kg-g-val').textContent='0%';
+  document.getElementById('kg-g-bar').style.width='0%';
+  drawArm();
+});
+drawArm();
+
+// ══════════ QUIZ ══════════
+const QUESTIONS=[
+  {q:"A robot arm gets within 5° of its target but won't go the last bit — it's stuck there permanently. Which term best fixes this?",opts:["kP — push harder","kI — accumulate the lingering error","kD — add damping","kS — overcome stiction"],ans:1,exp:"kI accumulates the persistent small error over time until it's large enough to push through."},
+  {q:"Your drivetrain oscillates wildly when you use high kP. Which term adds a 'shock absorber' to calm it down?",opts:["kI","kD — reacts to how fast error is changing","kF","kA"],ans:1,exp:"kD applies a braking force proportional to how fast the error is shrinking, damping oscillation."},
+  {q:"You need to hold a robot arm at 60° against gravity. The arm keeps drooping. Which term specifically compensates for gravity?",opts:["kP","kV","kG — constant/cosine gravity compensation","kS"],ans:2,exp:"kG adds a constant or cos(angle) voltage specifically to counteract gravitational torque."},
+  {q:"A mechanism needs 15% power just to start moving from rest (stiction deadband). Which term adds that 'unstick' voltage?",opts:["kA","kS — static friction compensation","kI","kD"],ans:1,exp:"kS is a constant output added in the direction of motion to overcome static friction."},
+  {q:"Your flywheel lags behind its setpoint during a velocity profile ramp-up. Which term provides extra voltage proportional to desired acceleration?",opts:["kV","kP","kA — acceleration feedforward","kG"],ans:2,exp:"kA adds voltage proportional to the desired acceleration to overcome inertia during speed changes."},
+  {q:"kV in WPILib's SimpleMotorFeedforward represents what?",opts:["Maximum voltage","Volts needed per unit of desired velocity (steady-state)","Damping coefficient","Gravity constant"],ans:1,exp:"kV is the volts-per-(unit/s) needed to maintain a given velocity against back-EMF and friction."},
+  {q:"What happens if you set kI too high without an integral clamp?",opts:["The robot stops responding","Integral winds up and the robot overshoots massively","Nothing — kI is always safe","The robot slows down"],ans:1,exp:"Without clamping, the integral term accumulates without limit (windup), causing huge overshoot."},
+  {q:"For a horizontal arm at 0° from horizontal, cos(0°) = 1. What does that mean for kG?",opts:["kG contributes nothing","kG contributes maximum compensation — gravity pulls hardest here","kG needs to be negative","kG only works vertically"],ans:1,exp:"A horizontal arm experiences maximum gravitational torque, so kG × cos(0°) = kG × 1 = full compensation."},
+  {q:"What is the KEY difference between kF (legacy) and kV (WPILib SimpleMotorFeedforward)?",opts:["They are identical","kF is proportional to setpoint; kV is calibrated in physical volts-per-velocity units","kV is always larger","kF only works for position control"],ans:1,exp:"kF was a raw 'fraction of setpoint' gain. kV is a physically meaningful constant: volts per (unit/s)."},
+  {q:"kP alone on a position controller gets to within 3% of target but never reaches it (steady-state error). The BEST fix is:",opts:["Double kP","Add kI to integrate away the persistent error","Add kD","Add kG"],ans:1,exp:"Steady-state error under P-only control is the classic job for kI — it eliminates the residual offset over time."},
+  {q:"A chef pre-heats the oven before cooking. Which control term does this best represent?",opts:["kP — reactive","kI — accumulate","kF/kV — predictive feedforward","kD — damping"],ans:2,exp:"Feedforward (kF/kV/kA/kG) is predictive — you apply what you know is needed before error builds up."},
+  {q:"What is 'integral windup' and how do you prevent it?",opts:["When kP oscillates — fix with kD","When the integral accumulates too large during long errors — fix with an integral clamp/limit","When the motor overheats — fix with cooling","When kD is too high — fix by lowering it"],ans:1,exp:"Windup happens when the integrator runs unchecked. An integral clamp caps the maximum integral value."},
+];
+let qAnswered=[],qScore=0,qSet=[];
+function initQuiz(){
+  qSet=[...QUESTIONS].sort(()=>Math.random()-.5).slice(0,6);
+  qAnswered=new Array(qSet.length).fill(null);qScore=0;
+  const c=document.getElementById('quiz-container');c.innerHTML='';
+  document.getElementById('quiz-score').textContent='';
+  qSet.forEach((q,qi)=>{
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML='<div class="quiz-q">Q'+(qi+1)+': '+q.q+'</div><div class="quiz-opts">'+
+      q.opts.map((o,oi)=>'<div class="quiz-opt" data-qi="'+qi+'" data-oi="'+oi+'">'+o+'</div>').join('')+
+      '</div><div class="quiz-result" id="qr-'+qi+'"></div>';
+    c.appendChild(d);
+  });
+  c.querySelectorAll('.quiz-opt').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const qi=+el.dataset.qi,oi=+el.dataset.oi;
+      if(qAnswered[qi]!==null)return;
+      qAnswered[qi]=oi;
+      el.parentElement.querySelectorAll('.quiz-opt')[qSet[qi].ans].classList.add('correct');
+      if(oi!==qSet[qi].ans)el.classList.add('wrong');else qScore++;
+      const r=document.getElementById('qr-'+qi);
+      r.textContent=(oi===qSet[qi].ans?'✅ ':'❌ ')+qSet[qi].exp;
+      r.style.color=oi===qSet[qi].ans?'#32dc64':'#ff6b6b';
+      if(qAnswered.every(a=>a!==null)){
+        document.getElementById('quiz-score').textContent='🏆 You got '+qScore+'/'+qSet.length+'! '+
+          (qScore===qSet.length?"Perfect! You know every gain term! 🎉":qScore>=qSet.length*.67?"Great job! Keep tinkering!":"Head back to the simulations and try again!");
+      }
+    });
+  });
+}
+document.getElementById('btn-quiz-new').addEventListener('click',initQuiz);
+initQuiz();
+</script>
+</body>
+</html>
