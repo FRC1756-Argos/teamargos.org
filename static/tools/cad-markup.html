@@ -1242,7 +1242,7 @@ function handles(it) {
 // S.joints entries: pin = two connection points at the same spot, mesh = two gears at their center distance,
 // fix = joined by hand and simply moved together, swing = item b turns with pivot point a.
 // swing can say that the item moves differently from the rest: see swing().
-// on = bolt or nut a goes through plate b (or nut a is on bolt b): it goes along with b, but can be moved over b by itself.
+// on = bolt or nut a goes through plate b (or nut a is on bolt b, or plate a was snapped to tube b): it goes along with b, but can be moved by itself.
 // dim = end ap of a dimension, cylinder or rope a sits on anchor bp of item b; it follows the item and never carries it. ap and bp pick which connection point of items a and b.
 const byId = (id) => S.items.find((i) => i.id === id);
 const isLine = (it) => it.t === "path" && !it.free && !it.closed && it.pts.length === 2;
@@ -1338,7 +1338,7 @@ function prune() { // drop connections that no longer hold; returns how many
   S.joints = S.joints.filter((j) => {
     const a = byId(j.a), b = byId(j.b); if (!a || !b) return false;
     if (j.k === "fix") return true;
-    if (j.k === "on") { const ok = isHard(a) && (isPlate(b) || b.t === "bolt") && through(a, b); if (!ok) n--; return ok; } // taken off the plate on purpose, so it is not counted
+    if (j.k === "on") { const ok = isHard(a) ? (isPlate(b) || b.t === "bolt") && through(a, b) : isPlate(a) && isTube(b) && touching(a, b); if (!ok) n--; return ok; } // taken off the plate on purpose, so it is not counted
     if (j.k === "rack") return isPinion(a) && b.t === "rack";
     if (j.k === "dim") return (a.t === "dim" || a.t === "cyl") && !!anchorsOf(j)[j.bp];
     if (j.k === "swing") return a.t === "pivot" && b.t !== "pivot";
@@ -1394,6 +1394,59 @@ function seatHard(load) { // a bolt or nut seen from the side lines up with the 
   if (best !== null) { go(best, u); at = m.t === "bolt" ? ports(m)[0] : [m.x, m.y]; }
   return at;
 }
+// ---------- Plates on tubes ----------
+const isTube = (it) => it.t === "tube" || it.t === "tubeEnd";
+function edges(g) { // the straight edges of a plate or tube, as pairs of points
+  const hb = !g.pts && halfBox(g), P = g.pts || (hb ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => world(g, [a * hb[0], b * hb[1]])) : []);
+  return P.map((p, i) => [p, P[(i + 1) % P.length]]).filter(([a, b]) => dist(a, b) > .01 * S.ppi);
+}
+function edgeGap([a, b], [c, d], room) { // how far edge ab has to go to be in line with edge cd: { by, n, at }; null when they are not parallel or not next to each other
+  const L = dist(c, d), u = [(d[0] - c[0]) / L, (d[1] - c[1]) / L], n = [-u[1], u[0]], M = dist(a, b); if (Math.abs((b[0] - a[0]) * n[0] + (b[1] - a[1]) * n[1]) > .01 * M) return null;
+  const along = (p) => (p[0] - c[0]) * u[0] + (p[1] - c[1]) * u[1], [s, t] = [along(a), along(b)].sort((x, y) => x - y), lo = Math.max(0, s), hi = Math.min(L, t); if (lo - hi > room) return null;
+  const by = -(((a[0] + b[0]) / 2 - c[0]) * n[0] + ((a[1] + b[1]) / 2 - c[1]) * n[1]), m = (lo + hi) / 2; return { by, n, at: [c[0] + u[0] * m, c[1] + u[1] * m] };
+}
+const pairUp = (a, b) => (isPlate(a) && isTube(b)) || (isTube(a) && isPlate(b));
+function edgeShift(ids, v) { // how to move these in view v so that a plate and a tube line up, along one direction or two
+  const tol = 10 / view.z, see = (L) => L.map((i) => [i, seenIn(i, v)]).filter(([, g]) => g).map(([i, g]) => [i, edges(g)]), mine = see(S.items.filter((i) => ids.has(i.id) && (isPlate(i) || isTube(i)))), rest = see(S.items.filter((i) => !ids.has(i.id) && (isPlate(i) || isTube(i))));
+  let move = [0, 0], at = null, first = null;
+  for (let turn = 0; turn < 2; turn++) {
+    let best = null;
+    for (const [m, E] of mine) for (const [o, F] of rest) if (pairUp(m, o)) for (const e of E) for (const f of F) {
+      const g = edgeGap(e.map((p) => [p[0] + move[0], p[1] + move[1]]), f, tol); if (!g || Math.abs(g.by) > tol || (first && Math.abs(g.n[0] * first[0] + g.n[1] * first[1]) > .01)) continue;
+      if (!best || Math.abs(g.by) < Math.abs(best.by) - 1e-6) best = g;
+    }
+    if (!best) break; move = [move[0] + best.by * best.n[0], move[1] + best.by * best.n[1]]; at = best.at; first = best.n;
+  }
+  return at && { move, at };
+}
+const flush = (a, b, v) => { const g = seenIn(a, v), h = seenIn(b, v); return !!g && !!h && edges(g).some((e) => edges(h).some((f) => { const q = edgeGap(e, f, .001 * S.ppi); return q && Math.abs(q.by) < .005 * S.ppi; })); };
+function overlap(a, b) { // in inches: how far plate a and tube b reach into each other through the depth, less than 0 when there is room between them
+  if (!S.tri || home(a) !== home(b)) return 0; const p = depthSpan(a), q = depthSpan(b); return p && q ? (Math.min(p[1], q[1]) - Math.max(p[0], q[0])) / S.ppi : 0;
+}
+function meets(a, b, e = .01 * S.ppi) { // whether plate a and tube b touch or cross in the view plate a was drawn in
+  const h = seenIn(b, home(a)); if (!h) return false; const E = edges(a), F = edges(h), C = E.length ? null : a; // C: a round plate
+  const inBox = (p, o = 0) => { const q = local(h, p), hb = halfBox(h); return Math.abs(q[0]) < hb[0] + o && Math.abs(q[1]) < hb[1] + o; };
+  if (C) return inBox([C.x, C.y]) || F.some((f) => segDist([C.x, C.y], ...f).d < radius(C) + e);
+  const P = E.map((q) => q[0]), side = (p, q, w) => (q[0] - p[0]) * (w[1] - p[1]) - (q[1] - p[1]) * (w[0] - p[0]), cross = ([p, q], [w, z]) => side(p, q, w) * side(p, q, z) < 0 && side(w, z, p) * side(w, z, q) < 0;
+  return P.some((p) => inBox(p, e)) || F.some(([p]) => inPoly(p, P)) || E.some((q) => F.some((f) => cross(q, f) || segDist(f[0], ...q).d < e));
+}
+const touching = (a, b) => meets(a, b) && overlap(a, b) > -.01;
+function rideTubes(ids, v) { // after a drag in view v: a plate that was lined up with a tube goes along with it from now on
+  let n = 0;
+  for (const a of S.items.filter(isPlate)) {
+    const had = S.joints.filter((j) => j.k === "on" && j.a === a.id && isTube(byId(j.b))).map((j) => j.b), before = had.length, here = !S.tri || !v || v === home(a);
+    for (const b of S.items.filter(isTube)) {
+      if (had.includes(b.id) || !(ids.has(a.id) ? !ids.has(b.id) : ids.has(b.id) && !before) || !flush(a, b, v || home(a)) || !meets(a, b)) continue;
+      if (S.tri && here && !had.length && home(a) === home(b) && !a.lock) { // lying on the tube it goes against the near side of it, and beside the tube it stays in line with it
+        const o = overlap(a, b), p = depthSpan(a), q = depthSpan(b), on = meets(a, b, -.01 * S.ppi), far = home(a) === "side" && !S.tri.left, d = on && (o > .01 || o < -.01) ? (far ? q[1] - p[0] : q[0] - p[1]) : !on && o < .01 ? (q[0] + q[1] - p[0] - p[1]) / 2 : 0;
+        if (d) for (const i of depthSet([a.id])) moveIn3(byId(i), { [AX[home(a)][2]]: d });
+      }
+      if (!touching(a, b)) continue;
+      S.joints.push({ k: "on", a: a.id, ap: 0, b: b.id, bp: 0 }); had.push(b.id); n++;
+    }
+  }
+  return n;
+}
 // Slide the moved items so the closest connection point or gear mesh lines up. Returns the spot, or null.
 function snapMoved(load) {
   const seat = seatHard(load); if (seat) return seat;
@@ -1411,7 +1464,7 @@ function snapMoved(load) {
     const r = o.n / o.dp / 2 * S.ppi;
     best = { d: [o.x + w * Math.cos(a) - m.x, o.y + w * Math.sin(a) - m.y], at: [o.x + r * Math.cos(a), o.y + r * Math.sin(a)], g: o, m };
   }
-  if (!best) return null;
+  if (!best) { const q = edgeShift(ids, home(mine[0] || {})); if (q) carry(load, ...q.move); return q && q.at; }
   carry(load, ...best.d);
   if (best.g && !jointsOf(best.m.id).some((j) => j.k === "mesh")) meshTurn(best.g, best.m);
   return best.at;
@@ -2576,7 +2629,7 @@ function panels() {
     else if (one && kindOf(one) === KINDS.gearbox) P.append(el("p", { className: "hint", id: "boxSays", textContent: { spur: "Put it between a motor and what it turns. ", bevel: "Turns the corner. Check the ratio and size of yours. ", maxp: `${carts} cartridge${carts > 1 ? "s" : ""}, ${f3(boxSize(one).l)} in long. Check REV's load chart for your motor. `, cyc: "Cyclone 32 from Swerve Drive Specialties. It only comes in 32:1. 3 in across and 1 in thick. " }[one.model] + (ratioOf(one) === 1 ? "" : ratioOf(one) > 1 ? `The motor turns ${f3(ratioOf(one))} times for each turn that comes out.` : `One turn of the motor gives ${f2(1 / ratioOf(one))} turns out.`) }));
     if (one && S.tri && TH[one.t] && !isPlate(one) && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
     if (one && isHard(one)) { const T = THREADS[one.size], q = S.joints.filter((j) => j.k === "on" && j.a === one.id).map((j) => byId(j.b).tag); P.append(el("p", { className: "hint", id: "hardSays", textContent: (one.t === "nut" ? `${f3(T.nut)} in across the flats. ` : one.head === "sh" ? `The shoulder is ${f3(T.shoulder)} in across, with ${f3(T.tip)} in of ${T.name} thread past it. ` : one.head === "flat" ? "The length is from the top of the head, which sits flush. " : "The length is from under the head. ") + (q.length ? `It moves with ${q.join(" and ")}. Drag it to move it by itself.` : "Drop it on a plate and it moves with the plate.") })); }
-    if (one && one.t === "plate") P.append(el("p", { className: "hint", textContent: one.view === "face" ? "Drag a corner to resize it. For another shape, draw it with Outline and pick a material." : "Drag an end to resize it." }));
+    if (one && one.t === "plate") P.append(el("p", { className: "hint", textContent: one.view === "face" ? "Drag it or a corner to the edge of a tube and it snaps there. For another shape, draw it with Outline and pick a material." : "Drag it or an end to the edge of a tube and it snaps there." }));
     if (one && one.t === "pivot") {
       const unit = one.slide ? "in" : "degrees", L = one.stops || [], big = one.slide ? 500 : 360;
       if (!one.name) {
@@ -2710,7 +2763,8 @@ function moveSelection(e, p) {
   }
   if (S.tri) {
     slide(drag.plan, drag.v, dx, dy);
-    if (drag.plan.length > 1 || drag.plan[0].h !== drag.v) { drag.snap = null; if (!e.altKey) snapDepth(drag.plan, drag.v); return; }
+    if (drag.plan.length > 1 || drag.plan[0].h !== drag.v) { drag.snap = null; if (e.altKey) return;
+      const q = edgeShift(new Set(drag.plan.flatMap((g) => [...g.load.ids, ...g.deep])), drag.v); if (q) slide(drag.plan, drag.v, ...q.move); else snapDepth(drag.plan, drag.v); return; }
   } else carry(drag.load, dx, dy);
   const pv = sel.size === 1 && selected()[0];
   if (drag.free || (pv && mounted(pv))) { drag.snap = null; return; }
@@ -2736,12 +2790,20 @@ function moveHandle(e, p) {
     it.pts[H.i] = p;
   } else if (H.k === "grow") it.w = clamp(o.w * dist([it.x, it.y], p) / (dist([it.x, it.y], drag.start) || 1), 1, 400);
   else if (H.k === "rad") it.pr = Math.max(1, dist([it.x, it.y], p));
-  else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; const T = isPinion(it) && rackOf(it.id); if (T) turnRack(T, a - T.pv.rot); else it.rot = a; }
+  else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; else if (isPlate(it) && !e.altKey) for (const t of S.items) if (isTube(t) && home(t) === home(it)) { const b = t.rot + Math.round((a - t.rot) / 90) * 90; if (Math.abs(a - b) < 3) a = b; } const T = isPinion(it) && rackOf(it.id); if (T) turnRack(T, a - T.pv.rot); else it.rot = a; }
   else if (H.k === "end" && it.t === "rack") { // longer or shorter, in line with itself
     const x = clamp(local(o, p)[0] * H.s + o.len * S.ppi / 2, S.ppi, 200 * S.ppi); it.len = Math.round(x / S.ppi * 8) / 8; [it.x, it.y] = world(o, [H.s * (it.len - o.len) / 2 * S.ppi, 0]);
   } else if (H.k === "size") { // a corner or end of a plate; the far side stays put
-    const [w, h] = halfBox(o), a = world(o, [-H.a * w, -H.b * h]), from = { ...o, x: a[0], y: a[1] }, l = local(from, p), len = (v) => clamp(e.altKey ? v / S.ppi : Math.round(v / S.ppi * 8) / 8, .125, 120);
-    if (H.a) it.w = len(l[0] * H.a); it.h = len(l[1] * H.b); [it.x, it.y] = world(from, [H.a * it.w / 2 * S.ppi, H.b * it.h / 2 * S.ppi]);
+    const [w, h] = halfBox(o), a = world(o, [-H.a * w, -H.b * h]), from = { ...o, x: a[0], y: a[1] }, l = local(from, p), tol = 10 / view.z;
+    const len = (i, s) => { // onto the edge of a tube when one is near, or else to the nearest 1/8 in
+      const v = l[i] * s, size = i ? [0, o.view === "face" ? l[0] * H.a : 2 * w] : [0, l[1] * H.b], off = i && o.view !== "face" ? -w : 0; let best = null;
+      if (!e.altKey) for (const t of S.items) if (isTube(t)) for (const f of edges(seenIn(t, home(it)) || { pts: [] })) {
+        const [c, d] = f.map((q) => local(from, q)), m = (c[i] + d[i]) / 2 * s, k = i && o.view !== "face" ? 1 : i ? H.a : H.b, [lo, hi] = [c[1 - i] * k, d[1 - i] * k].sort((x, y) => x - y);
+        if (Math.abs(c[i] - d[i]) < .01 * dist(c, d) && lo < size[1] + off + tol && hi > off - tol && m > .1 * S.ppi && Math.abs(m - v) < Math.min(tol, best === null ? tol : Math.abs(best - v))) best = m;
+      }
+      return best !== null ? best / S.ppi : clamp(e.altKey ? v / S.ppi : Math.round(v / S.ppi * 8) / 8, .125, 120);
+    };
+    if (H.a) it.w = len(0, H.a); it.h = len(1, H.b); [it.x, it.y] = world(from, [H.a * it.w / 2 * S.ppi, H.b * it.h / 2 * S.ppi]);
   } else if (H.k === "end") {
     const w = sizeOf(o).w * S.ppi / 2, a = world(o, [-H.s * w, 0]), skip = pinned(it.id, H.s < 0 ? 0 : 1).add(it.id + ":0").add(it.id + ":1"), q = e.altKey ? null : guideDot(p) || snapPoint(p, skip); drag.snap = q; p = q && dist(q, a) > S.ppi ? q : snapAngle(a, p, e); // also onto the end of another tube, a wheel or a motor
     it.len = clamp(dist(a, p) / S.ppi, .1, 200); it.rot = Math.atan2(H.s * (p[1] - a[1]), H.s * (p[0] - a[0])) / D2R;
@@ -2840,7 +2902,7 @@ function pointerEnd(e) {
       // A dragged end can meet something already in its own assembly, so check that item alone.
       if (d.snap && !["dim", "cyl"].includes(selected()[0]?.t)) connect(d.mode === "move" ? d.load.ids : new Set(sel));
       if (lockMoved(d.before.items)) { S = d.before; undoStack.pop(); toast(LOCKED); }
-      strokeFollows(d.before, true); if (!e.altKey) ride(d.mode === "move" && d.load ? d.load.ids : new Set(sel)); pruneNote(); changed();
+      strokeFollows(d.before, true); if (!e.altKey) { const ids = d.mode === "move" && d.load ? d.load.ids : new Set(sel); ride(ids); if (rideTubes(ids, d.v || undefined)) toast("Connected. The plate moves with the tube. Drag the plate to move it by itself."); } pruneNote(); changed();
     } else {
       const it = sel.size === 1 && selected()[0], m = d.mode === "handle" && d.h.k === "pt" && it && TYPES[it.t].link && S.items.find((i) => i.t === "motor" && home(i) === home(it) && dist([i.x, i.y], it.pts[d.h.i]) < .06 * S.ppi);
       if (m) { sel = new Set([m.id]); panels(); } else guideLook(); // a plain click on a motor under a pulley picks the motor; the belt can be picked between its pulleys
@@ -2996,7 +3058,7 @@ function dragOut(b, t, opts) { // lets a picture be dragged onto the drawing
   };
   const hold = (p) => { const ids = fresh(p); sel = new Set(ids); const its = selected(); drag = { mode: "place", start: p, orig: structuredClone(its), load: carried(sel), v: home(its[0]), plan: S.tri && plan(sel), free: !!rigOf(t, opts) }; if (drag.free) drag.load = { ids: new Set(ids), ends: [], v: drag.v }; return ids; };
   const drop = (ids) => { S.items = S.items.filter((i) => !ids.includes(i.id)); S.joints = S.joints.filter((j) => !ids.includes(j.a) && !ids.includes(j.b)); };
-  const placed = (ids) => { if (ids.map(byId).some((i) => isHard(i) || isPlate(i)) && ride(new Set(ids)) && isHard(byId(ids[0]))) toast("Connected. It moves with what it is on. Drag it to move it by itself."); const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(`Press Run the whole mechanism on the right to see it move. ${many > 1 ? `It moves in ${many} ways: click a round pivot and drag its handle` : `Or drag the round handle to ${pv.slide ? "slide" : "swing"} it`}. To move just one part, double-click it.`); } else if (opts.mate) sel = new Set([ids[0]]); changed(); showAll(ids.map(byId)); };
+  const placed = (ids) => { if (ids.map(byId).some((i) => isHard(i) || isPlate(i)) && ride(new Set(ids)) && isHard(byId(ids[0]))) toast("Connected. It moves with what it is on. Drag it to move it by itself."); if (!byId(ids[0]).name && rideTubes(new Set(ids))) toast("Connected. The plate moves with the tube. Drag the plate to move it by itself."); const pv = ids.map(byId).find((i) => i.t === "pivot"); const many = ids.map(byId).filter((i) => i.t === "pivot").length; if (pv) { sel = new Set([pv.id]); toast(`Press Run the whole mechanism on the right to see it move. ${many > 1 ? `It moves in ${many} ways: click a round pivot and drag its handle` : `Or drag the round handle to ${pv.slide ? "slide" : "swing"} it`}. To move just one part, double-click it.`); } else if (opts.mate) sel = new Set([ids[0]]); changed(); showAll(ids.map(byId)); };
   const center = () => { begin(); mark(); const ids = fresh([(cv.clientWidth / 2 - view.x) / view.z, (cv.clientHeight / 2 - view.y) / view.z]); setTool("select"); sel = new Set(ids); placed(ids); };
   b.addEventListener("click", (e) => { if (e.detail === 0) center(); }); // keyboard; the pointer is handled below
   b.addEventListener("pointerdown", (e) => {
