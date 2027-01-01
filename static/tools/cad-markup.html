@@ -112,6 +112,7 @@ h2 { font-size: 14px; margin: 0 0 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 8px; }
 .chips button { padding: 3px 5px; font-size: 11px; border-radius: 99px; }
 #stage { grid-area: stage; position: relative; background: #fff; overflow: hidden; min-height: 0; }
+#typeIn { position: absolute; z-index: 1; margin: 0; resize: none; overflow: hidden; background: #fffbe0; color: #111; border: 2px solid #0a84ff; border-radius: 4px; font-family: system-ui, sans-serif; font-weight: 600; line-height: 1.25; outline: none; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
 #banner { position: absolute; left: 10px; right: 10px; top: 52px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 7px 10px; }
 #welcome { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 90%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
@@ -994,7 +995,7 @@ const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", 
 const TOOL_HELP = {
   pen: "Draw freehand.", line: "Drag to draw a straight line.", poly: "Click each corner. Click the first corner again, or press Enter, to close the shape.",
   rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move.",
-  dim: "Drag from one part to another. The ends snap to centers, edges and corners. Then type a distance to move the part.", note: "Click where the note should go.",
+  dim: "Drag from one part to another. The ends snap to centers, edges and corners. Then type a distance to move the part.", note: "Click where the note should go, then type. Click a note to change what it says.",
   pivot: "Make parts swing or slide. Click the point to swing around, then choose Swing or Slide on the right. It moves the parts you had selected. With nothing selected, click a part and everything connected to it moves.",
   origin: "Click the point that positions are measured from, such as a frame corner.", lineup: "Click the same spot in each view, such as the center of one wheel. That lines the pictures up and links them.",
   movepic: "Drag a picture. Linked pictures move with it so the views stay lined up.", scale: "Drag along something you know the size of, such as a tube or a motor.",
@@ -2344,6 +2345,7 @@ function paint() {
   queued = false; followDims(); turnStep(); if (run.ids.size) redraw(); posed(paintAll);
 }
 function paintAll() {
+  if (typing) placeTyping();
   const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
@@ -2928,7 +2930,7 @@ function pointerEnd(e) {
       strokeFollows(d.before, true); if (!e.altKey) { const ids = d.mode === "move" && d.load ? d.load.ids : new Set(sel); ride(ids); if (rideTubes(ids, d.v || undefined)) toast("Connected. The plate moves with the tube. Drag the plate to move it by itself."); } pruneNote(); changed();
     } else {
       const it = sel.size === 1 && selected()[0], m = d.mode === "handle" && d.h.k === "pt" && it && TYPES[it.t].link && S.items.find((i) => i.t === "motor" && home(i) === home(it) && dist([i.x, i.y], it.pts[d.h.i]) < .06 * S.ppi);
-      if (m) { sel = new Set([m.id]); panels(); } else guideLook(); // a plain click on a motor under a pulley picks the motor; the belt can be picked between its pulleys
+      if (m) { sel = new Set([m.id]); panels(); } else if (d.mode === "move" && it && it.t === "note" && e.type === "pointerup") return typeIn(it); else guideLook(); // a plain click on a motor under a pulley picks the motor; the belt can be picked between its pulleys
     } return redraw(); }
   if (d.mode === "box") {
     const a = [Math.min(d.start[0], d.box[0]), Math.min(d.start[1], d.box[1])], b = [Math.max(d.start[0], d.box[0]), Math.max(d.start[1], d.box[1])];
@@ -2979,10 +2981,33 @@ const canAct = (it) => !["arrow", "dim", "note", "pivot"].includes(it.t);
 
 // ---------- Right-click menu ----------
 let closeMenu = () => {};
-function writeNote(it) { noteFor = it.id; panels(); $("noteIn").focus(); $("noteIn").select(); }
+let typing = null; // the note being typed in on the drawing: { id, ta, before, fresh }
+function typeIn(it, fresh) { // opens the note right where it is
+  if (typing) endTyping(); run.ids.clear(); sel = new Set([it.id]); panels();
+  const ta = el("textarea", { id: "typeIn", value: it.note, maxLength: 1000, spellcheck: true }); ta.setAttribute("aria-label", "Note text");
+  typing = { id: it.id, ta, before: snap(), fresh }; $("stage").append(ta);
+  ta.oninput = () => { const n = byId(it.id); if (!n) return; n.note = ta.value; const side = $("noteIn"); if (side) side.value = ta.value; placeTyping(); redraw(); autosave(); };
+  ta.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); endTyping(); cv.focus({ preventScroll: true }); } };
+  ta.onblur = (e) => endTyping(!!e.relatedTarget && $("props").contains(e.relatedTarget));
+  ta.addEventListener("wheel", (e) => { e.preventDefault(); cv.dispatchEvent(new WheelEvent("wheel", e)); }, { passive: false });
+  placeTyping(); ta.focus({ preventScroll: true }); if (fresh) ta.select(); else ta.setSelectionRange(ta.value.length, ta.value.length); redraw();
+}
+function placeTyping() { // keeps the box on its note while the view moves or the text grows
+  const { id, ta } = typing, it = byId(id); if (!it) return endTyping();
+  const b = noteBox(it), px = Math.max(12, b.px * view.z), k = px / b.px, st = ta.style;
+  Object.assign(st, { left: it.x * view.z + view.x - 1 + "px", top: it.y * view.z + view.y - 1 + "px", fontSize: px + "px", padding: `${px * .3}px ${px * .4}px`, width: Math.max(b.w * k + px * .8, 110) + "px", height: "0px" }); st.height = Math.max(b.h * k, ta.scrollHeight) + 4 + "px";
+}
+function endTyping(wait) { // wait: a button on the right is being pressed, so it has to stay there until it is
+  if (!typing) return; const { id, ta, before, fresh } = typing, it = byId(id); typing = null; ta.onblur = null; ta.remove(); if (!it) return redraw();
+  const was = before.items.find((i) => i.id === id)?.note;
+  if (!it.note.trim()) { S.items = S.items.filter((i) => i !== it); S.joints = S.joints.filter((j) => j.a !== id && j.b !== id); sel.delete(id); if (fresh) undoStack.pop(); } // nothing in it, so there is no note
+  if (!fresh && it.note !== was) { undoStack.push(before); if (undoStack.length > 100) undoStack.shift(); redoStack = []; }
+  if (wait && byId(id)) { $("undo").disabled = !undoStack.length; redraw(); autosave(); } else changed();
+}
+function writeNote(it) { if (it.t === "note") return typeIn(it); noteFor = it.id; panels(); $("noteIn").focus(); $("noteIn").select(); }
 function noteAt(p) { // a new note on the drawing, ready to type in
   mark(); const n = make("note", { x: p[0], y: p[1], rot: 0, note: "Note" }); S.items.push(n); setTool("select"); sel = new Set([n.id]); changed();
-  setTimeout(() => { $("noteIn").focus(); $("noteIn").select(); }, 0);
+  setTimeout(() => { if (byId(n.id)) typeIn(n, true); }, 0);
 }
 cv.addEventListener("contextmenu", (e) => {
   closeMenu(); if (!started || draft || scaleLine) return; // not in the middle of a drawing
