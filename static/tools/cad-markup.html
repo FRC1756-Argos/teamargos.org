@@ -985,7 +985,7 @@ const MENU = {
   shaft: ["Shaft and bearing", ["Shaft", ["shaftEnd", {}], ["shaft", {}]], ["Bearing", ["bearing", {}], ["bearingSide", {}]]],
   tube: ["Tube", ["Tube", ["tube", {}], ["tubeEnd", {}]]],
   plate: ["Plate", ["Plate", ["plate", {}], ["plate", { view: "side" }], "Aluminum, SRPP or polycarb. Pick the material and thickness on the right after you drop it."]],
-  hardware: ["Hardware", ["Hardware", ["bolt", {}], ["bolt", { view: "side" }], "Bolts, shoulder bolts, nuts and rivnuts, in 10-32 or 1/4-20. Pick which one on the right after you drop it. On a plate or tube, it moves with it."]],
+  hardware: ["Hardware", ["Hardware", ["bolt", { view: "side" }], ["bolt", { view: "side" }], "Bolts, shoulder bolts, nuts and rivnuts, in 10-32 or 1/4-20. Pick which one on the right after you drop it. On a plate or tube, it moves with it. It starts from the side. Right-click it to see its end."]],
   cyl: ["Cylinder, spring and rope", ["Linear motion", ["cyl", {}], ["cyl", {}], "Air cylinder, gas spring or linear actuator. Pick which one on the right after you drop it."], ["Rope or bungee", ["cyl", { sort: "rope" }], ["cyl", { sort: "rope" }]]],
   ball: ["Game piece", ["Game piece", ["ball", {}], ["ball", {}]]],
 };
