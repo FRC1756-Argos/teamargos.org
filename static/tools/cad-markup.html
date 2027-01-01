@@ -261,7 +261,7 @@ const KINDS = {
   pivot:   { name: "Pivot or slide", color: "#0f766e", tag: "V" },
   mech:    { name: "Mechanism picture", color: "#33506e", tag: "L" },
   shape:   { name: "Drawn shape", color: "#111111", tag: "S" },
-  arrow:   { name: "Movement arrow", color: "#111111", tag: "A" },
+  arrow:   { name: "Arrow", color: "#111111", tag: "A" },
   dim:     { name: "Dimension", color: "#475569", tag: "D" },
   note:    { name: "Note", color: "#475569", tag: "N" },
 };
@@ -994,7 +994,7 @@ const TOOLS = [["select", "Select"], ["pen", "Pen"], ["line", "Line"], ["poly", 
   ["arrow", "Move arrow"], ["dim", "Dimension"], ["pivot", "Motion"], ["note", "Note"], ["origin", "Zero point"]];
 const TOOL_HELP = {
   pen: "Draw freehand.", line: "Drag to draw a straight line.", poly: "Click each corner. Click the first corner again, or press Enter, to close the shape.",
-  rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move.",
+  rect: "Drag to draw a box.", circle: "Drag from the center outward.", arrow: "Drag the way something should move. Start or end it on a note and it stays connected to it.",
   dim: "Drag from one part to another. The ends snap to centers, edges and corners. Then type a distance to move the part.", note: "Click where the note should go, then type. Click a note to change what it says.",
   pivot: "Make parts swing or slide. Click the point to swing around, then choose Swing or Slide on the right. It moves the parts you had selected. With nothing selected, click a part and everything connected to it moves.",
   origin: "Click the point that positions are measured from, such as a frame corner.", lineup: "Click the same spot in each view, such as the center of one wheel. That lines the pictures up and links them.",
@@ -1256,7 +1256,7 @@ function handles(it) {
 // fix = joined by hand and simply moved together, swing = item b turns with pivot point a.
 // swing can say that the item moves differently from the rest: see swing().
 // on = bolt or nut a goes through plate b (or nut a is on bolt b, or plate a was snapped to tube b): it goes along with b, but can be moved by itself.
-// dim = end ap of a dimension, cylinder or rope a sits on anchor bp of item b; it follows the item and never carries it. ap and bp pick which connection point of items a and b.
+// dim = end ap of a dimension, cylinder or rope a sits on anchor bp of item b, or end ap of arrow a is on note b; it follows the item and never carries it. ap and bp pick which connection point of items a and b.
 const byId = (id) => S.items.find((i) => i.id === id);
 const isLine = (it) => it.t === "path" && !it.free && !it.closed && it.pts.length === 2;
 const stretchy = (it) => !!TYPES[it.t].link || isLine(it); // each end can move on its own
@@ -1353,6 +1353,7 @@ function prune() { // drop connections that no longer hold; returns how many
     if (j.k === "fix") return true;
     if (j.k === "on") { const ok = isHard(a) ? (isPlate(b) || isTube(b) || b.t === "bolt") && through(a, b) : isPlate(a) && isTube(b) && touching(a, b); if (!ok) n--; return ok; } // taken off the plate on purpose, so it is not counted
     if (j.k === "rack") return isPinion(a) && b.t === "rack";
+    if (j.k === "dim" && a.t === "arrow") return b.t === "note";
     if (j.k === "dim") return (a.t === "dim" || a.t === "cyl") && !!anchorsOf(j)[j.bp];
     if (j.k === "swing") return a.t === "pivot" && b.t !== "pivot";
     if (j.k === "mesh") return a.t === b.t && /^gear/.test(a.t) && a.dp === b.dp && Math.abs(dist([a.x, a.y], [b.x, b.y]) - meshDist(a, b)) < tol;
@@ -1529,9 +1530,22 @@ const onPart = (dm) => !!(dimEnd(dm, 0) || dimEnd(dm, 1));
 const movable = (dm) => { const a = dimEnd(dm, 0), b = dimEnd(dm, 1); return !!(a || b) && !(a && b && a.b === b.b && !stretchy(byId(a.b))); };
 function attach(dm, i, ref) {
   S.joints = S.joints.filter((j) => !(j.k === "dim" && j.a === dm.id && j.ap === i));
-  if (ref) { S.joints.push({ k: "dim", a: dm.id, ap: i, b: ref.id, bp: ref.port, ...(ref.v ? { v: ref.v } : {}) }); dm.target = ""; }
+  if (ref) { S.joints.push({ k: "dim", a: dm.id, ap: i, b: ref.id, bp: ref.port, ...(ref.v ? { v: ref.v } : {}) }); if (dm.t === "dim") dm.target = ""; }
 }
-function followDims() { for (const j of S.joints) if (j.k === "dim") { const dm = byId(j.a), q = anchorsOf(j)[j.bp]; if (dm && q) dm.pts[j.ap] = [...q]; } }
+function followDims() { for (const j of S.joints) if (j.k === "dim") { const dm = byId(j.a), q = anchorsOf(j)[j.bp]; if (dm && q) dm.pts[j.ap] = [...q]; } for (const it of S.items) if (it.t === "arrow" && onPart(it)) aimArrow(it, [0, 1].map((i) => byId(dimEnd(it, i)?.b))); }
+// ---------- Arrows on notes ----------
+function noteNear(p, v, not) { // the note under this point, or just next to it, as { id, port }
+  const tol = 12 / view.z, n = S.items.findLast((i) => i.t === "note" && i.id !== not && (!v || home(i) === v) && ((b) => p[0] > b[0] - tol && p[0] < b[2] + tol && p[1] > b[1] - tol && p[1] < b[3] + tol)(bounds(i)));
+  return n ? { id: n.id, port: 0 } : null;
+}
+const noteMid = (n) => { const b = bounds(n); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+function aimArrow(it, on) { // an end that is on a note sits on the edge of its box, on the side that faces the other end
+  const box = on.map((n) => n && bounds(n)), mid = on.map((n, i) => (n ? noteMid(n) : it.pts[i]));
+  box.forEach((b, i) => {
+    if (!b) return; const [x, y] = mid[i], dx = mid[1 - i][0] - x, dy = mid[1 - i][1] - y || (dx ? 0 : -1), k = Math.min((b[2] - b[0]) / 2 / Math.abs(dx), (b[3] - b[1]) / 2 / Math.abs(dy));
+    it.pts[i] = [x + dx * k, y + dy * k];
+  });
+}
 function dimLine(it) { // where the dimension line is drawn: moved sideways off the points it measures
   const [a, b] = it.pts, L = dist(a, b) || 1, x = -(b[1] - a[1]) / L * (it.off || 0), y = (b[0] - a[0]) / L * (it.off || 0);
   return [[a[0] + x, a[1] + y], [b[0] + x, b[1] + y]];
@@ -1623,7 +1637,8 @@ function setSlide(pv, on, aim) { // from swinging to sliding or back, or sliding
 // ---------- Locks ----------
 // A locked item keeps its place whatever is dragged, typed or connected. A locked pivot can still swing its parts.
 const placeOf = (it) => [...(it.pts ? it.pts.flat() : [it.x, it.y]), S.tri ? it.z || 0 : 0, it.pts || it.t === "pivot" || it.t === "gear" ? 0 : it.rot || 0];
-const lockMoved = (was) => was.some((o) => { const it = o.lock && byId(o.id); if (!it) return false; const a = placeOf(o), b = placeOf(it); return a.length !== b.length || a.some((q, i) => Math.abs(q - b[i]) > 1e-6 * (1 + Math.abs(q))); });
+// The end of a locked arrow that is on a note still follows the note.
+const lockMoved = (was) => was.some((o) => { const it = o.lock && byId(o.id); if (!it) return false; const at = (q) => placeOf(it.t === "arrow" ? { ...q, pts: q.pts.filter((_, i) => !dimEnd(it, i)) } : q), a = at(o), b = at(it); return a.length !== b.length || a.some((q, i) => Math.abs(q - b[i]) > 1e-6 * (1 + Math.abs(q))); });
 function pivotHolding(ids) { // the pivot these parts can only swing around, because it is locked or sits on something locked
   let best = null, n = Infinity;
   for (const pv of S.items) if (pv.t === "pivot" && !ids.has(pv.id)) {
@@ -2265,7 +2280,7 @@ function shortLabel(it) {
     chain: () => `CHAIN ${it.na}T-${it.nb}T`, sprocket: () => `SPROCKET ${it.n}T`, wheel: () => `WHEEL ${f3(it.d)} in`, roller: () => `ROLLER ${f3(it.d)} in`, shaft: () => "SHAFT " + SHAFTS[it.size].name,
     shaftEnd: () => "SHAFT " + SHAFTS[it.size].name, bearing: () => "BEARING", tube: () => "TUBE " + TUBES[it.size].name, tubeEnd: () => "TUBE " + TUBES[it.size].name, plate: () => "PLATE " + PLATES[it.mat].name, bolt: () => `${it.head === "sh" ? "SHOULDER BOLT" : "BOLT"} ${THREADS[it.size].name} x ${f3(it.len)} in`, nut: () => `${it.nut === "riv" ? "RIVNUT" : "NUT"} ${THREADS[it.size].name}`, ball: () => "GAME PIECE", mech: () => MECHS[it.mech][1],
     gearSide: () => `GEAR ${it.n}T`, beltSide: () => "BELT " + BELTS[it.pitch].name, pulleySide: () => `PULLEY ${it.n}T`, chainSide: () => "CHAIN " + CHAINS[it.pitch].name, sprocketSide: () => `SPROCKET ${it.n}T`, wheelSide: () => `WHEEL ${f3(it.d)} in`, bearingSide: () => "BEARING",
-    pivot: () => (it.slide ? "SLIDE" : "PIVOT") + (Math.round(it.ang) ? ` ${Math.round(it.ang)}${it.slide ? " in" : "°"}` : ""), cyl: () => CYLS[it.sort].name.toUpperCase(), arrow: () => "MOVE", dim: () => (S.scaled ? f2(dist(...it.pts) / S.ppi) + " in" : "") + (it.target ? ` make it ${f3(it.target)} in` : ""),
+    pivot: () => (it.slide ? "SLIDE" : "PIVOT") + (Math.round(it.ang) ? ` ${Math.round(it.ang)}${it.slide ? " in" : "°"}` : ""), cyl: () => CYLS[it.sort].name.toUpperCase(), arrow: () => (onPart(it) ? "ARROW" : "MOVE"), dim: () => (S.scaled ? f2(dist(...it.pts) / S.ppi) + " in" : "") + (it.target ? ` make it ${f3(it.target)} in` : ""),
   }[T];
   return (pre + (s ? s() : isPlate(it) ? "PLATE " + PLATES[it.mat].name : it.act === "add" ? "NEW SHAPE" : it.act === "remove" ? "THIS" : "SHAPE")).trim();
 }
@@ -2384,6 +2399,8 @@ function paintAll() {
     cx.save(); cx.beginPath(); cx.arc(x, y - 3 * z, 3.5 * z, Math.PI, 0); cx.lineTo(x + 3.5 * z, y); cx.moveTo(x - 3.5 * z, y - 3 * z); cx.lineTo(x - 3.5 * z, y); halo(cx, "#b00020", 2 * z);
     cx.fillStyle = "#fff"; cx.fillRect(x - 7 * z, y - z, 14 * z, 11 * z); cx.fillStyle = "#b00020"; cx.fillRect(x - 6 * z, y, 12 * z, 9 * z); cx.restore();
   }
+  const onNote = (drag ? drag.note : tool === "arrow" && hover) && byId((drag ? drag.note : hover).id); // the note an arrow is about to connect to
+  if (onNote && onNote.t === "note") { const b = bounds(onNote); cx.lineWidth = 4 * z; cx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); cx.lineWidth = 1.5 * z; }
   if (drag && drag.snap) { circ(cx, ...drag.snap, 14 * z); cx.lineWidth = 4 * z; cx.stroke(); cx.lineWidth = 1.5 * z; }
   if (sel.size === 1) for (const H of handles(selected()[0])) {
     if (H.from) { cx.beginPath(); cx.moveTo(...H.from); cx.lineTo(...H.p); cx.stroke(); }
@@ -2455,7 +2472,7 @@ function describe(it, full) {
     case "pivot": { const lim = savedStops(it), can = lim ? `, can ${it.slide ? "slide" : "swing"} from ${f3(Math.min(...lim))} to ${f3(Math.max(...lim))} ${it.slide ? "in" : "deg"} from the starting position (${it.stops.map(([n, q]) => `${n} ${f3(q)}`).join(", ")})` : ""; const n = S.items.filter(((m) => (i) => m.has(i.id))(swingSet(it))).map((i) => i.tag), a = Math.round(it.ang * 10) / 10;
       if (it.slide) { d = `Slide at ${at(c)}, pointing ${deg} deg. ${n.length ? `${n.join(", ")} slide${n.length > 1 ? "" : "s"} along it` : "Nothing slides along it"}${S.joints.filter((j) => j.k === "swing" && j.a === it.id && (j.f || (j.r ?? 1) !== 1)).map((j) => `, ${byId(j.b).tag} ${j.f ? `only after the first ${f3(j.f[0])} in` : `${f3(j.r)} times as far`}`).join("")}${a ? `, shown moved ${f3(a)} in from the starting position` : ""}${can}`; break; }
       d = `Pivot point at ${at(c)}. ${n.length ? `${n.join(", ")} swing${n.length > 1 ? "" : "s"} around it` : "Nothing swings around it"}${a ? `, shown swung ${Math.abs(a)} deg ${a > 0 ? "counterclockwise" : "clockwise"} from the starting position` : ""}${can}`; break; }
-    case "arrow": d = `Move or motion from ${at(it.pts[0])} to ${at(it.pts[1])}, ${I(dist(...it.pts))}`; break;
+    case "arrow": { const nm = (i) => { const j = dimEnd(it, i); return (j ? `note ${byId(j.b).tag} ` : "") + at(it.pts[i]); }; d = `${onPart(it) ? "Arrow" : "Move or motion"} from ${nm(0)} to ${nm(1)}, ${I(dist(...it.pts))}`; break; }
     case "dim": { const nm = (i) => { const j = dimEnd(it, i); return (j ? anchorName(j) + " " : "") + at(it.pts[i]); }; d = `Distance from ${nm(0)} to ${nm(1)} is ${I(dist(...it.pts))}${it.target ? `. CHANGE IT TO ${f3(it.target)} in` : ""}`; break; }
     case "note": return `${it.tag}  "${it.note}" at ${at(c)}`;
   }
@@ -2681,6 +2698,7 @@ function panels() {
     if (one && one.t === "cyl") P.append(el("p", { className: "hint", textContent: "Drag each end onto a part. It holds on there and gets longer or shorter as the parts move." + (one.sort === "rope" ? "" : " Drag an end past its reach and the stroke changes to fit.") }));
     if (one && one.t === "mech") P.append(el("p", { className: "hint", textContent: "One picture taken at an angle, so its size is a guide. Drag a corner to resize it." }));
     if (one && S.scaled && one.t !== "pivot" && !(one.t === "dim" && movable(one))) { const t = TYPES[one.t].link ? linkInfo(one) : null; if (t) P.append(el("p", { className: "hint", textContent: `${f2(t.c)} in center to center. ` + (t.count ? `Nearest ${one.t === "belt" ? `belt: ${t.count} teeth` : `chain: ${t.count} links`}.` : "") })); else if (measureText(one) && !TYPES[one.t].bar) P.append(el("p", { className: "hint", textContent: measureText(one) })); }
+    if (one && one.t === "arrow" && onPart(one)) P.append(el("p", { className: "hint", textContent: `Connected to ${[0, 1].map((i) => byId(dimEnd(one, i)?.b)?.tag).filter(Boolean).join(" and ")}. Drag an end off the note to disconnect it.` }));
     let fold = null; // what it is connected to goes under the buttons
     if (one) {
       const rides = one.t !== "pivot" && S.items.filter((i) => i.t === "pivot" && swingSet(i).has(one.id)).sort((a, b) => swingSet(a).size - swingSet(b).size)[0]; // the pivot that moves just this
@@ -2769,6 +2787,7 @@ function grab(e) { // first movement of a drag: work out what comes along. Alt p
   if (drag.moved) return;
   drag.moved = true;
   if (e.altKey && drag.mode === "move" && !selected().some((i) => i.lock)) detach(sel);
+  if (e.altKey && drag.mode === "move") for (const it of selected()) if (it.t === "arrow") S.joints = S.joints.filter((j) => j.k !== "dim" || j.a !== it.id || sel.has(j.b));
   if (e.altKey && drag.mode === "handle" && drag.h.k === "pt") { const id = selected()[0].id, i = drag.h.i; S.joints = S.joints.filter((j) => !(j.k === "pin" && ((j.a === id && j.ap === i) || (j.b === id && j.bp === i)))); }
   const who = new Set(sel), cy = sel.size === 1 && selected()[0]; if (cy && cy.t === "cyl" && drag.mode === "move") for (const i of [0, 1]) if (dimEnd(cy, i)) who.add(dimEnd(cy, i).b); // it takes the parts it holds along
   const one = drag.mode === "move" && oneOnly(), take = () => { const g = assembly(who); drag.orig = structuredClone(S.items.filter((i) => g.has(i.id))); drag.load = carried(who); drag.plan = S.tri && plan(who); };
@@ -2809,6 +2828,7 @@ function moveHandle(e, p) {
       drag.snap = e.altKey ? null : snapPoint(p, skip); p = drag.snap || snapAngle(it.pts[1 - H.i], p, e);
     } else if (it.t === "dim" || it.t === "cyl") { const a = e.altKey ? null : anchorAt(p, S.tri && home(it)); attach(it, H.i, a); drag.snap = a && a.at; p = a ? a.at : snapAngle(it.pts[1 - H.i], p, e);
       if (!a && it.t === "cyl" && it.sort !== "rope" && S.scaled) { const o = it.pts[1 - H.i], m = (1 + deadOf({ ...it, dead: undefined }, 1)) * S.ppi, D = dist(o, p); if (D < m) { const q = D > 1 ? p : it.pts[H.i], l = dist(o, q) || 1; p = [o[0] + (q[0] - o[0]) * m / l, o[1] + (q[1] - o[1]) * m / l]; } } } // no shorter than one with a 1 in stroke
+    else if (it.t === "arrow") { drag.note = e.altKey ? null : noteNear(p, S.tri && home(it), dimEnd(it, 1 - H.i)?.b); attach(it, H.i, drag.note); const o = byId(dimEnd(it, 1 - H.i)?.b); if (!drag.note) p = snapAngle(o ? noteMid(o) : it.pts[1 - H.i], p, e); }
     else if (it.pts.length === 2) p = snapAngle(it.pts[1 - H.i], p, e);
     it.pts[H.i] = p;
   } else if (H.k === "grow") it.w = clamp(o.w * dist([it.x, it.y], p) / (dist([it.x, it.y], drag.start) || 1), 1, 400);
@@ -2889,7 +2909,7 @@ cv.addEventListener("pointerdown", (e) => {
   else if (tool === "rect") draft = make("rect", { x: p[0], y: p[1], pw: 0, ph: 0, rot: 0, act });
   else if (tool === "circle") draft = make("circle", { x: p[0], y: p[1], pr: 0, rot: 0, act });
   else if (tool === "dim") { const a = e.altKey ? null : anchorAt(p), q = a ? a.at : p; draft = make("dim", { pts: [q, q], off: 0, mv: 1 }); drag.ends = [a, null]; }
-  else draft = make(tool, { pts: [p, p] });
+  else { draft = make(tool, { pts: [p, p] }); if (tool === "arrow") drag.ends = [e.altKey ? null : noteNear(p, v), null]; }
 });
 cv.addEventListener("dblclick", (e) => {
   if (tool !== "select" || !started || e.shiftKey) return;
@@ -2900,6 +2920,7 @@ cv.addEventListener("pointermove", (e) => {
   const inV = S.tri && ((drag && !drag.box && drag.v) || (draft && home(draft))), p = inV ? keepIn(toDoc(e), inV) : toDoc(e);
   if (tool === "poly" && draft) { draft.live = snapAngle(draft.pts.at(-1), p, e); return redraw(); }
   if (tool === "dim" && !drag) { const h = anchorAt(p); if (h || hover) { hover = h; redraw(); } return; }
+  if (tool === "arrow" && !drag) { const h = e.altKey ? null : noteNear(p, S.tri && paneAt(p)); if (h || hover) { hover = h; redraw(); } return; }
   if (!drag) { if (tool === "select" && started && e.pointerType !== "touch") { const o = posed(() => pick(p))?.id || 0; if (o !== over) { over = o; redraw(); } } return; }
   drag.at = p;
   if (drag.mode === "pan") { view.x = e.clientX - drag.sx; view.y = e.clientY - drag.sy; }
@@ -2911,7 +2932,10 @@ cv.addEventListener("pointermove", (e) => {
   else if (draft) {
     if (draft.free) { if (dist(p, draft.pts.at(-1)) * view.z > 2) draft.pts.push(p); }
     else if (draft.t === "dim") { const a = e.altKey ? null : anchorAt(p, S.tri && home(draft)); drag.ends[1] = a; drag.snap = a && a.at; draft.pts[1] = a ? a.at : snapAngle(draft.pts[0], p, e); }
-    else if (draft.pts) draft.pts[1] = snapAngle(draft.pts[0], p, e);
+    else if (draft.t === "arrow") {
+      const [a] = drag.ends, b = (drag.note = e.altKey ? null : noteNear(p, S.tri && home(draft), a?.id)); drag.ends[1] = b;
+      draft.pts = [drag.start, b ? p : snapAngle(a ? noteMid(byId(a.id)) : drag.start, p, e)]; aimArrow(draft, [a, b].map((q) => q && byId(q.id)));
+    } else if (draft.pts) draft.pts[1] = snapAngle(draft.pts[0], p, e);
     else if (draft.t === "rect") { const a = drag.start; let w = p[0] - a[0], h = p[1] - a[1]; if (e.shiftKey) { const m = Math.max(Math.abs(w), Math.abs(h)); w = m * Math.sign(w || 1); h = m * Math.sign(h || 1); } Object.assign(draft, { x: a[0] + w / 2, y: a[1] + h / 2, pw: Math.abs(w), ph: Math.abs(h) }); }
     else draft.pr = dist(drag.start, p);
   }
@@ -2941,7 +2965,7 @@ function pointerEnd(e) {
   if (d.mode === "draw" && draft) {
     const it = draft, b = bounds(it), big = Math.max(b[2] - b[0], b[3] - b[1]) * view.z > 5; draft = null;
     if (it.t === "rect") { it.pw = Math.max(1, it.pw); it.ph = Math.max(1, it.ph); }
-    if (big) { mark(); S.items.push(it); if (d.ends) d.ends.forEach((q, i) => { if (q) attach(it, i, q); }); if (it.free) { it.pts = simplify(it.pts, .7 / view.z); return changed(); } tool = "select"; cv.style.cursor = "default"; sel = new Set([it.id]); }
+    if (big) { mark(); S.items.push(it); if (d.ends) d.ends.forEach((q, i) => { if (q) attach(it, i, q); }); if (it.free) { it.pts = simplify(it.pts, .7 / view.z); return changed(); } tool = "select"; hover = null; cv.style.cursor = "default"; sel = new Set([it.id]); }
     changed();
     const inp = big && d.ends && movable(it) && document.querySelector("#props [data-k=dist]"); if (inp) { inp.focus(); inp.select(); } // ready to type a distance
   }
