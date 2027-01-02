@@ -978,9 +978,12 @@ const TYPES = {
 // Parts menu: name, then its choices as [choice, front version, side version]; a version is [type, starting options]. Last, a tip.
 const MENU = {
   motor: ["Motor and gearbox", ["Motor", ["motor", { view: "face" }], ["motor", { view: "side" }]], ["Gearbox", ["gearbox", { view: "face", ratio: 5 }], ["gearbox", { ratio: 5 }], "Traditional, MAXPlanetary, cycloidal, bevel, or rack and pinion. Pick which one, and its sizes, on the right after you drop it."]],
-  gear: ["Gears", ["Gears", ["gear", { n: 20, mate: 40 }], ["gearSide", { n: 20, mate: 40 }]]], // two in mesh; mate is the teeth of the second one
-  belt: ["Belt with 2 pulleys", ["Belt", ["belt", {}], ["beltSide", {}]]],
-  chain: ["Chain with 2 sprockets", ["Chain", ["chain", {}], ["chainSide", {}]]],
+  gear: ["Gears", ["Gears", ["gear", { n: 20, mate: 40 }], ["gearSide", { n: 20, mate: 40 }], "Two gears in mesh."],
+    ["One gear", ["gear", { n: 40 }], ["gearSide", { n: 40 }], "Just one gear. Drop it next to another gear of the same pitch and the teeth mesh."]], // Gears is two in mesh; mate is the teeth of the second one
+  belt: ["Belt with 2 pulleys", ["Belt", ["belt", {}], ["beltSide", {}], "A belt with a pulley on each end."],
+    ["One pulley", ["pulley", {}], ["pulleySide", {}], "Just one belt pulley, with no belt."]],
+  chain: ["Chain with 2 sprockets", ["Chain", ["chain", {}], ["chainSide", {}], "A chain with a sprocket on each end."],
+    ["One sprocket", ["sprocket", {}], ["sprocketSide", {}], "Just one sprocket, with no chain."]],
   wheel: ["Wheel and roller", ["Wheel", ["wheel", {}], ["wheelSide", {}]], ["Roller", ["wheel", { d: 2, alt: { t: "roller" } }], ["roller", {}]]],
   shaft: ["Shaft and bearing", ["Shaft", ["shaftEnd", {}], ["shaft", {}]], ["Bearing", ["bearing", {}], ["bearingSide", {}]]],
   tube: ["Tube", ["Tube", ["tube", {}], ["tubeEnd", {}]]],
