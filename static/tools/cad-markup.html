@@ -1138,6 +1138,7 @@ function cleanDoc(d) {
       if (r.t === "path") { it.closed = !!r.closed; it.free = !!r.free; if (!it.closed || it.free) it.mat = "no"; }
     } else { [it.x, it.y] = pt([r.x, r.y]); it.rot = num(r.rot, -3600, 3600, 0); }
     if (r.lock === true) it.lock = true;
+    if (r.t === "plate" && out.tri && VIEWS.includes(r.was)) it.was = r.was;
     if (r.t === "motor" && (r.spin === 1 || r.spin === -1)) it.spin = r.spin;
     if (r.t === "motor" && Array.isArray(r.moves)) it.moves = r.moves.slice(0, 12).filter((q) => Array.isArray(q) && typeof q[0] === "string").map((q) => [q[0].slice(0, 40), num(q[1], -100, 100, 1)]);
     if (r.t === "motor" && (typeof r.arm === "boolean" || r.arm === "round")) it.arm = r.arm;
@@ -1246,6 +1247,9 @@ function handles(it) {
   if (it.t === "rect") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "corner", a, b });
   if (it.t === "bolt") for (const g of it.view === "side" ? [it] : S.tri ? VIEWS.filter((v) => v !== home(it)).map((v) => proj(it, v)) : []) { // past its tip, so that a short bolt can still be picked up
     const w = halfBox(g)[0]; H.push({ p: world(g, [w + 16 / view.z, 0]), from: world(g, [w, 0]), k: "tip", ...(g === it ? {} : { v: g.v }) });
+  }
+  if (it.t === "plate" && S.tri && square(it)) for (const v of VIEWS) if (v !== home(it)) { // it can be tilted in the other views too
+    const g = rehome({ ...it }, v), t = halfBox(g)[1]; if (g.view === "side") H.push({ p: world(g, [0, -t - 24 / view.z]), k: "rot", from: world(g, [0, -t]), v });
   }
   if (it.t === "plate") for (const [a, b] of it.view === "face" ? [[-1, -1], [1, -1], [1, 1], [-1, 1]] : [[0, -1], [0, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "size", a, b });
   if (it.t === "mech") for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.push({ p: world(it, [a * hb[0], b * hb[1]]), k: "grow" });
@@ -1412,6 +1416,34 @@ function seatHard(load) { // a bolt or nut seen from the side lines up with the 
   if (best !== null) { go(best, u); at = m.t === "bolt" ? ports(m)[0] : [m.x, m.y]; }
   return at;
 }
+// ---------- Tilting a plate ----------
+const square = (it) => Math.abs(Math.sin(2 * (it.rot || 0) * D2R)) < 1e-6; // straight up or flat in its own view
+function rehome(it, v) { // in three views: the same plate, which is straight up or flat, as if it was drawn in view v
+  const H = AX[home(it)], V = AX[v], w = { ...unplace(home(it), [it.x, it.y]), [H[2]]: it.z }, t = PLATES[it.mat].t, face = it.view === "face", odd = Math.abs(Math.sin((it.rot || 0) * D2R)) > .5;
+  const L = [face ? it.w : t, it.h]; if (odd) L.reverse(); const size = { [H[0]]: L[0], [H[1]]: L[1], [H[2]]: face ? t : it.w }, thin = face ? H[2] : H[odd ? 1 : 0], [x, y] = place(v, w);
+  return Object.assign(it, { v, x, y, z: w[V[2]] }, thin === V[2] ? { view: "face", rot: 0, w: size[V[0]], h: size[V[1]] } : { view: "side", rot: thin === V[0] ? 0 : 90, h: size[V[thin === V[0] ? 1 : 0]], w: size[V[2]] });
+}
+function keepHung(it, change) { // what is measured or pointed at stays in its own view when the part goes to another one
+  const at = new Map(S.joints.filter((j) => j.k === "dim" && j.b === it.id).map((j) => [j, anchorsOf(j)[j.bp]])); change();
+  S.joints = S.joints.map((j) => {
+    if (!at.has(j)) return j; const { v: _, ...n } = j, w = home(byId(j.a)), p = at.get(j); if (w !== home(it)) n.v = w;
+    const A = anchorsOf(n); if (p && A.length) n.bp = A.reduce((m, q, i) => (dist(q, p) < dist(A[m], p) - 1e-6 ? i : m), 0); return n;
+  });
+}
+function turnPlate(it, v, rot) { // turns it in view v, with the bolts and nuts on it. A plate is kept in the view it is tilted in, and goes back once it is straight again
+  const on = new Set([it.id]); for (const i of on) for (const j of S.joints) if (j.k === "on" && j.b === i && isHard(byId(j.a)) && !byId(j.a).lock) on.add(j.a); on.delete(it.id);
+  if (v !== home(it)) {
+    if (Math.abs(Math.sin((rehome({ ...it }, v).rot - rot) * D2R)) < 1e-6) return;
+    for (const i of on) { const h = byId(i); if (home(h) === v) continue; const g = proj(h, v); if (!g || g.t !== h.t) { on.delete(i); continue; } const w = { ...unplace(home(h), [h.x, h.y]), [AX[home(h)][2]]: h.z }; keepHung(h, () => Object.assign(h, { v, x: g.x, y: g.y, z: w[AX[v][2]], view: g.view, rot: g.rot })); S.joints = S.joints.filter((j) => j.k !== "pin" || (j.a !== i && j.b !== i)); } // it has other connection points from here, and the plate holds it
+    const was = it.was || home(it); keepHung(it, () => rehome(it, v)); it.was = was;
+  }
+  const d = (rot - (it.rot || 0)) * D2R, c = Math.cos(d), s = Math.sin(d); it.rot = rot;
+  for (const i of on) { const h = byId(i), x = h.x - it.x, y = h.y - it.y; if (home(h) === home(it)) Object.assign(h, { x: it.x + x * c - y * s, y: it.y + x * s + y * c, rot: ((h.rot || 0) + d / D2R) % 360 }); }
+  if (it.was && S.tri && square(it)) { keepHung(it, () => rehome(it, it.was)); delete it.was; }
+}
+const edgeView = (it) => (it.view === "side" ? home(it) : S.tri && square(it) ? (home(it) === "side" ? "front" : "side") : null); // the view to tilt it in
+const leanOf = (it) => { const v = edgeView(it), q = 90 - (v === home(it) ? it.rot || 0 : rehome({ ...it }, v).rot); return Math.round((q % 180 + 180) % 180 * 10) / 10; };
+
 // ---------- Plates on tubes ----------
 const isTube = (it) => it.t === "tube" || it.t === "tubeEnd";
 function edges(g) { // the straight edges of a plate or tube, as pairs of points
@@ -2677,7 +2709,10 @@ function panels() {
     else if (one && kindOf(one) === KINDS.gearbox) P.append(el("p", { className: "hint", id: "boxSays", textContent: { spur: "Put it between a motor and what it turns. ", bevel: "Turns the corner. Check the ratio and size of yours. ", maxp: `${carts} cartridge${carts > 1 ? "s" : ""}, ${f3(boxSize(one).l)} in long. Check REV's load chart for your motor. `, cyc: "Cyclone 32 from Swerve Drive Specialties. It only comes in 32:1. 3 in across and 1 in thick. " }[one.model] + (ratioOf(one) === 1 ? "" : ratioOf(one) > 1 ? `The motor turns ${f3(ratioOf(one))} times for each turn that comes out.` : `One turn of the motor gives ${f2(1 / ratioOf(one))} turns out.`) }));
     if (one && S.tri && TH[one.t] && !isPlate(one) && depthSpan(one)) P.append(optionField(["th", /End$/.test(one.t) ? "Length, seen in the other views (in)" : "Thickness, seen in the other views (in)", "len", , .01, 200], thick(one), (v) => set("th", v), panels));
     if (one && isHard(one)) { const T = THREADS[one.size], q = S.joints.filter((j) => j.k === "on" && j.a === one.id).map((j) => byId(j.b).tag); P.append(el("p", { className: "hint", id: "hardSays", textContent: (one.nut === "riv" ? "Needs a 19/64 in hole. The flange sits on the outside and a 10-32 bolt goes in it. " : one.t === "nut" ? `${f3(T.nut)} in across the flats. ` : one.head === "sh" ? `The shoulder is ${f3(T.shoulder)} in across, with ${f3(T.tip)} in of ${T.name} thread past it. ` : one.head === "flat" ? "The length is from the top of the head, which sits flush. " : "The length is from under the head. ") + (one.t === "bolt" && (one.view === "side" || S.tri) ? "Drag the round handle at its tip to change the length. " : "") + (q.length ? `It moves with ${q.join(" and ")}. Drag it to move it by itself.` : "Drop it on a plate or tube and it moves with it.") })); }
-    if (one && one.t === "plate") P.append(el("p", { className: "hint", textContent: one.view === "face" ? "Drag it or a corner to the edge of a tube and it snaps there. For another shape, draw it with Outline and pick a material." : "Drag it or an end to the edge of a tube and it snaps there." }));
+    if (one && one.t === "plate" && edgeView(one)) P.append(optionField(["lean", one.view === "face" ? "Angle from the side (90 is up)" : "Angle (90 is up)", "deg", 90, -360, 360], leanOf(one), (v) => {
+      mark(); turnPlate(one, edgeView(one), 90 - v); pruneNote(); if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); } changed();
+    }, panels));
+    if (one && one.t === "plate") P.append(el("p", { className: "hint", textContent: one.view === "face" ? "Drag it or a corner to the edge of a tube and it snaps there. For another shape, draw it with Outline and pick a material." + (S.tri ? " Drag the round handle in the top or side view to tilt it." : "") : "Drag it or an end to the edge of a tube and it snaps there. Drag the round handle to tilt it." }));
     if (one && one.t === "pivot") {
       const unit = one.slide ? "in" : "degrees", L = one.stops || [], big = one.slide ? 500 : 360;
       if (!one.name) {
@@ -2841,7 +2876,7 @@ function moveHandle(e, p) {
     it.pts[H.i] = p;
   } else if (H.k === "grow") it.w = clamp(o.w * dist([it.x, it.y], p) / (dist([it.x, it.y], drag.start) || 1), 1, 400);
   else if (H.k === "rad") it.pr = Math.max(1, dist([it.x, it.y], p));
-  else if (H.k === "rot") { let a = Math.atan2(p[1] - it.y, p[0] - it.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; else if (isPlate(it) && !e.altKey) for (const t of S.items) if (isTube(t) && home(t) === home(it)) { const b = t.rot + Math.round((a - t.rot) / 90) * 90; if (Math.abs(a - b) < 3) a = b; } const T = isPinion(it) && rackOf(it.id); if (T) turnRack(T, a - T.pv.rot); else it.rot = a; }
+  else if (H.k === "rot") { const hv = H.v || home(it), mid = H.v ? rehome({ ...it }, hv) : it; if (drag.joints) S.joints = drag.joints; else drag.joints = S.joints; let a = Math.atan2(p[1] - mid.y, p[0] - mid.x) / D2R + 90; const st = e.shiftKey ? 15 : 90, n = Math.round(a / st) * st; if (e.shiftKey || Math.abs(a - n) < 3) a = n; else if (isPlate(it) && !e.altKey) for (const t of S.items) if (isTube(t) && home(t) === hv) { const b = t.rot + Math.round((a - t.rot) / 90) * 90; if (Math.abs(a - b) < 3) a = b; } const T = isPinion(it) && rackOf(it.id); if (T) turnRack(T, a - T.pv.rot); else if (it.t === "plate") turnPlate(it, hv, a); else it.rot = a; }
   else if (H.k === "end" && it.t === "rack") { // longer or shorter, in line with itself
     const x = clamp(local(o, p)[0] * H.s + o.len * S.ppi / 2, S.ppi, 200 * S.ppi); it.len = Math.round(x / S.ppi * 8) / 8; [it.x, it.y] = world(o, [H.s * (it.len - o.len) / 2 * S.ppi, 0]);
   } else if (H.k === "tip") { // longer or shorter; the head stays where it is
