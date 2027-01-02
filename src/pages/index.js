@@ -132,6 +132,9 @@ export default function Home() {
                   </Link>
                   <div className={styles.robotImgText}>
                     <p>{game} - {year}</p>
+                    {year === 2026 && (
+                      <Link to={`/docs/robot_doc/Argos_Robots/#${anchorId(year, game)}`}>Explore in 3D</Link>
+                    )}
                   </div>
                 </div>
               ))}
