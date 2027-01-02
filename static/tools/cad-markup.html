@@ -978,9 +978,10 @@ const TYPES = {
 // Parts menu: name, then its choices as [choice, front version, side version]; a version is [type, starting options]. Last, a tip.
 const MENU = {
   motor: ["Motor and gearbox", ["Motor", ["motor", { view: "face" }], ["motor", { view: "side" }]], ["Gearbox", ["gearbox", { view: "face", ratio: 5 }], ["gearbox", { ratio: 5 }], "Traditional, MAXPlanetary, cycloidal, bevel, or rack and pinion. Pick which one, and its sizes, on the right after you drop it."]],
-  gear: ["Gears", ["Gears", ["gear", { n: 20, mate: 40 }], ["gearSide", { n: 20, mate: 40 }]]], // two in mesh; mate is the teeth of the second one
-  belt: ["Belt with 2 pulleys", ["Belt", ["belt", {}], ["beltSide", {}]]],
-  chain: ["Chain with 2 sprockets", ["Chain", ["chain", {}], ["chainSide", {}]]],
+  // These start as a pair. One by itself is picked on the right: see pairType(). mate is the teeth of the second gear.
+  gear: ["Gears", ["Gears", ["gear", { n: 20, mate: 40 }], ["gearSide", { n: 20, mate: 40 }], "Two gears in mesh, or just one. Pick which on the right after you drop it."]],
+  belt: ["Belt or pulley", ["Belt or pulley", ["belt", {}], ["beltSide", {}], "A belt with 2 pulleys, or just one pulley. Pick which on the right after you drop it."]],
+  chain: ["Chain or sprocket", ["Chain or sprocket", ["chain", {}], ["chainSide", {}], "A chain with 2 sprockets, or just one sprocket. Pick which on the right after you drop it."]],
   wheel: ["Wheel and roller", ["Wheel", ["wheel", {}], ["wheelSide", {}]], ["Roller", ["wheel", { d: 2, alt: { t: "roller" } }], ["roller", {}]]],
   shaft: ["Shaft and bearing", ["Shaft", ["shaftEnd", {}], ["shaft", {}]], ["Bearing", ["bearing", {}], ["bearingSide", {}]]],
   tube: ["Tube", ["Tube", ["tube", {}], ["tubeEnd", {}]]],
@@ -2660,8 +2661,10 @@ function panels() {
         if (ends[0] && ends[1] && ends[0].b !== ends[1].b) P.append(optionField(["mv", "Part that moves", Object.fromEntries([1, 0].map((i) => { const o = byId(ends[i].b); return [i, `${o.tag} ${kindOf(o).name}`]; }))], one.mv ?? 1, (v) => set("mv", +v), panels));
         P.append(el("p", { className: "hint", textContent: "Type a distance to move the part. Drag the line sideways to get it out of the way." }));
       } else P.append(el("p", { className: "hint", textContent: "Set the scale first, then you can type a distance." }));
-    } else if (one) for (const [k, label, type, , lo, hi] of fieldsOf(one)) if (k !== "view") { // the view is in the right-click menu
-      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : k === "ratio" && one.model === "maxp" ? Object.fromEntries(Object.entries(CARTS).map(([n, q]) => [n, `${n}:1${q.length > 1 ? ` (${q.join(" x ")})` : ""}`])) : k === "model" && kindOf(one) === KINDS.gearbox ? BOX_TYPES : k === "dp" && !isPinion(one) && one.dp !== "10" ? Object.fromEntries(Object.entries(type).filter(([n]) => n !== "10")) : type, , lo, hi], k === "ratio" ? ratioOf(one) : k === "hw" ? one.head || one.nut : one[k], (v) => set(k, k === "ratio" ? +v : v), panels));
+    }
+    const pair = one && pairOf(one); if (pair) { const q = optionField(["pair", "Type", pair[0]], pair[1], (v) => pairType(one, v), panels); q.style.gridTemplateColumns = "auto 170px"; q.lastChild.style.width = "170px"; P.append(q); }
+    if (one && !(one.t === "dim" && movable(one))) for (const [k, label, type, , lo, hi] of fieldsOf(one)) if (k !== "view") { // the view is in the right-click menu
+      P.append(optionField([k, label, k === "size" && kindOf(one) === KINDS.shaft ? Object.fromEntries(Object.entries(type).filter(([n]) => !SHAFTS[n].only || n === one.size)) : k === "ratio" && one.model === "maxp" ? Object.fromEntries(Object.entries(CARTS).map(([n, q]) => [n, `${n}:1${q.length > 1 ? ` (${q.join(" x ")})` : ""}`])) : k === "model" && kindOf(one) === KINDS.gearbox ? BOX_TYPES : type, , lo, hi], k === "ratio" ? ratioOf(one) : k === "hw" ? one.head || one.nut : one[k], (v) => set(k, k === "ratio" ? +v : v), panels));
     }
     const carts = one && one.t === "gearbox" && one.model === "maxp" && CARTS[ratioOf(one)].length;
     if (one && isPinion(one)) P.append(el("p", { className: "hint", id: "boxSays", textContent: `Put a motor on the center of the pinion. One turn slides the rack ${f2(Math.PI * one.n / one.dp)} in. Drag the rack to slide it, and connect parts to the rack to move them with it. Click the rack to change its length.` }));
@@ -2994,6 +2997,43 @@ function turnPart(it, to) { // sizes the other view does not have are kept in al
     if (!bar && k in alt && TH[t] && S.tri) it.th = alt[k];
   }
   it.alt = alt;
+}
+// ---------- A pair, or just one ----------
+const PAIRS = { gear: { two: "Two gears", one: "One gear" }, belt: { two: "Belt, 2 pulleys", one: "One pulley" }, chain: { two: "Chain, 2 sprockets", one: "One sprocket" } };
+const ONE_OF = { belt: "pulley", chain: "sprocket" }, PAIR_OF = { pulley: "belt", sprocket: "chain" };
+function pairOf(it) { // [its choices, the one it is now], or null when it has no such choice
+  const t = it.t.replace("Side", ""), gear = t === "gear"; if (it.name || isPinion(it) || (gear && meshed(it).length > 2)) return null; // the parts of a library mechanism, and longer gear trains, stay as they are
+  const L = PAIRS[gear ? t : ONE_OF[t] ? t : PAIR_OF[t]]; return L ? [L, (gear ? meshed(it).length > 1 : ONE_OF[t]) ? "two" : "one"] : null;
+}
+// it.was remembers the other half, so that going back gives the same pair: its teeth and where it was, in inches.
+function pairType(it, v) {
+  if (pairOf(it)[1] === v) return;
+  mark(); const side = it.t.endsWith("Side"), was = it.was || {}, k = S.ppi; delete it.was;
+  if (it.t.startsWith("gear")) {
+    if (v === "one") { const o = meshed(it).find((g) => g !== it); it.was = { n: o.n, a: Math.atan2(o.y - it.y, o.x - it.x) }; S.items = S.items.filter((i) => i !== o); S.joints = S.joints.filter((j) => j.a !== o.id && j.b !== o.id); }
+    else {
+      const o = { ...structuredClone(it), id: nextId++, n: was.n || (it.n < 40 ? 40 : 20), note: "" }, a = side ? (it.rot + 90) * D2R : was.a || 0, w = meshDist(it, o), d = side && Math.cos(a - (was.a ?? a)) < 0 ? -w : w;
+      delete o.lock; giveTag(o); o.x += d * Math.cos(a); o.y += d * Math.sin(a); S.items.push(o); S.joints.push({ k: "mesh", a: it.id, ap: 0, b: o.id, bp: 0 }); meshTurn(it, o);
+    }
+  } else {
+    if (side) turnPart(it, "face");
+    const from = it.t, wide = it.alt?.wide, rot = it.alt?.rot || 0; let end = 0, turn = 0; delete it.alt;
+    if (v === "one") {
+      const held = (e) => S.joints.some((j) => j.k === "pin" && ((j.a === it.id && j.ap === e) || (j.b === it.id && j.bp === e)));
+      end = !held(0) && held(1) ? 1 : 0; // the pulley that is on something stays
+      const [p, q] = [it.pts[end], it.pts[1 - end]], n = [it.na, it.nb]; turn = Math.atan2(q[1] - p[1], q[0] - p[0]) / D2R + 90;
+      it.was = { n: n[1 - end], d: [(q[0] - p[0]) / k, (q[1] - p[1]) / k] }; delete it.pts; delete it.na; delete it.nb; Object.assign(it, { t: ONE_OF[from], x: p[0], y: p[1], rot: 0, n: n[end] });
+    } else {
+      const a = side ? (rot + 90) * D2R : 0, d = was.d || [6 * Math.cos(a), 6 * Math.sin(a)], t = PAIR_OF[from], n = it.n;
+      it.pts = [[it.x, it.y], [it.x + d[0] * k, it.y + d[1] * k]]; for (const q of ["x", "y", "rot", "n", "th"]) delete it[q]; Object.assign(it, { t, na: n, nb: was.n || TYPES[t].fields.find((f) => f[0] === "nb")[3] });
+    }
+    if (wide) it.alt = { t: TWIN[it.t], wide };
+    if (side) { it.alt = { ...it.alt, rot: turn }; turnPart(it, "side"); }
+    // What was on the center that stays is still on it. The rest lets go.
+    else S.joints = S.joints.filter((j) => { for (const [i, p] of [["a", "ap"], ["b", "bp"]]) if (j[i] === it.id && !j.v && (j.k === "pin" || (j.k === "dim" && i === "b"))) { if (j[p] !== end) return false; j[p] = 0; } return true; });
+  }
+  if (lockMoved(undoStack.at(-1).items)) { S = undoStack.pop(); toast(LOCKED); }
+  pruneNote(); changed();
 }
 function setView(its, to) {
   mark(); const all = new Set(its.flatMap((i) => (/^gear/.test(i.t) ? meshed(i) : [i])).filter((i) => viewNow(i) && viewNow(i) !== to)); // gears in mesh turn together
